@@ -106,6 +106,28 @@ CREATE TABLE IF NOT EXISTS public.gallery (
     "updated_at" TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 6. TABLE CHAT EN LIGNE (ÉQUIPE & SIGNALEMENTS / DEMANDES PHOTOS)
+CREATE TABLE IF NOT EXISTS public.team_chat (
+    "id" TEXT PRIMARY KEY,
+    "author" TEXT NOT NULL,
+    "category" TEXT NOT NULL,
+    "vehicleRef" TEXT,
+    "message" TEXT NOT NULL,
+    "photoUrl" TEXT,
+    "status" TEXT DEFAULT 'Nouveau',
+    "created_at" TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.team_chat ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public select team_chat" ON public.team_chat;
+CREATE POLICY "Public select team_chat" ON public.team_chat FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Public insert team_chat" ON public.team_chat;
+CREATE POLICY "Public insert team_chat" ON public.team_chat FOR INSERT WITH CHECK (true);
+DROP POLICY IF EXISTS "Public update team_chat" ON public.team_chat;
+CREATE POLICY "Public update team_chat" ON public.team_chat FOR UPDATE USING (true);
+DROP POLICY IF EXISTS "Public delete team_chat" ON public.team_chat;
+CREATE POLICY "Public delete team_chat" ON public.team_chat FOR DELETE USING (true);
+
 -- ============================================================================
 -- ACTIVATION DE LA SÉCURITÉ ROW LEVEL SECURITY (RLS) ET POLITIQUES D'ACCÈS
 -- ============================================================================

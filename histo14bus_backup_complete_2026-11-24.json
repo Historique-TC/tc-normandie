@@ -16117,30 +16117,24 @@
   "accounts": [
     {
       "id": "usr-nolhanbj",
-      "username": "Nolhanbj",
       "displayName": "Nolhanbj",
       "role": "Super Administrateur (Développeur Web)",
-      "password": "admin14",
       "bio": "Conception intégrale du portail Histo14Bus.",
       "createdAt": "2026-08-29",
       "isMain": true
     },
     {
       "id": "usr-alexs14",
-      "username": "Alexs_14",
       "displayName": "Alexs_14",
       "role": "Gestionnaire Flotte & Infos Réseau",
-      "password": "alexs14",
       "bio": "Relevés de parc et actualités livraisons.",
       "createdAt": "2026-08-29",
       "isMain": false
     },
     {
       "id": "usr-alexis",
-      "username": "Alexis",
       "displayName": "Alexis",
       "role": "Photographe Spotteur & Veille",
-      "password": "alexis14",
       "bio": "Photothèque haute définition Normandie.",
       "createdAt": "2026-08-29",
       "isMain": false

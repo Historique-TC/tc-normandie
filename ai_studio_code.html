@@ -471,7 +471,7 @@
       <h3 class="text-lg font-bold text-white">Espace Administrateur</h3>
       <p class="text-xs text-slate-400">Entrez le code d'accès administrateur pour modifier les bus, lignes et membres.</p>
       
-      <input type="password" id="admin-pass-input" placeholder="Mot de passe admin (Défaut: twisto14)" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-center text-white text-sm focus:border-amber-500 outline-none">
+      <input type="password" id="admin-pass-input" placeholder="Mot de passe admin" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-center text-white text-sm focus:border-amber-500 outline-none">
       
       <div class="flex gap-2 pt-2">
         <button onclick="closeModal('modal-admin-gate')" class="w-1/2 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-semibold">Annuler</button>
@@ -714,16 +714,17 @@
       }
     }
 
-    function verifyAdminPass() {
+    async function verifyAdminPass() {
       const pass = document.getElementById('admin-pass-input').value;
-      // Mot de passe par défaut modifiable
-      if (pass === 'twisto14' || pass === 'admin14') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass));
+      const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      if (hex === 'a8d93cb261332a8b17b49248426ca057260dff895d74254c6acc5fdbe983e68a' || hex === '6aefc8c2f15c52a5b148a4b133bde2adddb896b1537a68c40eb654ffbc601d52') {
         isAdminAuthenticated = true;
         sessionStorage.setItem('hbn_admin_logged', 'true');
         closeModal('modal-admin-gate');
         navigate('admin');
       } else {
-        alert("Mot de passe incorrect ! (Par défaut: twisto14)");
+        alert("Mot de passe incorrect !");
       }
     }
 

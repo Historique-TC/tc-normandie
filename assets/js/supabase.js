@@ -372,6 +372,131 @@ async function deleteGalleryFromSupabase(photoId) {
 }
 
 /* =========================================================================
+   2b. CHAT EN LIGNE ÉQUIPE & COMMUNAUTÉ (team_chat avec repli sur table news)
+   ========================================================================= */
+
+let _useTeamChatFallbackTable = false;
+
+function mapNewsRowToChatMsg(row) {
+  return {
+    id: row.id,
+    author: row.author || 'Visiteur',
+    category: row.badge || 'Suggestion',
+    vehicleRef: (row.title && row.title !== (row.badge || '')) ? row.title : '',
+    message: row.content || '',
+    photoUrl: row.image || '',
+    status: row.summary || 'Nouveau',
+    createdAt: row.date || row.created_at || new Date().toISOString()
+  };
+}
+
+async function fetchTeamChatFromSupabase() {
+  const sb = getSupabase();
+  if (!sb) return null;
+  if (!_useTeamChatFallbackTable) {
+    try {
+      const { data, error } = await sb
+        .from('team_chat')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (!error && Array.isArray(data)) {
+        return data.map(r => ({
+          id: r.id,
+          author: r.author || 'Visiteur',
+          category: r.category || 'Suggestion',
+          vehicleRef: r.vehicleRef || '',
+          message: r.message || '',
+          photoUrl: r.photoUrl || '',
+          status: r.status || 'Nouveau',
+          createdAt: r.created_at || new Date().toISOString()
+        }));
+      }
+      _useTeamChatFallbackTable = true;
+    } catch (e) {
+      _useTeamChatFallbackTable = true;
+    }
+  }
+  try {
+    const { data, error } = await sb
+      .from('news')
+      .select('*')
+      .eq('category', '__team_chat__')
+      .order('date', { ascending: false })
+      .limit(100);
+    if (error) return null;
+    return Array.isArray(data) ? data.map(mapNewsRowToChatMsg) : [];
+  } catch (err) {
+    console.warn('[Supabase] fetchTeamChat exception:', err);
+    return null;
+  }
+}
+
+async function saveTeamChatMessageToSupabase(msg) {
+  const sb = getSupabase();
+  if (!sb || !msg) return false;
+  if (!_useTeamChatFallbackTable) {
+    try {
+      const payload = {
+        id: String(msg.id),
+        author: String(msg.author || 'Visiteur'),
+        category: String(msg.category || 'Suggestion'),
+        vehicleRef: msg.vehicleRef || null,
+        message: String(msg.message || ''),
+        photoUrl: msg.photoUrl || null,
+        status: msg.status || 'Nouveau',
+        created_at: msg.createdAt || new Date().toISOString()
+      };
+      const { error } = await sb.from('team_chat').upsert(payload, { onConflict: 'id' });
+      if (!error) return true;
+      _useTeamChatFallbackTable = true;
+    } catch (e) {
+      _useTeamChatFallbackTable = true;
+    }
+  }
+  try {
+    const fallbackPayload = {
+      id: String(msg.id),
+      title: String(msg.vehicleRef || msg.category || 'Message'),
+      date: msg.createdAt || new Date().toISOString(),
+      category: '__team_chat__',
+      badge: String(msg.category || 'Suggestion'),
+      author: String(msg.author || 'Visiteur'),
+      summary: msg.status || 'Nouveau',
+      content: String(msg.message || ''),
+      image: msg.photoUrl || null,
+      updated_at: msg.createdAt || new Date().toISOString()
+    };
+    const { error } = await sb.from('news').upsert(fallbackPayload, { onConflict: 'id' });
+    if (error) {
+      console.error('[Supabase] saveTeamChat fallback error:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('[Supabase] saveTeamChat exception:', err);
+    return false;
+  }
+}
+
+async function deleteTeamChatMessageFromSupabase(msgId) {
+  const sb = getSupabase();
+  if (!sb || !msgId) return false;
+  if (!_useTeamChatFallbackTable) {
+    try {
+      const { error } = await sb.from('team_chat').delete().eq('id', msgId);
+      if (!error) return true;
+    } catch (e) {}
+  }
+  try {
+    const { error } = await sb.from('news').delete().eq('id', msgId);
+    return !error;
+  } catch (err) {
+    return false;
+  }
+}
+
+/* =========================================================================
    3. TRANSFERT TOTAL VERS SUPABASE (BOUTON ESPACE ADMIN)
    ========================================================================= */
 

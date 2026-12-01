@@ -43,23 +43,81 @@ const PRESETS_STORAGE_KEY = 'histo14_vehicle_presets_v1';
 // Cache des comptes admin (évite les appels async répétés dans le rendu)
 let _cachedAdminAccounts = null;
 
-function getAdminAccountsSync() {
-  if (_cachedAdminAccounts) return _cachedAdminAccounts;
-  const saved = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
-  if (saved) {
-    try {
-      _cachedAdminAccounts = JSON.parse(saved);
-      return _cachedAdminAccounts;
-    } catch (e) {}
+function sha256Hex(ascii) {
+  function rightRotate(value, amount) {
+    return (value >>> amount) | (value << (32 - amount));
   }
-  // Comptes par défaut sans hash (login vérifié par comparaison directe en handleAdminLogin)
-  _cachedAdminAccounts = [
-    { id: 'usr-nolhanbj', username: 'Nolhanbj', displayName: 'Nolhanbj', role: 'Super Administrateur (Développeur Web)', passHash: '', bio: 'Conception intégrale du portail Histo14Bus.', createdAt: '2026-08-29', isMain: true },
-    { id: 'usr-alexs14', username: 'Alexs_14', displayName: 'Alexs_14', role: 'Gestionnaire Flotte & Infos Réseau', passHash: '', bio: 'Relevés de parc et actualités livraisons.', createdAt: '2026-08-29', isMain: false },
-    { id: 'usr-alexis', username: 'Alexis', displayName: 'Alexis', role: 'Photographe Spotteur & Veille', passHash: '', bio: 'Photothèque haute définition Normandie.', createdAt: '2026-08-29', isMain: false }
-  ];
-  return _cachedAdminAccounts;
+  const utf8 = unescape(encodeURIComponent(String(ascii)));
+  const mathPow = Math.pow;
+  const maxWord = mathPow(2, 32);
+  const words = [];
+  const asciiBitLength = utf8.length * 8;
+  let hash = (sha256Hex._h = sha256Hex._h || []);
+  let k = (sha256Hex._k = sha256Hex._k || []);
+  if (!k.length) {
+    let primeCounter = 0;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+  }
+  hash = hash.slice(0);
+  let msg = utf8 + '\x80';
+  while ((msg.length % 64) - 56) msg += '\x00';
+  for (let i = 0; i < msg.length; i++) {
+    const j = msg.charCodeAt(i);
+    if (j >> 8) return '';
+    words[i >> 2] |= j << (((3 - i) % 4) * 8);
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  for (let j = 0; j < words.length;) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = hash;
+    hash = hash.slice(0, 8);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = hash[0], e = hash[4];
+      const temp1 = hash[7]
+        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+        + ((e & hash[5]) ^ ((~e) & hash[6]))
+        + k[i]
+        + (w[i] = i < 16 ? w[i] : (
+          w[i - 16]
+          + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+          + w[i - 7]
+          + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+        ) | 0);
+      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(temp1 + temp2) | 0].concat(hash);
+      hash[4] = (hash[4] + temp1) | 0;
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  let result = '';
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += (b < 16 ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
 }
+
+function maskIdentifier(str) {
+  const s = String(str || '').trim();
+  if (!s) return '••••';
+  if (s.length <= 2) return s.charAt(0) + '••••';
+  if (s.length <= 4) return s.slice(0, 1) + '••••' + s.slice(-1);
+  return s.slice(0, 2) + '••••' + s.slice(-2);
+}
+
+const MAIN_ADMIN_LOGIN_HASH = 'b868ace685b64e6e46b020d51752cd125fb7422d681d9866ffbb2c01513c88f7';
 
 /* =========================================================================
    PRESETS MANAGEMENT
@@ -137,58 +195,132 @@ function deletePresetItem(category, item) {
 }
 
 /* =========================================================================
-   ADMIN ACCOUNTS & AUTHENTICATION
+   ADMIN ACCOUNTS & AUTHENTICATION (IDENTIFIANTS & MOTS DE PASSE HACHÉS)
    ========================================================================= */
 
-// Mots de passe par défaut (vérification directe, sans crypto.subtle)
-const DEFAULT_PASSWORDS = {
-  'nolhanbj': ['admin14', 'twisto14'],
-  'alexs_14': ['alexs14'],
-  'alexis':   ['alexis14']
-};
+function getDefaultAdminAccounts() {
+  return [
+    {
+      id: 'usr-nolhanbj',
+      loginHash: 'b868ace685b64e6e46b020d51752cd125fb7422d681d9866ffbb2c01513c88f7',
+      maskedLogin: 'No••••bj',
+      displayName: 'Nolhanbj',
+      role: 'Super Administrateur (Développeur Web)',
+      passHashes: [
+        '6aefc8c2f15c52a5b148a4b133bde2adddb896b1537a68c40eb654ffbc601d52',
+        'a8d93cb261332a8b17b49248426ca057260dff895d74254c6acc5fdbe983e68a'
+      ],
+      bio: 'Conception intégrale du portail Histo14Bus.',
+      createdAt: '2026-08-29',
+      isMain: true
+    },
+    {
+      id: 'usr-alexs14',
+      loginHash: 'c009069dca8443ca10595dbed314f771bcecdeb971cbce6d1000191e47e37e39',
+      maskedLogin: 'Al••••14',
+      displayName: 'Alexs_14',
+      role: 'Gestionnaire Flotte & Infos Réseau',
+      passHashes: ['1c87c7e0d7cfe2a7bfa6ba23d1eae8ccfcf317bb0b554fc07d73325424377e8f'],
+      bio: 'Relevés de parc et actualités livraisons.',
+      createdAt: '2026-08-29',
+      isMain: false
+    },
+    {
+      id: 'usr-alexis',
+      loginHash: '8c4fd8b2c24ffcc223dbf09088bd79734e8404cd4d9e90fc418ecb490622d1ca',
+      maskedLogin: 'Al••••is',
+      displayName: 'Alexis',
+      role: 'Photographe Spotteur & Veille',
+      passHashes: ['086cb4a2f9b3988559d3ecf3843fc9d04ba49030118a1f164dbcdd42c2a79cb0'],
+      bio: 'Photothèque haute définition Normandie.',
+      createdAt: '2026-08-29',
+      isMain: false
+    }
+  ];
+}
+
+function sanitizeStoredAccount(a, defaultsList) {
+  if (!a || typeof a !== 'object') return null;
+  const def = defaultsList.find(d => d.id === a.id) || null;
+  const loginHash = a.loginHash || (a.username ? sha256Hex(String(a.username).trim().toLowerCase()) : (def ? def.loginHash : ''));
+  const maskedLogin = a.maskedLogin || (a.username ? maskIdentifier(a.username) : (def ? def.maskedLogin : '••••'));
+  let passHashes = Array.isArray(a.passHashes) ? [...a.passHashes] : [];
+  if (a.passHash && !passHashes.includes(a.passHash)) passHashes.push(a.passHash);
+  if (a.password) {
+    const h = sha256Hex(String(a.password));
+    if (!passHashes.includes(h)) passHashes.push(h);
+  }
+  if (passHashes.length === 0 && def && Array.isArray(def.passHashes)) {
+    passHashes = [...def.passHashes];
+  }
+  return {
+    id: a.id || `usr-${Date.now()}`,
+    loginHash,
+    maskedLogin,
+    displayName: a.displayName || (def ? def.displayName : 'Membre'),
+    role: a.role || (def ? def.role : 'Modérateur / Contributeur'),
+    passHashes,
+    bio: a.bio || '',
+    createdAt: a.createdAt || '2026-08-29',
+    isMain: !!(a.isMain || loginHash === MAIN_ADMIN_LOGIN_HASH)
+  };
+}
 
 function getAdminAccountsSync() {
   if (_cachedAdminAccounts) return _cachedAdminAccounts;
+  const defaults = getDefaultAdminAccounts();
   const saved = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
   if (saved) {
     try {
-      _cachedAdminAccounts = JSON.parse(saved);
-      return _cachedAdminAccounts;
-    } catch(e) { console.error(e); }
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        let needsResave = false;
+        _cachedAdminAccounts = parsed.map(raw => {
+          if (raw.username || raw.password) needsResave = true;
+          return sanitizeStoredAccount(raw, defaults);
+        }).filter(Boolean);
+        if (needsResave) {
+          localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(_cachedAdminAccounts));
+        }
+        return _cachedAdminAccounts;
+      }
+    } catch (e) { console.error(e); }
   }
-  // Comptes par défaut (première visite)
-  _cachedAdminAccounts = [
-    { id: 'usr-nolhanbj', username: 'Nolhanbj',  displayName: 'Nolhanbj',  role: 'Super Administrateur (Développeur Web)', password: 'admin14',  bio: 'Conception intégrale du portail Histo14Bus.', createdAt: '2026-08-29', isMain: true  },
-    { id: 'usr-alexs14',  username: 'Alexs_14',   displayName: 'Alexs_14',  role: 'Gestionnaire Flotte & Infos Réseau',       password: 'alexs14',  bio: 'Relevés de parc et actualités livraisons.',   createdAt: '2026-08-29', isMain: false },
-    { id: 'usr-alexis',   username: 'Alexis',      displayName: 'Alexis',    role: 'Photographe Spotteur & Veille',            password: 'alexis14', bio: 'Photothèque haute définition Normandie.',    createdAt: '2026-08-29', isMain: false }
-  ];
+  _cachedAdminAccounts = defaults;
   localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(_cachedAdminAccounts));
   return _cachedAdminAccounts;
 }
 
-// Alias pour compatibilité (retourne une Promise pour les endroits qui faisaient await)
 function getAdminAccounts() {
   return Promise.resolve(getAdminAccountsSync());
 }
 
 function saveAdminAccounts(accounts) {
-  _cachedAdminAccounts = accounts;
-  localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+  const defaults = getDefaultAdminAccounts();
+  const clean = (accounts || []).map(a => sanitizeStoredAccount(a, defaults)).filter(Boolean);
+  _cachedAdminAccounts = clean;
+  localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(clean));
   if (typeof renderTeam === 'function') {
-    teamData = accounts;
+    teamData = clean;
     renderTeam();
   }
 }
 
-function checkPassword(username, password) {
+function findAccountByLogin(usernameInput) {
+  const clean = String(usernameInput || '').trim().toLowerCase();
+  if (!clean) return null;
+  const h = sha256Hex(clean);
   const accounts = getAdminAccountsSync();
-  const user = accounts.find(a => a.username.toLowerCase() === username.toLowerCase());
-  if (!user) return false;
-  // Vérifier le mot de passe stocké dans le compte
+  return accounts.find(a => a.loginHash === h || (a.username && a.username.toLowerCase() === clean)) || null;
+}
+
+function checkPassword(username, password) {
+  const user = findAccountByLogin(username);
+  if (!user || !password) return false;
+  const passH = sha256Hex(String(password));
+  if (Array.isArray(user.passHashes) && user.passHashes.includes(passH)) return true;
+  if (user.passHash && user.passHash === passH) return true;
   if (user.password && user.password === password) return true;
-  // Vérifier les mots de passe par défaut
-  const key = username.toLowerCase();
-  if (DEFAULT_PASSWORDS[key] && DEFAULT_PASSWORDS[key].includes(password)) return true;
   return false;
 }
 
@@ -237,20 +369,22 @@ function saveRolesPermissionsMap(map) {
 
 function getCurrentAdminAccount() {
   if (!isAdminAuthenticated()) return null;
-  const rawUsername = sessionStorage.getItem('histo14_admin_username') || sessionStorage.getItem('histo14_admin_user') || '';
+  const uid = sessionStorage.getItem('histo14_admin_uid') || '';
+  const loginHash = sessionStorage.getItem('histo14_admin_login_hash') || '';
+  const rawDisplay = sessionStorage.getItem('histo14_admin_user') || '';
   const accounts = getAdminAccountsSync();
   return accounts.find(a =>
-    a.username.toLowerCase() === rawUsername.toLowerCase() ||
-    (a.displayName && a.displayName.toLowerCase() === rawUsername.toLowerCase())
+    (uid && a.id === uid) ||
+    (loginHash && a.loginHash === loginHash) ||
+    (a.displayName && a.displayName.toLowerCase() === rawDisplay.toLowerCase())
   ) || null;
 }
 
 function isMainAdminNolhanbj() {
   if (!isAdminAuthenticated()) return false;
   const acct = getCurrentAdminAccount();
-  if (acct) return acct.username.toLowerCase() === 'nolhanbj';
-  const rawUsername = (sessionStorage.getItem('histo14_admin_username') || '').toLowerCase();
-  return rawUsername === 'nolhanbj';
+  if (acct) return !!(acct.isMain || acct.loginHash === MAIN_ADMIN_LOGIN_HASH);
+  return sessionStorage.getItem('histo14_admin_login_hash') === MAIN_ADMIN_LOGIN_HASH;
 }
 
 function getPermissionsForRole(roleName) {
@@ -304,13 +438,13 @@ function handleAdminLogin(e) {
 
   if (!usernameInput || !passwordInput) return;
 
-  const accounts = getAdminAccountsSync();
-  const user = accounts.find(a => a.username.toLowerCase() === usernameInput.toLowerCase());
+  const user = findAccountByLogin(usernameInput);
 
   if (user && checkPassword(usernameInput, passwordInput)) {
     sessionStorage.setItem('histo14_admin_auth', 'true');
-    sessionStorage.setItem('histo14_admin_username', user.username);
-    sessionStorage.setItem('histo14_admin_user', user.displayName || user.username);
+    sessionStorage.setItem('histo14_admin_uid', user.id);
+    sessionStorage.setItem('histo14_admin_login_hash', user.loginHash || sha256Hex(usernameInput.toLowerCase()));
+    sessionStorage.setItem('histo14_admin_user', user.displayName || 'Administrateur');
     sessionStorage.setItem('histo14_admin_role', user.role);
 
     if (_pendingAdminContext) {
@@ -337,7 +471,7 @@ function handleAdminLogin(e) {
 
     updateAdminUI();
     renderAdminModalContent();
-    if (typeof showToast === 'function') showToast(`Connexion réussie ! Bienvenue ${user.displayName || user.username}.`);
+    if (typeof showToast === 'function') showToast(`Connexion réussie ! Bienvenue ${user.displayName || 'Administrateur'}.`);
   } else {
     if (errorMsg) {
       errorMsg.textContent = 'Identifiant ou mot de passe incorrect.';
@@ -348,7 +482,8 @@ function handleAdminLogin(e) {
 
 function handleAdminLogout() {
   sessionStorage.removeItem('histo14_admin_auth');
-  sessionStorage.removeItem('histo14_admin_username');
+  sessionStorage.removeItem('histo14_admin_uid');
+  sessionStorage.removeItem('histo14_admin_login_hash');
   sessionStorage.removeItem('histo14_admin_user');
   sessionStorage.removeItem('histo14_admin_role');
   _pendingAdminContext = null;
@@ -501,16 +636,12 @@ function renderAdminModalContent() {
 
         <div>
           <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Identifiant administrateur *</label>
-          <input type="text" id="login-username" list="admin-users-list" required placeholder="Tapez votre nom (ex: Nolhanbj, Alexs_14...)" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
-          <datalist id="admin-users-list">
-            ${accounts.map(a => `<option value="${a.username}">${a.role}</option>`).join('')}
-          </datalist>
+          <input type="text" id="login-username" autocomplete="off" required placeholder="Votre identifiant" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
         </div>
 
         <div>
           <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mot de passe *</label>
-          <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-mono" />
-          <p class="text-[11px] text-slate-400 mt-1">Identifiants par défaut : <strong>Nolhanbj</strong> (pass: <code>admin14</code>) ou <strong>Alexs_14</strong> (pass: <code>alexs14</code>).</p>
+          <input type="password" id="login-password" autocomplete="current-password" required placeholder="••••••••" class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-mono" />
         </div>
 
         <div class="pt-3">
@@ -2496,13 +2627,14 @@ function handleDeleteGalleryPhoto(id) {
    ========================================================================= */
 
 function getNewsTabContentHtml() {
+  const realNews = (newsData || []).filter(n => n && n.category !== '__team_chat__' && !String(n.id || '').startsWith('chatmsg-'));
   return `
     <div class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
       
       <!-- Subtabs switcher -->
       <div class="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-fit text-xs font-bold">
         <button type="button" onclick="newsAdminSubView = 'articles'; renderAdminModalContent();" class="px-3 py-1.5 rounded-lg transition ${newsAdminSubView === 'articles' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">
-          Articles Le MAG (${newsData.length})
+          Articles Le MAG (${realNews.length})
         </button>
         <button type="button" onclick="newsAdminSubView = 'movements'; renderAdminModalContent();" class="px-3 py-1.5 rounded-lg transition ${newsAdminSubView === 'movements' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">
           Mouvements de Parc (${movementsData.length})
@@ -2516,6 +2648,7 @@ function getNewsTabContentHtml() {
 }
 
 function getMagArticlesAdminHtml() {
+  const realNews = (newsData || []).filter(n => n && n.category !== '__team_chat__' && !String(n.id || '').startsWith('chatmsg-'));
   return `
     <div class="space-y-4">
       <!-- Article Form -->
@@ -2576,9 +2709,9 @@ function getMagArticlesAdminHtml() {
 
       <!-- Articles list -->
       <div class="space-y-3">
-        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Articles existants (${newsData.length})</h5>
+        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Articles existants (${realNews.length})</h5>
         <div class="space-y-2">
-          ${newsData.map(a => `
+          ${realNews.map(a => `
             <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-xs">
               <div class="flex items-center gap-3">
                 <img src="${a.image}" class="w-12 h-10 rounded-lg object-cover flex-shrink-0" />
@@ -2873,12 +3006,12 @@ function getUsersTabContentHtml(accounts) {
         <form id="adm-user-form" onsubmit="handleSaveAdminUser(event, '${editingUserId || ''}')" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Identifiant de connexion *</label>
-              <input type="text" id="adm-usr-username" required placeholder="ex: Nolhanbj, Alexs_14..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Identifiant de connexion ${editingUserId ? '(laisser vide pour conserver)' : '*'}</label>
+              <input type="text" id="adm-usr-username" ${editingUserId ? '' : 'required'} autocomplete="off" placeholder="${editingUserId ? 'Laisser vide = inchangé' : 'Identifiant privé'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nom affiché sur le site</label>
-              <input type="text" id="adm-usr-display" placeholder="ex: Nolhan, Alexis..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+              <input type="text" id="adm-usr-display" placeholder="Nom public sur l'Équipe" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Rôle attribué *</label>
@@ -2891,7 +3024,7 @@ function getUsersTabContentHtml(accounts) {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mot de passe ${editingUserId ? '(laisser vide pour ne pas changer)' : '*'}</label>
-              <input type="password" id="adm-usr-pass" ${editingUserId ? '' : 'required'} placeholder="••••••••" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-mono" />
+              <input type="password" id="adm-usr-pass" ${editingUserId ? '' : 'required'} autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-mono" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Biographie / Rôle public sur la page Équipe</label>
@@ -2917,7 +3050,7 @@ function getUsersTabContentHtml(accounts) {
           <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
             <thead class="bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700">
               <tr>
-                <th class="py-2.5 px-3">Identifiant</th>
+                <th class="py-2.5 px-3">Membre (Identifiant masqué)</th>
                 <th class="py-2.5 px-3">Rôle / Droits d'accès</th>
                 <th class="py-2.5 px-3">Bio Équipe</th>
                 <th class="py-2.5 px-3 text-right">Actions</th>
@@ -2925,15 +3058,20 @@ function getUsersTabContentHtml(accounts) {
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               ${accounts.map(u => {
-                const isPrincipal = u.isMain || u.username.toLowerCase() === 'nolhanbj';
+                const isPrincipal = !!(u.isMain || u.loginHash === MAIN_ADMIN_LOGIN_HASH);
+                const label = u.displayName || 'Membre';
+                const maskedId = u.maskedLogin || '••••';
                 const uPerms = getPermissionsForRole(u.role);
                 return `
                   <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                     <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
                       <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold flex items-center justify-center text-xs">
-                        ${u.username.charAt(0).toUpperCase()}
+                        ${label.charAt(0).toUpperCase()}
                       </span>
-                      ${u.username} ${isPrincipal ? '<span class="text-[10px] text-emerald-600 font-normal">(Principal)</span>' : ''}
+                      <div>
+                        <div>${label} ${isPrincipal ? '<span class="text-[10px] text-emerald-600 font-normal">(Principal)</span>' : ''}</div>
+                        <div class="text-[10px] font-mono text-slate-400 font-normal">ID: ${maskedId}</div>
+                      </div>
                     </td>
                     <td class="py-2.5 px-3">
                       ${isPrincipal ? `
@@ -3028,11 +3166,11 @@ function quickUpdateUserRole(userId, newRole) {
   }
   const accounts = getAdminAccountsSync();
   const target = accounts.find(a => a.id === userId);
-  if (!target || target.isMain || target.username.toLowerCase() === 'nolhanbj') return;
+  if (!target || target.isMain || target.loginHash === MAIN_ADMIN_LOGIN_HASH) return;
   target.role = newRole;
   saveAdminAccounts(accounts);
   renderAdminModalContent();
-  if (typeof showToast === 'function') showToast(`Rôle de ${target.username} changé en "${newRole}".`);
+  if (typeof showToast === 'function') showToast(`Rôle de ${target.displayName || 'ce membre'} changé en "${newRole}".`);
 }
 
 function startEditUser(id) {
@@ -3050,11 +3188,11 @@ function startEditUser(id) {
     const dField = document.getElementById('adm-usr-display');
     const rField = document.getElementById('adm-usr-role');
     const bField = document.getElementById('adm-usr-bio');
-    if (uField) uField.value = user.username;
-    if (dField) dField.value = user.displayName || user.username;
+    if (uField) uField.value = '';
+    if (dField) dField.value = user.displayName || '';
     if (rField) {
       rField.value = user.role;
-      if (user.isMain || user.username.toLowerCase() === 'nolhanbj') {
+      if (user.isMain || user.loginHash === MAIN_ADMIN_LOGIN_HASH) {
         rField.disabled = true;
       }
     }
@@ -3068,37 +3206,44 @@ function handleSaveAdminUser(e, editId) {
     alert("Seul Nolhanbj peut modifier les rôles et comptes administrateurs.");
     return;
   }
-  const username = document.getElementById('adm-usr-username')?.value.trim();
-  const displayName = document.getElementById('adm-usr-display')?.value.trim() || username;
+  const rawLogin = document.getElementById('adm-usr-username')?.value.trim();
+  const displayName = document.getElementById('adm-usr-display')?.value.trim();
   const role = document.getElementById('adm-usr-role')?.value;
   const password = document.getElementById('adm-usr-pass')?.value;
   const bio = document.getElementById('adm-usr-bio')?.value.trim();
-
-  if (!username) return;
 
   const accounts = getAdminAccountsSync();
 
   if (editId) {
     const idx = accounts.findIndex(a => a.id === editId);
     if (idx !== -1) {
-      const isPrincipal = accounts[idx].isMain || accounts[idx].username.toLowerCase() === 'nolhanbj';
-      accounts[idx].username = isPrincipal ? 'Nolhanbj' : username;
-      accounts[idx].displayName = displayName;
+      const isPrincipal = !!(accounts[idx].isMain || accounts[idx].loginHash === MAIN_ADMIN_LOGIN_HASH);
+      if (rawLogin && !isPrincipal) {
+        accounts[idx].loginHash = sha256Hex(rawLogin.toLowerCase());
+        accounts[idx].maskedLogin = maskIdentifier(rawLogin);
+      }
+      if (displayName) accounts[idx].displayName = displayName;
       accounts[idx].role = isPrincipal ? accounts[idx].role : role;
       accounts[idx].bio = bio;
-      if (password) accounts[idx].password = password;
-      if (typeof showToast === 'function') showToast(`Compte ${accounts[idx].username} mis à jour !`);
+      if (password) {
+        accounts[idx].passHashes = [sha256Hex(password)];
+      }
+      if (typeof showToast === 'function') showToast(`Compte ${accounts[idx].displayName || 'membre'} mis à jour !`);
     }
   } else {
+    if (!rawLogin || !password) return;
     accounts.push({
       id: `usr-${Date.now()}`,
-      username, displayName, role,
-      password: password || 'admin14',
+      loginHash: sha256Hex(rawLogin.toLowerCase()),
+      maskedLogin: maskIdentifier(rawLogin),
+      displayName: displayName || 'Membre',
+      role,
+      passHashes: [sha256Hex(password)],
       bio: bio || `Membre de l'équipe Histo14Bus.`,
       createdAt: new Date().toISOString().split('T')[0],
       isMain: false
     });
-    if (typeof showToast === 'function') showToast(`Utilisateur ${username} créé !`);
+    if (typeof showToast === 'function') showToast(`Utilisateur ${displayName || maskIdentifier(rawLogin)} créé !`);
   }
 
   saveAdminAccounts(accounts);
@@ -3113,12 +3258,12 @@ function handleDeleteAdminUser(id) {
   }
   const accounts = getAdminAccountsSync();
   const target = accounts.find(a => a.id === id);
-  if (target && (target.isMain || target.username.toLowerCase() === 'nolhanbj')) {
+  if (target && (target.isMain || target.loginHash === MAIN_ADMIN_LOGIN_HASH)) {
     alert("Le compte administrateur principal Nolhanbj ne peut pas être supprimé.");
     return;
   }
 
-  if (confirm(`Supprimer définitivement l'utilisateur "${target ? target.username : id}" ?`)) {
+  if (confirm(`Supprimer définitivement l'utilisateur "${target ? (target.displayName || target.maskedLogin) : id}" ?`)) {
     const updated = accounts.filter(a => a.id !== id);
     saveAdminAccounts(updated);
     renderAdminModalContent();
@@ -3412,7 +3557,14 @@ async function downloadFullBackupJson() {
     movements: movementsData,
     gallery: galleryData,
     presets: getPresets(),
-    accounts: getAdminAccountsSync()
+    accounts: getAdminAccountsSync().map(a => ({
+      id: a.id,
+      displayName: a.displayName,
+      role: a.role,
+      bio: a.bio,
+      createdAt: a.createdAt,
+      isMain: !!a.isMain
+    }))
   };
   triggerJsonDownload(fullBackup, `histo14bus_backup_complete_${new Date().toISOString().split('T')[0]}.json`);
 }

@@ -6,6 +6,8 @@ let movementsData = [];
 let newsData = [];
 let galleryData = [];
 let teamData = [];
+let teamChatData = [];
+let activeChatFilter = 'all';
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -16,6 +18,13 @@ document.addEventListener('DOMContentLoaded', () => {
   loadNews();
   loadGallery();
   loadTeam();
+  loadTeamChat();
+  setInterval(() => {
+    const aboutTab = document.getElementById('tab-about');
+    if (aboutTab && !aboutTab.classList.contains('hidden')) {
+      loadTeamChat();
+    }
+  }, 20000);
   lucide.createIcons();
 });
 
@@ -304,6 +313,10 @@ function renderMovements() {
 }
 
 /* --- NEWS & LE MAG MODULE --- */
+function isChatInternalNewsRow(n) {
+  return !n || n.category === '__team_chat__' || String(n.id || '').startsWith('chatmsg-');
+}
+
 async function loadNews() {
   try {
     // 1. Supabase en priorité
@@ -311,7 +324,7 @@ async function loadNews() {
       try {
         const sbNews = await fetchNewsFromSupabase();
         if (sbNews && Array.isArray(sbNews) && sbNews.length > 0) {
-          newsData = sbNews;
+          newsData = sbNews.filter(n => !isChatInternalNewsRow(n));
           localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
           renderNews();
           return;
@@ -323,13 +336,13 @@ async function loadNews() {
 
     const saved = localStorage.getItem('histo14_news_data');
     if (saved) {
-      newsData = JSON.parse(saved);
+      newsData = JSON.parse(saved).filter(n => !isChatInternalNewsRow(n));
       renderNews();
       return;
     }
 
     const res = await fetch('data/news.json');
-    newsData = await res.json();
+    newsData = (await res.json()).filter(n => !isChatInternalNewsRow(n));
     localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
     renderNews();
   } catch (e) {
@@ -340,13 +353,14 @@ async function loadNews() {
 function renderNews() {
   const container = document.getElementById('news-container');
   if (!container) return;
+  const visibleNews = (newsData || []).filter(n => !isChatInternalNewsRow(n));
 
-  if (newsData.length === 0) {
+  if (visibleNews.length === 0) {
     container.innerHTML = `<div class="col-span-full p-8 text-center text-slate-400 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">Aucun article dans Le MAG pour le moment.</div>`;
     return;
   }
 
-  container.innerHTML = newsData.map(article => `
+  container.innerHTML = visibleNews.map(article => `
     <article class="transit-card bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col group">
       <div class="relative h-56 w-full overflow-hidden bg-slate-900">
         <img src="${article.image || 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80'}" alt="${article.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -553,9 +567,9 @@ function renderTeam() {
 
   if (!teamData || teamData.length === 0) {
     teamData = [
-      { username: 'Nolhanbj', role: 'Super Administrateur & Développeur Web', bio: 'Conception intégrale du portail Histo14Bus, architecture technique et intégration.' },
-      { username: 'Alexs_14', role: 'Gestionnaire Flotte & Infos Réseau', bio: 'Relevés d\'état de parc, actualités des livraisons et prises de vue terrain.' },
-      { username: 'Alexis', role: 'Photographe Spotteur & Veille', bio: 'Photothèque haute définition et suivi des affectations de bus en Normandie.' }
+      { displayName: 'Nolhanbj', role: 'Super Administrateur & Développeur Web', bio: 'Conception intégrale du portail Histo14Bus, architecture technique et intégration.' },
+      { displayName: 'Alexs_14', role: 'Gestionnaire Flotte & Infos Réseau', bio: 'Relevés d\'état de parc, actualités des livraisons et prises de vue terrain.' },
+      { displayName: 'Alexis', role: 'Photographe Spotteur & Veille', bio: 'Photothèque haute définition et suivi des affectations de bus en Normandie.' }
     ];
   }
 
@@ -573,8 +587,8 @@ function renderTeam() {
 
   container.innerHTML = teamData.map((member, idx) => {
     const colorGradient = colors[idx % colors.length];
-    const initial = member.displayName ? member.displayName.charAt(0).toUpperCase() : member.username.charAt(0).toUpperCase();
-    const displayName = member.displayName || member.username;
+    const displayName = member.displayName || 'Membre Équipe';
+    const initial = displayName.charAt(0).toUpperCase();
     const bio = member.bio || `Membre de l'équipe d'administration et de gestion du site Histo14Bus.`;
 
     return `
@@ -651,5 +665,281 @@ function showToast(message) {
   setTimeout(() => {
     toast.classList.add('translate-y-20', 'opacity-0');
   }, 3500);
+}
+
+/* --- ONLINE TEAM & COMMUNITY CHAT MODULE --- */
+const TEAM_CHAT_STORAGE_KEY = 'histo14_team_chat_v1';
+
+function escapeChatHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatChatDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso;
+  return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+async function loadTeamChat(showFeedback = false) {
+  try {
+    if (typeof fetchTeamChatFromSupabase === 'function') {
+      const sbMsgs = await fetchTeamChatFromSupabase();
+      if (Array.isArray(sbMsgs)) {
+        teamChatData = sbMsgs;
+        localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+        renderTeamChat();
+        if (showFeedback) showToast('Chat actualisé !');
+        return;
+      }
+    }
+  } catch (e) {
+    console.warn('[Histo14Bus] Supabase chat indisponible:', e);
+  }
+  try {
+    const saved = localStorage.getItem(TEAM_CHAT_STORAGE_KEY);
+    teamChatData = saved ? JSON.parse(saved) : [];
+  } catch (e) {
+    teamChatData = [];
+  }
+  renderTeamChat();
+  if (showFeedback) showToast('Chat actualisé.');
+}
+
+function setTeamChatFilter(category, btnEl) {
+  activeChatFilter = category;
+  document.querySelectorAll('.chat-filter-btn').forEach(b => {
+    b.classList.remove('bg-emerald-600', 'text-white');
+    b.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-600', 'dark:text-slate-300');
+  });
+  if (btnEl) {
+    btnEl.classList.add('bg-emerald-600', 'text-white');
+    btnEl.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-600', 'dark:text-slate-300');
+  }
+  renderTeamChat();
+}
+
+function renderTeamChat() {
+  const container = document.getElementById('team-chat-messages');
+  if (!container) return;
+
+  const authorInput = document.getElementById('chat-author');
+  if (authorInput && !authorInput.value && typeof isAdminAuthenticated === 'function' && isAdminAuthenticated()) {
+    authorInput.value = typeof getAdminUsername === 'function' ? getAdminUsername() : '';
+  }
+
+  const list = (teamChatData || []).filter(m => activeChatFilter === 'all' || m.category === activeChatFilter);
+  if (list.length === 0) {
+    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700">Aucun message dans cette catégorie pour le moment. Soyez le premier à écrire !</div>`;
+    return;
+  }
+
+  const isStaff = typeof isAdminAuthenticated === 'function' && isAdminAuthenticated();
+  const canPublishPhotos = typeof hasAdminPermission === 'function' && (hasAdminPermission('photo') || hasAdminPermission('vehicle'));
+
+  const catStyle = {
+    'Problème site': 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border-red-200 dark:border-red-800',
+    'Suggestion': 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    'Info véhicule': 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    'Demande photo': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+  };
+
+  container.innerHTML = list.map(m => {
+    const badgeCls = catStyle[m.category] || catStyle['Suggestion'];
+    const isDone = m.status === 'Traité';
+    const safeId = escapeChatHtml(m.id);
+    const safeRef = escapeChatHtml(m.vehicleRef || '');
+    return `
+      <div class="p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2 shadow-sm">
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">
+              ${escapeChatHtml((m.author || 'V').charAt(0).toUpperCase())}
+            </span>
+            <span class="font-bold text-xs text-slate-900 dark:text-white">${escapeChatHtml(m.author)}</span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeCls}">${escapeChatHtml(m.category)}</span>
+            ${safeRef ? `
+              <button type="button" onclick="openVehicleFromChat('${safeRef.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">
+                🚌 ${safeRef}
+              </button>
+            ` : ''}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">
+              ${isDone ? '✓ Traité' : 'Nouveau'}
+            </span>
+            <span class="text-[10px] text-slate-400 font-mono">${formatChatDateTime(m.createdAt)}</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">${escapeChatHtml(m.message)}</p>
+
+        ${m.photoUrl ? `
+          <div class="flex items-center gap-3 pt-1">
+            <img src="${escapeChatHtml(m.photoUrl)}" alt="Photo partagée" onclick="openLightbox('${escapeChatHtml(m.photoUrl).replace(/'/g, "\\'")}', '${escapeChatHtml(m.author)} — ${safeRef || escapeChatHtml(m.category)}')" class="w-28 h-20 object-cover rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-90 transition" onerror="this.style.display='none'" />
+          </div>
+        ` : ''}
+
+        ${isStaff ? `
+          <div class="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+            ${canPublishPhotos && m.photoUrl && m.vehicleRef ? `
+              <button type="button" onclick="publishChatPhotoToVehicle('${safeId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">
+                Publier sur véhicule / galerie
+              </button>
+            ` : ''}
+            <button type="button" onclick="toggleTeamChatStatus('${safeId}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 text-slate-700 dark:text-slate-200 font-bold transition">
+              ${isDone ? 'Rouvrir' : 'Marquer traité ✓'}
+            </button>
+            <button type="button" onclick="deleteTeamChatMsg('${safeId}')" class="px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 font-bold transition">
+              Supprimer
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  lucide.createIcons();
+}
+
+async function handleChatPhotoUpload(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    if (typeof compressImageFileToDataUrl === 'function') {
+      const dataUrl = await compressImageFileToDataUrl(file, 1000, 0.78);
+      const urlInput = document.getElementById('chat-photo-url');
+      if (urlInput) urlInput.value = dataUrl;
+      showToast('Photo prête à être envoyée dans le chat !');
+    }
+  } catch (err) {
+    alert('Impossible de lire cette image.');
+  }
+}
+
+async function handleSendTeamChat(e) {
+  e.preventDefault();
+  const author = document.getElementById('chat-author')?.value.trim();
+  const category = document.getElementById('chat-category')?.value || 'Suggestion';
+  const vehicleRef = document.getElementById('chat-vehicle')?.value.trim() || '';
+  const photoUrl = document.getElementById('chat-photo-url')?.value.trim() || '';
+  const message = document.getElementById('chat-message')?.value.trim();
+
+  if (!author || !message) return;
+
+  const msgObj = {
+    id: `chatmsg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    author,
+    category,
+    vehicleRef,
+    message,
+    photoUrl,
+    status: 'Nouveau',
+    createdAt: new Date().toISOString()
+  };
+
+  teamChatData.unshift(msgObj);
+  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  renderTeamChat();
+
+  const msgEl = document.getElementById('chat-message');
+  const vehEl = document.getElementById('chat-vehicle');
+  const photoEl = document.getElementById('chat-photo-url');
+  if (msgEl) msgEl.value = '';
+  if (vehEl) vehEl.value = '';
+  if (photoEl) photoEl.value = '';
+
+  if (typeof saveTeamChatMessageToSupabase === 'function') {
+    await saveTeamChatMessageToSupabase(msgObj);
+  }
+  showToast('Message envoyé dans le chat en ligne !');
+}
+
+async function toggleTeamChatStatus(id) {
+  if (typeof isAdminAuthenticated !== 'function' || !isAdminAuthenticated()) return;
+  const msg = teamChatData.find(m => m.id === id);
+  if (!msg) return;
+  msg.status = msg.status === 'Traité' ? 'Nouveau' : 'Traité';
+  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  renderTeamChat();
+  if (typeof saveTeamChatMessageToSupabase === 'function') {
+    await saveTeamChatMessageToSupabase(msg);
+  }
+}
+
+async function deleteTeamChatMsg(id) {
+  if (typeof isAdminAuthenticated !== 'function' || !isAdminAuthenticated()) return;
+  if (!confirm('Supprimer ce message du chat ?')) return;
+  teamChatData = teamChatData.filter(m => m.id !== id);
+  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  renderTeamChat();
+  if (typeof deleteTeamChatMessageFromSupabase === 'function') {
+    await deleteTeamChatMessageFromSupabase(id);
+  }
+  showToast('Message supprimé.');
+}
+
+function openVehicleFromChat(ref) {
+  if (typeof fleetData === 'undefined' || !Array.isArray(fleetData)) return;
+  const clean = String(ref || '').replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
+  const match = fleetData.find(v => String(v.number || '').toLowerCase() === clean || String(v.id || '').toLowerCase() === clean);
+  if (match && typeof openVehicleModal === 'function') {
+    switchTab('fleet', false);
+    openVehicleModal(match.id);
+  }
+}
+
+async function publishChatPhotoToVehicle(msgId) {
+  if (typeof hasAdminPermission !== 'function' || (!hasAdminPermission('photo') && !hasAdminPermission('vehicle'))) {
+    showToast('Droits insuffisants.');
+    return;
+  }
+  const msg = teamChatData.find(m => m.id === msgId);
+  if (!msg || !msg.photoUrl) return;
+  const cleanNum = String(msg.vehicleRef || '').replace(/[^0-9a-zA-Z_-]/g, '').toLowerCase();
+  const vehicle = (typeof fleetData !== 'undefined' ? fleetData : []).find(v =>
+    String(v.number || '').toLowerCase() === cleanNum || String(v.id || '').toLowerCase() === cleanNum
+  );
+  if (!vehicle) {
+    showToast(`Véhicule "${msg.vehicleRef}" introuvable dans le parc.`);
+    return;
+  }
+
+  const today = new Date().toISOString().split('T')[0];
+  if (!vehicle.photo || String(vehicle.photo).includes('no-photo-bus-tram.jpg')) {
+    vehicle.photo = msg.photoUrl;
+    vehicle.photoAuthor = msg.author || 'Contributeur';
+  } else {
+    if (!Array.isArray(vehicle.history)) vehicle.history = [];
+    vehicle.history.push({
+      type: 'photo_gallery',
+      date: today,
+      url: msg.photoUrl,
+      author: msg.author || 'Contributeur',
+      line: '',
+      event: `Photo ajoutée via chat (${msg.author || 'Contributeur'})`
+    });
+  }
+  const editIso = new Date().toISOString();
+  vehicle.updated_at = editIso;
+  if (!Array.isArray(vehicle.history)) vehicle.history = [];
+  vehicle.history = vehicle.history.filter(h => h.type !== 'last_modified');
+  vehicle.history.push({ type: 'last_modified', at: editIso });
+
+  localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+  if (typeof saveVehicleToSupabase === 'function') saveVehicleToSupabase(vehicle);
+  if (typeof syncVehiclePhotosToGallery === 'function') {
+    syncVehiclePhotosToGallery(vehicle, { line: '', date: today }, [{ url: msg.photoUrl, author: msg.author, line: '', date: today }]);
+  }
+  msg.status = 'Traité';
+  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  if (typeof saveTeamChatMessageToSupabase === 'function') await saveTeamChatMessageToSupabase(msg);
+  renderTeamChat();
+  if (typeof renderFleet === 'function') renderFleet();
+  showToast(`Photo publiée sur le véhicule n°${vehicle.number} et dans la Galerie !`);
 }
 

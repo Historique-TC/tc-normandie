@@ -1036,20 +1036,20 @@ body {
 .plan-loop-box {
   position: relative;
   width: max-content;
-  min-width: 340px;
-  padding: 140px 56px 140px 56px;
+  min-width: 380px;
+  padding: 145px 115px 145px 64px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 54px;
+  gap: 58px;
 }
 
 .plan-loop-stadium-rail {
   position: absolute;
-  top: 150px;
-  bottom: 150px;
-  left: 36px;
-  right: 36px;
+  top: 154.5px;
+  bottom: 154.5px;
+  left: 44px;
+  right: 95px;
   border-style: solid;
   border-width: 7px;
   border-radius: 999px;
@@ -1061,10 +1061,11 @@ body {
 .plan-loop-row {
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: space-between;
+  width: 100%;
   position: relative;
   z-index: 2;
-  gap: 8px;
+  gap: 12px;
 }
 
 .plan-loop-row.is-bottom {
@@ -1097,20 +1098,41 @@ body {
   pointer-events: none;
 }
 .dark .plan-loop-label-up { color: #e2e8f0; }
-.plan-loop-label-up.label-terminus {
+
+/* Bottom loop stop: angled label DOWN-RIGHT below the dot (out-of-flow so dot stays centered on rail) */
+.plan-loop-label-down {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: rotate(45deg);
+  transform-origin: 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.dark .plan-loop-label-down { color: #e2e8f0; }
+
+.plan-loop-label-up.label-terminus,
+.plan-loop-label-down.label-terminus {
   font-weight: 900;
   font-size: 0.88rem;
   color: #0f172a;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.dark .plan-loop-label-up.label-terminus { color: #ffffff; }
-.plan-loop-label-up.label-major {
+.dark .plan-loop-label-up.label-terminus,
+.dark .plan-loop-label-down.label-terminus { color: #ffffff; }
+.plan-loop-label-up.label-major,
+.plan-loop-label-down.label-major {
   font-weight: 800;
   font-size: 0.82rem;
   color: #0f172a;
 }
-.dark .plan-loop-label-up.label-major { color: #f8fafc; }
+.dark .plan-loop-label-up.label-major,
+.dark .plan-loop-label-down.label-major { color: #f8fafc; }
 
 .plan-loop-conns-inside-top {
   position: absolute;

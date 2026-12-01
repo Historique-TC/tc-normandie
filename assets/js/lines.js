@@ -569,7 +569,7 @@ function renderLoopStopNodeHtml(stop, line, options = {}) {
       <div class="naotc-dot-container">
         <div class="${dotClass.trim()}" style="${dotStyle}"></div>
       </div>
-      <div class="naotc-stop-label${labelMod}">${stop}${isPmr ? ' ♿' : ''}</div>
+      <div class="plan-loop-label-down${labelMod}">${stop}${isPmr ? ' ♿' : ''}</div>
     </div>
   `;
 }
@@ -579,7 +579,10 @@ function renderCircularLoopHorizontal(line, stops, rc) {
   const jIdx = (rc.circularLoopStart && list.includes(rc.circularLoopStart)) ? list.indexOf(rc.circularLoopStart) : 0;
   const hasTrunk = jIdx > 0 && jIdx < list.length - 1;
   const trunkStops = hasTrunk ? list.slice(0, jIdx + 1) : [];
-  const loopStops = hasTrunk ? list.slice(jIdx + 1) : list;
+  let loopStops = hasTrunk ? list.slice(jIdx + 1) : [...list];
+  if (!hasTrunk && loopStops.length > 2 && loopStops[0].trim().toLowerCase() === loopStops[loopStops.length - 1].trim().toLowerCase()) {
+    loopStops.pop();
+  }
 
   const mid = Math.ceil(loopStops.length / 2);
   const topStops = loopStops.slice(0, mid);
@@ -607,9 +610,10 @@ function renderCircularLoopHorizontal(line, stops, rc) {
 
   const loopBoxHtml = `
     <div class="plan-loop-box">
-      <div class="plan-loop-stadium-rail" style="border-color: ${line.color};"></div>
-      <span class="plan-loop-arrow-chip" style="background:${line.color}; top: 142px; left: 50%; transform: translateX(-50%);">${topArrow}</span>
-      ${bottomStops.length > 0 ? `<span class="plan-loop-arrow-chip" style="background:${line.color}; bottom: 142px; left: 50%; transform: translateX(-50%);">${bottomArrow}</span>` : ''}
+      <div class="plan-loop-stadium-rail" style="border-color: ${line.color};">
+        <span class="plan-loop-arrow-chip" style="background:${line.color}; top: -14.5px; left: 50%; transform: translateX(-50%);">${topArrow}</span>
+        ${bottomStops.length > 0 ? `<span class="plan-loop-arrow-chip" style="background:${line.color}; bottom: -14.5px; left: 50%; transform: translateX(-50%);">${bottomArrow}</span>` : ''}
+      </div>
       <div class="plan-loop-row is-top">${topHtml}</div>
       <div class="plan-loop-center-info">
         <span class="plan-loop-dir-badge" style="color:${line.color};">
