@@ -158,7 +158,7 @@ function sanitizeVehicleForSupabase(v) {
     photo: v.photo || null,
     history: Array.isArray(v.history) ? v.history : [],
     notes: v.notes || null,
-    updated_at: new Date().toISOString()
+    ...(v.updated_at || v.updatedAt ? { updated_at: v.updated_at || v.updatedAt } : {})
   };
 }
 
@@ -192,7 +192,7 @@ function sanitizeLineForSupabase(l) {
     rollingStock: stockStr,
     keyConnections: l.keyConnections || [],
     history: typeof l.history === 'string' ? l.history : (l.history ? JSON.stringify(l.history) : null),
-    updated_at: new Date().toISOString()
+    ...(l.updated_at || l.updatedAt ? { updated_at: l.updated_at || l.updatedAt } : {})
   };
 }
 
@@ -268,7 +268,7 @@ async function saveNewsToSupabase(newsItem) {
   const sb = getSupabase();
   if (!sb || !newsItem) return false;
   try {
-    const payload = { ...newsItem, updated_at: new Date().toISOString() };
+    const payload = { ...newsItem, updated_at: newsItem.updated_at || newsItem.updatedAt || new Date().toISOString() };
     const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveNews error:', error);
@@ -301,7 +301,7 @@ async function saveMovementToSupabase(movement) {
   const sb = getSupabase();
   if (!sb || !movement) return false;
   try {
-    const payload = { ...movement, updated_at: new Date().toISOString() };
+    const payload = { ...movement, updated_at: movement.updated_at || movement.updatedAt || new Date().toISOString() };
     const { error } = await sb.from('movements').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveMovement error:', error);
@@ -341,7 +341,7 @@ async function saveGalleryToSupabase(photo) {
       location: photo.location || null,
       url: photo.url || null,
       date: photo.date || null,
-      updated_at: new Date().toISOString()
+      updated_at: photo.updated_at || photo.updatedAt || new Date().toISOString()
     };
     const { error } = await sb.from('gallery').upsert(payload, { onConflict: 'id' });
     if (error) {
@@ -441,7 +441,7 @@ async function transferAllDataToSupabase(onProgress) {
       location: p.location || null,
       url: p.url || null,
       date: p.date || null,
-      updated_at: new Date().toISOString()
+      ...(p.updated_at || p.updatedAt ? { updated_at: p.updated_at || p.updatedAt } : {})
     }));
     const { error } = await sb.from('gallery').upsert(cleanGallery, { onConflict: 'id' });
     if (error) throw new Error("Erreur insertion galerie: " + error.message);

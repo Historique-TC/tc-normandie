@@ -654,7 +654,7 @@ function loadVehicleForEdit(id) {
     tempVehicleExtraPhotos = rawHistory
       .filter(h => h.type === 'photo_gallery' && h.url)
       .map(h => ({ url: h.url || '', author: h.author || '', line: h.line || '', date: h.date || '' }));
-    tempVehicleHistory = rawHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec');
+    tempVehicleHistory = rawHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'last_modified');
     tempVehicleLineAssignments = (target.lines || []).map(parseLineAssignmentToObj);
   } else {
     tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
@@ -1567,9 +1567,15 @@ function handleSaveVehicle(e, editId) {
       return p ? `${l} (${p})` : l;
     });
 
+  const editIso = new Date().toISOString();
   const baseHistory = tempVehicleHistory.length > 0
-    ? tempVehicleHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec')
+    ? tempVehicleHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'last_modified')
     : [{ date: serviceDate, event: `Mise en service sur le réseau ${network}.` }];
+
+  baseHistory.push({
+    type: 'last_modified',
+    at: editIso
+  });
 
   if (engine) {
     baseHistory.push({
@@ -1658,7 +1664,7 @@ function handleSaveVehicle(e, editId) {
     photo: photo,
     photoAuthor: photo ? author : '',
     notes: notes,
-    updated_at: new Date().toISOString()
+    updated_at: editIso
   };
 
   let savedVehicleObj = null;
@@ -4057,6 +4063,8 @@ let currentEditingAccessibility = [];
 let currentEditingRouteConfig = {
   mode: 'linear',
   circularLabel: 'Parcours circulaire — Retour au point de départ',
+  circularLoopStart: '',
+  circularReverse: false,
   yBranchLabel1: '1 course sur 2',
   yBranchLabel2: '1 course sur 2',
   yBranchStops1: [],
@@ -4078,6 +4086,8 @@ function loadPlanEditorStateFromLine(line) {
   currentEditingRouteConfig = {
     mode: rc.mode || 'linear',
     circularLabel: rc.circularLabel || 'Parcours circulaire — Retour au point de départ',
+    circularLoopStart: rc.circularLoopStart || '',
+    circularReverse: !!rc.circularReverse,
     yBranchLabel1: rc.yBranchLabel1 || '1 course sur 2',
     yBranchLabel2: rc.yBranchLabel2 || '1 course sur 2',
     yBranchStops1: Array.isArray(rc.yBranchStops1) ? [...rc.yBranchStops1] : [],
@@ -4267,9 +4277,25 @@ function renderPlanEditorModeConfigHtml() {
   const rc = currentEditingRouteConfig;
   if (rc.mode === 'circular') {
     return `
-      <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800 space-y-2">
-        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300">Libellé du parcours circulaire (affiché sur la boucle ↺)</label>
-        <input type="text" value="${(rc.circularLabel || '').replace(/"/g, '&quot;')}" oninput="currentEditingRouteConfig.circularLabel = this.value; refreshPlanEditorPreviewOnly();" placeholder="ex: Parcours circulaire — Retour vers Caen Théâtre" class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+      <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Libellé du parcours circulaire (↺)</label>
+          <input type="text" value="${(rc.circularLabel || '').replace(/"/g, '&quot;')}" oninput="currentEditingRouteConfig.circularLabel = this.value; refreshPlanEditorPreviewOnly();" placeholder="ex: Boucle Twisto — Retour au départ" class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Forme de la boucle (Début de boucle)</label>
+          <select onchange="currentEditingRouteConfig.circularLoopStart = this.value; refreshPlanEditorUi();" class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold">
+            <option value="">Boucle complète (tous les arrêts sur la boucle)</option>
+            ${currentEditingStops.slice(1, -1).map(s => `<option value="${s.replace(/"/g, '&quot;')}" ${rc.circularLoopStart === s ? 'selected' : ''}>Tronc + Boucle dès : ${s}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Sens de rotation des flèches</label>
+          <select onchange="currentEditingRouteConfig.circularReverse = (this.value === 'true'); refreshPlanEditorPreviewOnly();" class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold">
+            <option value="false" ${!rc.circularReverse ? 'selected' : ''}>Sens horaire (▶ en haut / ◀ en bas)</option>
+            <option value="true" ${rc.circularReverse ? 'selected' : ''}>Sens anti-horaire (◀ en haut / ▶ en bas)</option>
+          </select>
+        </div>
       </div>
     `;
   }

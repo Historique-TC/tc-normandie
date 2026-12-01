@@ -1019,41 +1019,183 @@ body {
   color: #34d399;
 }
 
-/* Circular Loop Visual Return Rail */
-.plan-circular-wrapper {
-  position: relative;
+/* Twisto-Style Closed Loop (Boucle avec arrêts sur le tracé) */
+.plan-loop-outer {
+  display: flex;
+  align-items: center;
   width: max-content;
   min-width: max-content;
 }
 
-.plan-circular-return {
-  position: relative;
-  margin: -18px 48px 18px 48px;
-  height: 36px;
-  border-left: 5px dashed;
-  border-right: 5px dashed;
-  border-bottom: 5px dashed;
-  border-bottom-left-radius: 22px;
-  border-bottom-right-radius: 22px;
+.plan-loop-trunk-wrap {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  pointer-events: none;
+  align-items: center;
+  position: relative;
 }
 
-.plan-circular-return-badge {
-  transform: translateY(50%);
-  padding: 2px 10px;
+.plan-loop-box {
+  position: relative;
+  width: max-content;
+  min-width: 340px;
+  padding: 140px 56px 140px 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 54px;
+}
+
+.plan-loop-stadium-rail {
+  position: absolute;
+  top: 150px;
+  bottom: 150px;
+  left: 36px;
+  right: 36px;
+  border-style: solid;
+  border-width: 7px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.plan-loop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  position: relative;
+  z-index: 2;
+  gap: 8px;
+}
+
+.plan-loop-row.is-bottom {
+  flex-direction: row-reverse;
+}
+
+.plan-loop-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  padding: 0 6px;
+}
+
+/* Top loop stop: angled label UP-RIGHT above the dot, connections inside below the dot */
+.plan-loop-label-up {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: rotate(-45deg);
+  transform-origin: 0 100%;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.dark .plan-loop-label-up { color: #e2e8f0; }
+.plan-loop-label-up.label-terminus {
+  font-weight: 900;
+  font-size: 0.88rem;
+  color: #0f172a;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.dark .plan-loop-label-up.label-terminus { color: #ffffff; }
+.plan-loop-label-up.label-major {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+.dark .plan-loop-label-up.label-major { color: #f8fafc; }
+
+.plan-loop-conns-inside-top {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 90px;
+}
+
+.plan-loop-conns-inside-bottom {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 90px;
+}
+
+.plan-loop-center-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 2;
+  padding: 4px 16px;
+}
+
+.plan-loop-dir-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.7rem;
   font-weight: 800;
   background: #ffffff;
   border: 2px solid currentColor;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
-.dark .plan-circular-return-badge {
+.dark .plan-loop-dir-badge {
   background: #0f172a;
+}
+
+.plan-loop-arrow-chip {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  z-index: 3;
+}
+
+/* Vertical Circular Loop */
+.plan-loop-vertical-box {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 28px 14px;
+  border-style: solid;
+  border-width: 6px;
+  border-radius: 40px;
+}
+
+.plan-loop-vertical-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.plan-loop-vertical-col.is-return {
+  flex-direction: column-reverse;
 }
 
 /* Partial Terminus / Important Segment */

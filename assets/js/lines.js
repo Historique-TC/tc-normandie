@@ -382,6 +382,8 @@ function getLineRouteConfig(line) {
   return {
     mode: ['linear', 'circular', 'y_branch', 'partial'].includes(raw.mode) ? raw.mode : 'linear',
     circularLabel: raw.circularLabel || 'Parcours circulaire — Retour au point de départ',
+    circularLoopStart: raw.circularLoopStart || '',
+    circularReverse: !!raw.circularReverse,
     yBranchLabel1: raw.yBranchLabel1 || '1 course sur 2',
     yBranchLabel2: raw.yBranchLabel2 || '1 course sur 2',
     yBranchStops1: Array.isArray(raw.yBranchStops1) ? raw.yBranchStops1 : [],
@@ -525,8 +527,128 @@ function renderPlanModeBanner(routeConfig) {
   return '';
 }
 
+function renderLoopStopNodeHtml(stop, line, options = {}) {
+  const { isTerminus = false, position = 'top', routeConfig = null } = options;
+  const connections = line.connections || {};
+  const accessibility = line.accessibility || [];
+  const isMajor = isPlanStopMajor(stop, isTerminus, false, routeConfig);
+
+  const conns = connections[stop] || [];
+  const badgesHtml = conns.map(c => {
+    const s = getLineBadgeStyle(c);
+    return `<span class="naotc-conn-badge" style="background:${s.bg};color:${s.text};">${c}</span>`;
+  }).join("");
+
+  const isPmr = accessibility.includes(stop);
+  const stopNote = (routeConfig && routeConfig.stopNotes && routeConfig.stopNotes[stop]) || '';
+
+  let dotClass = "naotc-dot ";
+  dotClass += isTerminus ? "dot-terminus" : isMajor ? "dot-major" : "dot-minor";
+  const dotStyle = dotClass.includes("dot-minor") ? "" : `background:${line.color};`;
+
+  const labelMod = isTerminus ? ' label-terminus' : (isMajor ? ' label-major' : '');
+  const connsBlock = (badgesHtml || stopNote)
+    ? `<div class="${position === 'top' ? 'plan-loop-conns-inside-top' : 'plan-loop-conns-inside-bottom'}">${badgesHtml}${stopNote ? `<span class="plan-stop-note-badge">${stopNote}</span>` : ''}</div>`
+    : '';
+
+  if (position === 'top') {
+    return `
+      <div class="plan-loop-stop" title="${stop}">
+        <div class="plan-loop-label-up${labelMod}">${stop}${isPmr ? ' ♿' : ''}</div>
+        <div class="naotc-dot-container">
+          <div class="${dotClass.trim()}" style="${dotStyle}"></div>
+        </div>
+        ${connsBlock}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="plan-loop-stop" title="${stop}">
+      ${connsBlock}
+      <div class="naotc-dot-container">
+        <div class="${dotClass.trim()}" style="${dotStyle}"></div>
+      </div>
+      <div class="naotc-stop-label${labelMod}">${stop}${isPmr ? ' ♿' : ''}</div>
+    </div>
+  `;
+}
+
+function renderCircularLoopHorizontal(line, stops, rc) {
+  const list = stops && stops.length > 0 ? [...stops] : [line.terminusA, line.terminusB];
+  const jIdx = (rc.circularLoopStart && list.includes(rc.circularLoopStart)) ? list.indexOf(rc.circularLoopStart) : 0;
+  const hasTrunk = jIdx > 0 && jIdx < list.length - 1;
+  const trunkStops = hasTrunk ? list.slice(0, jIdx + 1) : [];
+  const loopStops = hasTrunk ? list.slice(jIdx + 1) : list;
+
+  const mid = Math.ceil(loopStops.length / 2);
+  const topStops = loopStops.slice(0, mid);
+  const bottomStops = loopStops.slice(mid);
+
+  const isRev = !!rc.circularReverse;
+  const topArrow = isRev ? '◀' : '▶';
+  const bottomArrow = isRev ? '▶' : '◀';
+
+  const topHtml = topStops.map((s, i) =>
+    renderLoopStopNodeHtml(s, line, {
+      isTerminus: !hasTrunk && i === 0,
+      position: 'top',
+      routeConfig: rc
+    })
+  ).join('');
+
+  const bottomHtml = bottomStops.map(s =>
+    renderLoopStopNodeHtml(s, line, {
+      isTerminus: false,
+      position: 'bottom',
+      routeConfig: rc
+    })
+  ).join('');
+
+  const loopBoxHtml = `
+    <div class="plan-loop-box">
+      <div class="plan-loop-stadium-rail" style="border-color: ${line.color};"></div>
+      <span class="plan-loop-arrow-chip" style="background:${line.color}; top: 142px; left: 50%; transform: translateX(-50%);">${topArrow}</span>
+      ${bottomStops.length > 0 ? `<span class="plan-loop-arrow-chip" style="background:${line.color}; bottom: 142px; left: 50%; transform: translateX(-50%);">${bottomArrow}</span>` : ''}
+      <div class="plan-loop-row is-top">${topHtml}</div>
+      <div class="plan-loop-center-info">
+        <span class="plan-loop-dir-badge" style="color:${line.color};">
+          ↺ ${rc.circularLabel || 'Parcours circulaire'}
+        </span>
+      </div>
+      <div class="plan-loop-row is-bottom">${bottomHtml}</div>
+    </div>
+  `;
+
+  if (!hasTrunk) return loopBoxHtml;
+
+  const trunkHtml = trunkStops.map((s, i) =>
+    renderPlanStopNodeHtml(s, line, {
+      isStart: i === 0,
+      isEnd: false,
+      isPartialTerminus: i === trunkStops.length - 1,
+      routeConfig: rc
+    })
+  ).join('');
+
+  return `
+    <div class="plan-loop-outer">
+      <div class="naotc-stops-row" style="padding-right: 0;">
+        <div class="naotc-line-bar" style="background:${line.color}; right: -36px;"></div>
+        ${trunkHtml}
+      </div>
+      ${loopBoxHtml}
+    </div>
+  `;
+}
+
 function renderNaotcPlan(line, stops) {
   const rc = getLineRouteConfig(line);
+
+  // TWISTO-STYLE CIRCULAR LOOP HORIZONTAL RENDERING
+  if (rc.mode === 'circular') {
+    return renderCircularLoopHorizontal(line, stops, rc);
+  }
 
   // Y-BRANCH HORIZONTAL RENDERING
   if (rc.mode === 'y_branch' && (rc.yBranchStops1.length > 0 || rc.yBranchStops2.length > 0)) {
@@ -604,17 +726,6 @@ function renderNaotcPlan(line, stops) {
     </div>
   `;
 
-  if (rc.mode === 'circular') {
-    return `
-      <div class="plan-circular-wrapper">
-        ${rowHtml}
-        <div class="plan-circular-return" style="border-color: ${line.color}; color: ${line.color};">
-          <span class="plan-circular-return-badge">↺ ${rc.circularLabel || 'Parcours circulaire'}</span>
-        </div>
-      </div>
-    `;
-  }
-
   return rowHtml;
 }
 
@@ -623,6 +734,41 @@ function renderNaotcPlan(line, stops) {
  */
 function renderNaotcPlanVertical(line, stops) {
   const rc = getLineRouteConfig(line);
+
+  if (rc.mode === 'circular') {
+    const list = stops && stops.length > 0 ? [...stops] : [line.terminusA, line.terminusB];
+    const jIdx = (rc.circularLoopStart && list.includes(rc.circularLoopStart)) ? list.indexOf(rc.circularLoopStart) : 0;
+    const hasTrunk = jIdx > 0 && jIdx < list.length - 1;
+    const trunkStops = hasTrunk ? list.slice(0, jIdx + 1) : [];
+    const loopStops = hasTrunk ? list.slice(jIdx + 1) : list;
+    const mid = Math.ceil(loopStops.length / 2);
+    const leftStops = loopStops.slice(0, mid);
+    const rightStops = loopStops.slice(mid);
+
+    return `
+      <div class="space-y-4">
+        ${hasTrunk ? `
+          <div class="naotc-stops-vertical">
+            <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
+            ${trunkStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: i === 0, isEnd: false, isPartialTerminus: i === trunkStops.length - 1, routeConfig: rc })).join('')}
+          </div>
+        ` : ''}
+        <div class="plan-loop-vertical-box" style="border-color: ${line.color};">
+          <div class="plan-loop-vertical-col">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider px-2 pb-1" style="color:${line.color};">▼ Aller</div>
+            ${leftStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: !hasTrunk && i === 0, isEnd: false, routeConfig: rc })).join('')}
+          </div>
+          <div class="plan-loop-vertical-col is-return">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider px-2 pt-1" style="color:${line.color};">▲ Retour</div>
+            ${rightStops.map(s => renderPlanStopVerticalHtml(s, line, { isStart: false, isEnd: false, routeConfig: rc })).join('')}
+          </div>
+        </div>
+        <div class="px-4 py-2 rounded-xl border-2 border-dashed text-xs font-bold flex items-center justify-center gap-2" style="border-color:${line.color}; color:${line.color};">
+          <span>↺</span> <span>${rc.circularLabel}</span>
+        </div>
+      </div>
+    `;
+  }
   const partialIdx = (rc.mode === 'partial' && rc.partialStop) ? stops.indexOf(rc.partialStop) : -1;
 
   const stopsHtml = stops.map((stop, idx) => {

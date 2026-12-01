@@ -859,7 +859,9 @@ function openVehicleModal(id) {
       <!-- Top Action Bar -->
       <div class="flex flex-col items-end gap-1.5 pb-4 border-b border-slate-100 dark:border-slate-800">
         ${(() => {
-          const rawUpd = vehicle.updated_at || vehicle.updatedAt;
+          const hist = Array.isArray(vehicle.history) ? vehicle.history : [];
+          const explicitMod = hist.find(h => h && h.type === 'last_modified' && h.at);
+          const rawUpd = explicitMod ? explicitMod.at : (vehicle.updated_at || vehicle.updatedAt);
           if (!rawUpd) return '';
           const d = new Date(rawUpd);
           if (isNaN(d.getTime())) return '';
@@ -1121,7 +1123,7 @@ function openVehicleModal(id) {
         const normalizePeriod = (p) => String(p || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
         const rawList = (vehicle.history || [])
-          .filter(h => h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec');
+          .filter(h => h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'last_modified');
 
         const structuredOpPeriods = new Set(
           rawList
