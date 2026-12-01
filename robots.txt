@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://nolhanbj.github.io/tc-normandie/sitemap.xml
+Sitemap: https://historique-tc.github.io/tc-normandie/sitemap.xml
