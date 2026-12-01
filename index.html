@@ -89,14 +89,14 @@
       <div class="flex items-center justify-between h-16 sm:h-20">
         
         <!-- Brand / Logo -->
-        <a href="#fleet" onclick="switchTab('fleet')" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-700 to-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-700/25 group-hover:scale-105 transition-transform">
+        <a href="#fleet" onclick="switchTab('fleet')" class="flex items-center gap-3 group flex-shrink-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-700 to-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-700/25 group-hover:scale-105 transition-transform flex-shrink-0">
             <i data-lucide="bus-front" class="w-6 h-6"></i>
           </div>
-          <div>
+          <div class="flex flex-col leading-none gap-0.5">
             <div class="flex items-center gap-2">
-              <span class="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">TC Normandie</span>
-              <svg class="w-6 h-4 rounded-[3px] shadow-sm border border-red-900/20 flex-shrink-0" viewBox="0 0 36 24" role="img" aria-label="Drapeau Normand">
+              <span id="header-brand-top" class="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white leading-none">TC</span>
+              <svg class="w-9 h-6 sm:w-10 sm:h-6 rounded-[4px] shadow-sm border border-red-900/25 flex-shrink-0" viewBox="0 0 36 24" role="img" aria-label="Drapeau Normand">
                 <title>Normandie</title>
                 <rect width="36" height="24" rx="3" fill="#D41C1C"/>
                 <g transform="translate(7,1.5)">
@@ -114,7 +114,8 @@
               </svg>
               <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/20">v2.0</span>
             </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium tracking-wide hidden sm:block">Parc & Réseau Twisto • Caen la mer</p>
+            <span id="header-brand-bottom" class="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white leading-none">Normandie</span>
+            <p id="header-brand-subtitle" class="hidden text-[11px] text-slate-500 dark:text-slate-400 font-medium tracking-wide mt-0.5"></p>
           </div>
         </a>
 

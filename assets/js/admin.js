@@ -3934,6 +3934,10 @@ function getSiteSettings() {
         parsed.mobileNavLabels.about = 'Équipe & Contact';
         migrated = true;
       }
+      if (parsed && parsed.siteSubtitle === 'Parc & Réseau Twisto • Caen la mer') {
+        parsed.siteSubtitle = '';
+        migrated = true;
+      }
       if (migrated) {
         localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(parsed));
       }
@@ -3943,7 +3947,7 @@ function getSiteSettings() {
   return {
     siteName: 'TC Normandie',
     siteVersion: 'v2.0',
-    siteSubtitle: 'Parc & Réseau Twisto • Caen la mer',
+    siteSubtitle: '',
     footerCopyright: '© 2024–2026 TC Normandie. Site non officiel.',
     footerCredit: 'Développé par Nolhanbj • Données informatives.',
     navLabels: {
@@ -3975,14 +3979,40 @@ function applySiteSettings(settings) {
   if (!settings) settings = getSiteSettings();
 
   // Site name & subtitle in header
-  const nameEl = document.querySelector('header .font-black.text-lg');
-  if (nameEl) nameEl.textContent = settings.siteName || 'TC Normandie';
+  const siteTitleText = settings.siteName || 'TC Normandie';
+  const brandTopEl = document.getElementById('header-brand-top');
+  const brandBottomEl = document.getElementById('header-brand-bottom');
+  if (brandTopEl && brandBottomEl) {
+    const parts = siteTitleText.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      brandTopEl.textContent = parts[0];
+      brandBottomEl.textContent = parts.slice(1).join(' ');
+      brandBottomEl.classList.remove('hidden');
+    } else {
+      brandTopEl.textContent = siteTitleText;
+      brandBottomEl.textContent = '';
+      brandBottomEl.classList.add('hidden');
+    }
+  } else {
+    const nameEl = document.querySelector('header .font-black.text-lg');
+    if (nameEl) nameEl.textContent = siteTitleText;
+  }
 
   const versionEl = document.querySelector('header .rounded-full.bg-emerald-100');
   if (versionEl) versionEl.textContent = settings.siteVersion || 'v2.0';
 
-  const subtitleEl = document.querySelector('header p.text-slate-500');
-  if (subtitleEl) subtitleEl.textContent = settings.siteSubtitle || 'Parc & Réseau Twisto • Caen la mer';
+  const subtitleEl = document.getElementById('header-brand-subtitle') || document.querySelector('header p.text-slate-500');
+  if (subtitleEl) {
+    const subVal = (settings.siteSubtitle || '').trim();
+    subtitleEl.textContent = subVal;
+    if (subVal) {
+      subtitleEl.classList.remove('hidden');
+      subtitleEl.classList.add('hidden', 'sm:block');
+    } else {
+      subtitleEl.classList.add('hidden');
+      subtitleEl.classList.remove('sm:block');
+    }
+  }
 
   // Footer
   const footerEls = document.querySelectorAll('footer p');
@@ -4064,8 +4094,8 @@ function getSiteTabContentHtml() {
             <input type="text" name="siteVersion" value="${s.siteVersion || 'v2.0'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Sous-titre du logo</label>
-            <input type="text" name="siteSubtitle" value="${s.siteSubtitle || 'Parc & Réseau Twisto • Caen la mer'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Sous-titre du logo (optionnel)</label>
+            <input type="text" name="siteSubtitle" value="${s.siteSubtitle || ''}" placeholder="Laisser vide pour masquer" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
         </div>
       </div>
@@ -4147,7 +4177,7 @@ function handleSaveSiteSettings(event) {
   const settings = {
     siteName: form.querySelector('[name="siteName"]')?.value.trim() || 'TC Normandie',
     siteVersion: form.querySelector('[name="siteVersion"]')?.value.trim() || 'v2.0',
-    siteSubtitle: form.querySelector('[name="siteSubtitle"]')?.value.trim() || 'Parc & Réseau Twisto • Caen la mer',
+    siteSubtitle: form.querySelector('[name="siteSubtitle"]')?.value.trim() || '',
     footerCopyright: form.querySelector('[name="footerCopyright"]')?.value.trim() || '© 2024–2026 TC Normandie. Site non officiel.',
     footerCredit: form.querySelector('[name="footerCredit"]')?.value.trim() || 'Développé par Nolhanbj • Données informatives.',
     navLabels,
