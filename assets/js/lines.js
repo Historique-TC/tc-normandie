@@ -1,5 +1,5 @@
 /**
- * Histo14Bus — Lines Module v3.1
+ * TC Normandie — Lines Module v3.1
  * Grille de sélection style Naotc (Cartes compactes par réseau Tramway / Bus)
  * + Plan thermomètre NAOTC horizontal dépliable & dans le modal
  */
@@ -162,10 +162,10 @@ async function initLines() {
           linesData = sbLines;
           localStorage.setItem("histo14_lines_data_v3", JSON.stringify(linesData));
           loadedFromSupabase = true;
-          console.info(`[Histo14Bus] ${sbLines.length} lignes chargées depuis Supabase.`);
+          console.info(`[TC Normandie] ${sbLines.length} lignes chargées depuis Supabase.`);
         }
       } catch (sbErr) {
-        console.warn('[Histo14Bus] Supabase lignes indisponible, repli local:', sbErr);
+        console.warn('[TC Normandie] Supabase lignes indisponible, repli local:', sbErr);
       }
     }
 

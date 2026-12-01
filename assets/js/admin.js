@@ -1,5 +1,5 @@
 /**
- * Histo14Bus - Administrator Control Center v2.0
+ * TC Normandie - Administrator Control Center v2.0
  * Comprehensive CRUD & Management for:
  * 1. Vehicles (Specs, Equipments, History, Operators, Photos, Deletion)
  * 2. Bus Lines & Route Plans (Indices, Categories, Colors, Stops Thermometer, Dates, PDFs)
@@ -210,7 +210,7 @@ function getDefaultAdminAccounts() {
         '6aefc8c2f15c52a5b148a4b133bde2adddb896b1537a68c40eb654ffbc601d52',
         'a8d93cb261332a8b17b49248426ca057260dff895d74254c6acc5fdbe983e68a'
       ],
-      bio: 'Conception intégrale du portail Histo14Bus.',
+      bio: 'Conception intégrale du portail TC Normandie.',
       createdAt: '2026-08-29',
       isMain: true
     },
@@ -670,7 +670,7 @@ function renderAdminModalContent() {
     return;
   }
 
-  if (modalTitle) modalTitle.textContent = "Espace Administrateur Global Histo14Bus";
+  if (modalTitle) modalTitle.textContent = "Espace Administrateur Global TC Normandie";
 
   const adminTabsConfig = [
     { id: 'vehicle', label: 'Véhicules &amp; Flotte', icon: 'bus' },
@@ -3446,7 +3446,7 @@ function handleSaveAdminUser(e, editId) {
       displayName: displayName || 'Membre',
       role,
       passHashes: [sha256Hex(password)],
-      bio: bio || `Membre de l'équipe Histo14Bus.`,
+      bio: bio || `Membre de l'équipe TC Normandie.`,
       createdAt: new Date().toISOString().split('T')[0],
       isMain: false
     });
@@ -3773,7 +3773,7 @@ async function downloadFullBackupJson() {
       isMain: !!a.isMain
     }))
   };
-  triggerJsonDownload(fullBackup, `histo14bus_backup_complete_${new Date().toISOString().split('T')[0]}.json`);
+  triggerJsonDownload(fullBackup, `tc_normandie_backup_complete_${new Date().toISOString().split('T')[0]}.json`);
 }
 
 function handleImportJsonFile() {
@@ -3914,6 +3914,14 @@ function getSiteSettings() {
     if (raw) {
       const parsed = JSON.parse(raw);
       let migrated = false;
+      if (parsed && parsed.siteName === 'Histo14Bus') {
+        parsed.siteName = 'TC Normandie';
+        migrated = true;
+      }
+      if (parsed && parsed.footerCopyright && parsed.footerCopyright.includes('Histo14Bus')) {
+        parsed.footerCopyright = parsed.footerCopyright.replace(/Histo14Bus/g, 'TC Normandie');
+        migrated = true;
+      }
       if (parsed && parsed.navLabels && parsed.navLabels.lines === 'Lignes & Tram') {
         parsed.navLabels.lines = 'Lignes/affectations';
         migrated = true;
@@ -3933,10 +3941,10 @@ function getSiteSettings() {
     }
   } catch(e) {}
   return {
-    siteName: 'Histo14Bus',
+    siteName: 'TC Normandie',
     siteVersion: 'v2.0',
     siteSubtitle: 'Parc & Réseau Twisto • Caen la mer',
-    footerCopyright: '© 2024–2026 Histo14Bus. Site non officiel.',
+    footerCopyright: '© 2024–2026 TC Normandie. Site non officiel.',
     footerCredit: 'Développé par Nolhanbj • Données informatives.',
     navLabels: {
       fleet: 'Parc Véhicules',
@@ -3968,7 +3976,7 @@ function applySiteSettings(settings) {
 
   // Site name & subtitle in header
   const nameEl = document.querySelector('header .font-black.text-lg');
-  if (nameEl) nameEl.textContent = settings.siteName || 'Histo14Bus';
+  if (nameEl) nameEl.textContent = settings.siteName || 'TC Normandie';
 
   const versionEl = document.querySelector('header .rounded-full.bg-emerald-100');
   if (versionEl) versionEl.textContent = settings.siteVersion || 'v2.0';
@@ -4024,7 +4032,7 @@ function applySiteSettings(settings) {
   });
 
   // Document title
-  document.title = `${settings.siteName || 'Histo14Bus'} — Parc & Réseau Normandie`;
+  document.title = `${settings.siteName || 'TC Normandie'} — Parc & Réseau Normandie`;
 }
 
 function getSiteTabContentHtml() {
@@ -4049,7 +4057,7 @@ function getSiteTabContentHtml() {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Nom du site</label>
-            <input type="text" name="siteName" value="${s.siteName || 'Histo14Bus'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+            <input type="text" name="siteName" value="${s.siteName || 'TC Normandie'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Version (badge)</label>
@@ -4096,7 +4104,7 @@ function getSiteTabContentHtml() {
         </h4>
         <div>
           <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Ligne 1 — Copyright</label>
-          <input type="text" name="footerCopyright" value="${s.footerCopyright || '© 2024–2026 Histo14Bus. Site non officiel.'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input type="text" name="footerCopyright" value="${s.footerCopyright || '© 2024–2026 TC Normandie. Site non officiel.'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Ligne 2 — Crédits développement</label>
@@ -4137,10 +4145,10 @@ function handleSaveSiteSettings(event) {
   });
 
   const settings = {
-    siteName: form.querySelector('[name="siteName"]')?.value.trim() || 'Histo14Bus',
+    siteName: form.querySelector('[name="siteName"]')?.value.trim() || 'TC Normandie',
     siteVersion: form.querySelector('[name="siteVersion"]')?.value.trim() || 'v2.0',
     siteSubtitle: form.querySelector('[name="siteSubtitle"]')?.value.trim() || 'Parc & Réseau Twisto • Caen la mer',
-    footerCopyright: form.querySelector('[name="footerCopyright"]')?.value.trim() || '© 2024–2026 Histo14Bus. Site non officiel.',
+    footerCopyright: form.querySelector('[name="footerCopyright"]')?.value.trim() || '© 2024–2026 TC Normandie. Site non officiel.',
     footerCredit: form.querySelector('[name="footerCredit"]')?.value.trim() || 'Développé par Nolhanbj • Données informatives.',
     navLabels,
     mobileNavLabels,

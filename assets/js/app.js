@@ -1,5 +1,5 @@
 /**
- * Histo14Bus - Main Application Logic & UI Router
+ * TC Normandie - Main Application Logic & UI Router
  */
 
 let movementsData = [];
@@ -240,7 +240,7 @@ async function loadMovements() {
           return;
         }
       } catch (err) {
-        console.warn('[Histo14Bus] Supabase mouvements indisponible, repli local:', err);
+        console.warn('[TC Normandie] Supabase mouvements indisponible, repli local:', err);
       }
     }
 
@@ -330,7 +330,7 @@ async function loadNews() {
           return;
         }
       } catch (err) {
-        console.warn('[Histo14Bus] Supabase actualités indisponible, repli local:', err);
+        console.warn('[TC Normandie] Supabase actualités indisponible, repli local:', err);
       }
     }
 
@@ -500,7 +500,7 @@ async function loadGallery() {
           return;
         }
       } catch (err) {
-        console.warn('[Histo14Bus] Supabase galerie indisponible, repli local:', err);
+        console.warn('[TC Normandie] Supabase galerie indisponible, repli local:', err);
       }
     }
 
@@ -567,7 +567,7 @@ function renderTeam() {
 
   if (!teamData || teamData.length === 0) {
     teamData = [
-      { displayName: 'Nolhanbj', role: 'Super Administrateur & Développeur Web', bio: 'Conception intégrale du portail Histo14Bus, architecture technique et intégration.' },
+      { displayName: 'Nolhanbj', role: 'Super Administrateur & Développeur Web', bio: 'Conception intégrale du portail TC Normandie, architecture technique et intégration.' },
       { displayName: 'Alexs_14', role: 'Gestionnaire Flotte & Infos Réseau', bio: 'Relevés d\'état de parc, actualités des livraisons et prises de vue terrain.' },
       { displayName: 'Alexis', role: 'Photographe Spotteur & Veille', bio: 'Photothèque haute définition et suivi des affectations de bus en Normandie.' }
     ];
@@ -589,7 +589,7 @@ function renderTeam() {
     const colorGradient = colors[idx % colors.length];
     const displayName = member.displayName || 'Membre Équipe';
     const initial = displayName.charAt(0).toUpperCase();
-    const bio = member.bio || `Membre de l'équipe d'administration et de gestion du site Histo14Bus.`;
+    const bio = member.bio || `Membre de l'équipe d'administration et de gestion du site TC Normandie.`;
 
     return `
       <div class="p-5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/80 text-center space-y-2.5 transition hover:shadow-md">
@@ -745,7 +745,7 @@ async function loadTeamChat(showFeedback = false) {
       }
     }
   } catch (e) {
-    console.warn('[Histo14Bus] Supabase chat indisponible:', e);
+    console.warn('[TC Normandie] Supabase chat indisponible:', e);
   }
   try {
     const saved = localStorage.getItem(TEAM_CHAT_STORAGE_KEY);

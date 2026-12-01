@@ -1,5 +1,5 @@
 /**
- * Histo14Bus - Intégration Supabase (PostgreSQL & API Temps Réel)
+ * TC Normandie - Intégration Supabase (PostgreSQL & API Temps Réel)
  * URL: https://ovtldavqzacgjtjcjarv.supabase.co
  */
 
@@ -336,7 +336,7 @@ async function saveGalleryToSupabase(photo) {
   try {
     const payload = {
       id: String(photo.id || `photo-${Date.now()}`),
-      title: String(photo.title || 'Photo Histo14Bus'),
+      title: String(photo.title || 'Photo TC Normandie'),
       author: photo.author || null,
       location: photo.location || null,
       url: photo.url || null,
@@ -599,7 +599,7 @@ async function transferAllDataToSupabase(onProgress) {
   if (typeof galleryData !== 'undefined' && Array.isArray(galleryData) && galleryData.length > 0) {
     const cleanGallery = galleryData.map(p => ({
       id: String(p.id || `photo-${Date.now()}`),
-      title: String(p.title || 'Photo Histo14Bus'),
+      title: String(p.title || 'Photo TC Normandie'),
       author: p.author || null,
       location: p.location || null,
       url: p.url || null,

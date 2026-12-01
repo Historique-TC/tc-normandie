@@ -1,5 +1,5 @@
 /**
- * Histo14Bus - Fleet Management & Rendering Engine with Multi-Network Support
+ * TC Normandie - Fleet Management & Rendering Engine with Multi-Network Support
  * Vehicle Detailed Specifications, Equipments, History Timeline & Editing Integration
  */
 
@@ -166,10 +166,10 @@ async function initFleet() {
           fleetData = sbData;
           localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
           loadedFromSupabase = true;
-          console.info(`[Histo14Bus] ${sbData.length} véhicules chargés depuis Supabase.`);
+          console.info(`[TC Normandie] ${sbData.length} véhicules chargés depuis Supabase.`);
         }
       } catch (sbErr) {
-        console.warn('[Histo14Bus] Supabase indisponible, utilisation du cache local:', sbErr);
+        console.warn('[TC Normandie] Supabase indisponible, utilisation du cache local:', sbErr);
       }
     }
 
@@ -1299,7 +1299,7 @@ function shareVehicle(number, model) {
   if (navigator.share) {
     navigator.share({
       title: `Bus n°${number} (${model})`,
-      text: `Découvrez la fiche détaillée du bus n°${number} sur Histo14Bus !`,
+      text: `Découvrez la fiche détaillée du bus n°${number} sur TC Normandie !`,
       url: url
     }).catch(() => {});
   } else {

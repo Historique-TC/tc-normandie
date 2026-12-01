@@ -1,6 +1,6 @@
-# Histo14Bus 🚍 — Refonte & Modernisation du Réseau Twisto & Normandie
+# TC Normandie 🚍 — Refonte & Modernisation du Réseau Twisto & Normandie
 
-Bienvenue sur le projet modernisé de **Histo14Bus**, la plateforme dédiée au recensement, à l'historique et à la photothèque du parc de bus et tramways **Twisto (Caen la mer)** ainsi que des réseaux normands (**Astuce Rouen**, **LiA Le Havre**).
+Bienvenue sur le projet modernisé de **TC Normandie**, la plateforme dédiée au recensement, à l'historique et à la photothèque du parc de bus et tramways **Twisto (Caen la mer)** ainsi que des réseaux normands (**Astuce Rouen**, **LiA Le Havre**, **Nomad Car**).
 
 ---
 
