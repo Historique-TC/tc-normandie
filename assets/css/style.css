@@ -981,3 +981,208 @@ body {
   border-color: #334155;
 }
 
+/* ==========================================================================
+   ROUTE PLAN VARIANTS: CIRCULAR, Y-BRANCH, PARTIAL & IMPORTANT STOPS
+   ========================================================================== */
+
+.plan-mode-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+}
+.dark .plan-mode-banner {
+  background: #0f172a;
+  border-bottom-color: #1e293b;
+  color: #cbd5e1;
+}
+
+.plan-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+.dark .plan-mode-pill {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+}
+
+/* Circular Loop Visual Return Rail */
+.plan-circular-wrapper {
+  position: relative;
+  width: max-content;
+  min-width: max-content;
+}
+
+.plan-circular-return {
+  position: relative;
+  margin: -18px 48px 18px 48px;
+  height: 36px;
+  border-left: 5px dashed;
+  border-right: 5px dashed;
+  border-bottom: 5px dashed;
+  border-bottom-left-radius: 22px;
+  border-bottom-right-radius: 22px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.plan-circular-return-badge {
+  transform: translateY(50%);
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: #ffffff;
+  border: 2px solid currentColor;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+}
+.dark .plan-circular-return-badge {
+  background: #0f172a;
+}
+
+/* Partial Terminus / Important Segment */
+.naotc-dot.dot-partial-major {
+  width: 22px;
+  height: 22px;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.plan-stop-note-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  white-space: nowrap;
+}
+.dark .plan-stop-note-badge {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.plan-partial-segment-tag {
+  position: absolute;
+  top: calc(175px - 18px);
+  transform: translateY(-100%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  white-space: nowrap;
+  z-index: 3;
+}
+.dark .plan-partial-segment-tag {
+  background: rgba(180, 83, 9, 0.35);
+  color: #fde68a;
+}
+
+/* Y-Branch Horizontal Diagram */
+.plan-y-horizontal {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  min-width: max-content;
+  padding-right: 40px;
+}
+
+.plan-y-trunk {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+}
+
+.plan-y-fork-svg {
+  width: 68px;
+  height: 240px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.plan-y-branches-col {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.plan-y-branch-track {
+  position: relative;
+  border-radius: 14px;
+  padding: 6px 10px;
+  background: rgba(248, 250, 252, 0.7);
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+}
+.dark .plan-y-branch-track {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: rgba(71, 85, 105, 0.6);
+}
+
+.plan-y-branch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.plan-y-branch-stops {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+  padding: 105px 90px 115px 0;
+}
+
+.plan-y-branch-stops .naotc-line-bar {
+  top: calc(105px + 13px);
+  left: 0;
+  right: calc(90px + 48px);
+}
+
+/* Y-Branch Vertical Diagram */
+.plan-y-vertical-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px dashed rgba(148, 163, 184, 0.4);
+}
+
+.plan-y-vertical-branch {
+  background: rgba(248, 250, 252, 0.8);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px;
+}
+.dark .plan-y-vertical-branch {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: #334155;
+}
+

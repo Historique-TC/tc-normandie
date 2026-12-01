@@ -311,12 +311,15 @@ function renderNaotcCard(line, showHeader = true) {
   const validFrom  = line.validFrom  || "";
   const validUntil = line.validUntil || "";
   const hasValidity = validFrom && validUntil;
+  const rc = getLineRouteConfig(line);
   let stops = line.stops && line.stops.length > 0 ? [...line.stops] : [line.terminusA, line.terminusB];
-  if (dir === "reverse") stops = [...stops].reverse();
+  if (dir === "reverse" && rc.mode !== 'y_branch') stops = [...stops].reverse();
   const hasPmr = line.accessibility && line.accessibility.length > 0;
 
   const startLabel = stops[0];
-  const endLabel   = stops[stops.length-1];
+  const endLabel = rc.mode === 'y_branch' && (rc.yBranchStops1.length || rc.yBranchStops2.length)
+    ? `${rc.yBranchStops1[rc.yBranchStops1.length - 1] || ''} / ${rc.yBranchStops2[rc.yBranchStops2.length - 1] || ''}`.replace(/^\s*\/\s*|\s*\/\s*$/g, '')
+    : stops[stops.length - 1];
 
   return `
 <div class="naotc-line-card" id="naotc-${line.id}">
@@ -364,125 +367,319 @@ function renderNaotcCard(line, showHeader = true) {
   `}
 
   <div class="naotc-validity">${hasValidity ? "Horaires valables du lundi " + validFrom + " jusqu'au dimanche " + validUntil + "*" : "Plan réseau : " + planDate}</div>
+  ${renderPlanModeBanner(rc)}
   <div class="naotc-plan-scroll">${renderNaotcPlan(line, stops)}</div>
 </div>`;
 }
 
 
-function renderNaotcPlan(line, stops) {
-  const connections   = line.connections   || {};
+function getLineRouteConfig(line) {
+  const raw = (line && line.routeConfig && typeof line.routeConfig === 'object')
+    ? line.routeConfig
+    : ((line && line.keyConnections && !Array.isArray(line.keyConnections) && line.keyConnections.routeConfig)
+      ? line.keyConnections.routeConfig
+      : {});
+  return {
+    mode: ['linear', 'circular', 'y_branch', 'partial'].includes(raw.mode) ? raw.mode : 'linear',
+    circularLabel: raw.circularLabel || 'Parcours circulaire — Retour au point de départ',
+    yBranchLabel1: raw.yBranchLabel1 || '1 course sur 2',
+    yBranchLabel2: raw.yBranchLabel2 || '1 course sur 2',
+    yBranchStops1: Array.isArray(raw.yBranchStops1) ? raw.yBranchStops1 : [],
+    yBranchStops2: Array.isArray(raw.yBranchStops2) ? raw.yBranchStops2 : [],
+    partialStop: raw.partialStop || '',
+    partialLabel: raw.partialLabel || 'Terminus partiel (certaines courses)',
+    importantStops: Array.isArray(raw.importantStops) ? raw.importantStops : [],
+    stopNotes: (raw.stopNotes && typeof raw.stopNotes === 'object') ? raw.stopNotes : {}
+  };
+}
+
+function isPlanStopMajor(stop, isStart, isEnd, routeConfig) {
+  if (isStart || isEnd) return true;
+  if (routeConfig && Array.isArray(routeConfig.importantStops) && routeConfig.importantStops.includes(stop)) {
+    return true;
+  }
+  if (routeConfig && routeConfig.mode === 'partial' && routeConfig.partialStop === stop) {
+    return true;
+  }
+  return stop.includes("Gare") || stop.includes("Theatre") || stop.includes("Universite")
+    || stop.includes("Mairie") || stop.includes("Centre") || stop.includes("Ifs")
+    || stop.includes("Campus") || stop.includes("CHU") || stop.includes("Hopital")
+    || stop.includes("Herouville") || stop.includes("Mondeville") || stop.includes("Carpiquet")
+    || stop.includes("Poincare") || stop.includes("Place de la Mare")
+    || stop.includes("Presqu") || stop.includes("Aeroport")
+    || stop.includes("Théâtre") || stop.includes("Université")
+    || stop.includes("Hérouville") || stop.includes("Aéroport")
+    || stop.includes("Hôpital") || stop.includes("Place Saint-Martin")
+    || stop.includes("Mémorial") || stop.includes("Pompidou");
+}
+
+function renderPlanStopNodeHtml(stop, line, options = {}) {
+  const {
+    isStart = false,
+    isEnd = false,
+    isPartialTerminus = false,
+    routeConfig = null
+  } = options;
+  const connections = line.connections || {};
   const accessibility = line.accessibility || [];
+  const isMajor = isPlanStopMajor(stop, isStart, isEnd, routeConfig);
+
+  const conns = connections[stop] || [];
+  const badgesHtml = conns.map(c => {
+    const s = getLineBadgeStyle(c);
+    return `<span class="naotc-conn-badge" style="background:${s.bg};color:${s.text};">${c}</span>`;
+  }).join("");
+
+  const isPmr = accessibility.includes(stop);
+  const stopNote = (routeConfig && routeConfig.stopNotes && routeConfig.stopNotes[stop]) || (isPartialTerminus ? '★ Terminus partiel' : '');
+
+  let dotClass = "naotc-dot ";
+  if (isPartialTerminus) {
+    dotClass += "dot-partial-major";
+  } else {
+    dotClass += (isStart || isEnd) ? "dot-terminus" : isMajor ? "dot-major" : "dot-minor";
+  }
+
+  const dotColor = isEnd ? "#ef4444" : (isPartialTerminus ? "#f59e0b" : line.color);
+  const dotStyle = dotClass.includes("dot-minor") ? "" : "background:" + dotColor + ";";
+
+  let labelClass = "naotc-stop-label";
+  if (isStart || isEnd || isPartialTerminus) labelClass += " label-terminus";
+  else if (isMajor) labelClass += " label-major";
+
+  return `
+    <div class="naotc-stop" title="${stop}">
+      <div class="naotc-connections">
+        ${badgesHtml}
+        ${stopNote ? `<span class="plan-stop-note-badge">${stopNote}</span>` : ""}
+      </div>
+      <div class="naotc-dot-container">
+        <div class="${dotClass.trim()}" style="${dotStyle}"></div>
+        ${isPmr ? `<span class="naotc-stop-pmr-badge" title="Accessible PMR">♿</span>` : ""}
+      </div>
+      <div class="${labelClass}">${stop}</div>
+    </div>
+  `;
+}
+
+function renderPlanStopVerticalHtml(stop, line, options = {}) {
+  const {
+    isStart = false,
+    isEnd = false,
+    isPartialTerminus = false,
+    routeConfig = null
+  } = options;
+  const connections = line.connections || {};
+  const accessibility = line.accessibility || [];
+  const isMajor = isPlanStopMajor(stop, isStart, isEnd, routeConfig);
+
+  const conns = connections[stop] || [];
+  const badgesHtml = conns.map(c => {
+    const s = getLineBadgeStyle(c);
+    return `<span class="naotc-conn-badge" style="background:${s.bg};color:${s.text};">${c}</span>`;
+  }).join("");
+
+  const isPmr = accessibility.includes(stop);
+  const stopNote = (routeConfig && routeConfig.stopNotes && routeConfig.stopNotes[stop]) || (isPartialTerminus ? '★ Terminus partiel' : '');
+
+  let dotClass = "naotc-vstop-dot ";
+  dotClass += (isStart || isEnd || isPartialTerminus) ? "dot-terminus" : isMajor ? "dot-major" : "dot-minor";
+
+  const dotColor = isEnd ? "#ef4444" : (isPartialTerminus ? "#f59e0b" : line.color);
+  const dotStyle = dotClass.includes("dot-minor") ? "" : "background:" + dotColor + ";";
+
+  let vstopClass = "naotc-vstop";
+  if (isStart || isEnd || isPartialTerminus) vstopClass += " is-terminus";
+  else if (isMajor) vstopClass += " is-major";
+
+  return `
+    <div class="${vstopClass}" title="${stop}">
+      <div class="naotc-vstop-dot-col">
+        <div class="${dotClass.trim()}" style="${dotStyle}"></div>
+      </div>
+      <div class="naotc-vstop-content">
+        <span class="naotc-vstop-name">
+          ${stop}
+          ${isPmr ? `<span title="Accessible PMR" style="font-size:11px;">♿</span>` : ""}
+          ${stopNote ? `<span class="plan-stop-note-badge">${stopNote}</span>` : ""}
+        </span>
+        ${badgesHtml ? `<div class="naotc-vstop-connections">${badgesHtml}</div>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function renderPlanModeBanner(routeConfig) {
+  if (!routeConfig || routeConfig.mode === 'linear') return '';
+  if (routeConfig.mode === 'circular') {
+    return `<div class="plan-mode-banner"><span class="plan-mode-pill">↺ Parcours Circulaire</span><span>${routeConfig.circularLabel}</span></div>`;
+  }
+  if (routeConfig.mode === 'y_branch') {
+    const b1End = routeConfig.yBranchStops1[routeConfig.yBranchStops1.length - 1] || 'Branche 1';
+    const b2End = routeConfig.yBranchStops2[routeConfig.yBranchStops2.length - 1] || 'Branche 2';
+    return `<div class="plan-mode-banner"><span class="plan-mode-pill">⑂ Parcours en Y</span><span>Terminus alternés : <strong>${b1End}</strong> (${routeConfig.yBranchLabel1}) / <strong>${b2End}</strong> (${routeConfig.yBranchLabel2})</span></div>`;
+  }
+  if (routeConfig.mode === 'partial' && routeConfig.partialStop) {
+    return `<div class="plan-mode-banner"><span class="plan-mode-pill">★ Arrêt important / Desserte partielle</span><span>${routeConfig.partialStop} — ${routeConfig.partialLabel}</span></div>`;
+  }
+  return '';
+}
+
+function renderNaotcPlan(line, stops) {
+  const rc = getLineRouteConfig(line);
+
+  // Y-BRANCH HORIZONTAL RENDERING
+  if (rc.mode === 'y_branch' && (rc.yBranchStops1.length > 0 || rc.yBranchStops2.length > 0)) {
+    const trunkStops = stops && stops.length > 0 ? stops : [line.terminusA];
+    const b1Stops = rc.yBranchStops1;
+    const b2Stops = rc.yBranchStops2;
+
+    const trunkHtml = trunkStops.map((stop, idx) =>
+      renderPlanStopNodeHtml(stop, line, {
+        isStart: idx === 0,
+        isEnd: false,
+        routeConfig: rc
+      })
+    ).join("");
+
+    const renderBranchRow = (branchStops, label) => `
+      <div class="plan-y-branch-track">
+        <div class="plan-y-branch-label" style="background:${line.color};color:${line.textColor || '#fff'};">
+          ⑂ ${label || 'Branche'}
+        </div>
+        <div class="plan-y-branch-stops">
+          <div class="naotc-line-bar" style="background:${line.color};"></div>
+          ${branchStops.length > 0
+            ? branchStops.map((s, i) => renderPlanStopNodeHtml(s, line, { isStart: false, isEnd: i === branchStops.length - 1, routeConfig: rc })).join("")
+            : `<span class="text-xs text-slate-400 italic px-4">Aucun arrêt sur cette branche</span>`}
+        </div>
+      </div>
+    `;
+
+    return `
+      <div class="plan-y-horizontal">
+        <div class="naotc-stops-row" style="padding-right: 0;">
+          <div class="naotc-line-bar" style="background:${line.color}; right: 0;"></div>
+          ${trunkHtml}
+        </div>
+        <svg class="plan-y-fork-svg" viewBox="0 0 68 240" preserveAspectRatio="none">
+          <path d="M 0 120 C 34 120, 34 45, 68 45" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="round" />
+          <path d="M 0 120 C 34 120, 34 195, 68 195" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="round" />
+        </svg>
+        <div class="plan-y-branches-col">
+          ${renderBranchRow(b1Stops, rc.yBranchLabel1)}
+          ${renderBranchRow(b2Stops, rc.yBranchLabel2)}
+        </div>
+      </div>
+    `;
+  }
+
+  // STANDARD / CIRCULAR / PARTIAL HORIZONTAL RENDERING
+  const partialIdx = (rc.mode === 'partial' && rc.partialStop) ? stops.indexOf(rc.partialStop) : -1;
 
   const stopsHtml = stops.map((stop, idx) => {
     const isStart = idx === 0;
-    const isEnd   = idx === stops.length - 1;
-    const isMajor = isStart || isEnd
-      || stop.includes("Gare") || stop.includes("Theatre") || stop.includes("Universite")
-      || stop.includes("Mairie") || stop.includes("Centre") || stop.includes("Ifs")
-      || stop.includes("Campus") || stop.includes("CHU") || stop.includes("Hopital")
-      || stop.includes("Herouville") || stop.includes("Mondeville") || stop.includes("Carpiquet")
-      || stop.includes("Poincare") || stop.includes("Place de la Mare")
-      || stop.includes("Presqu") || stop.includes("Aeroport")
-      || stop.includes("Théâtre") || stop.includes("Université")
-      || stop.includes("Hérouville") || stop.includes("Aéroport")
-      || stop.includes("Hôpital") || stop.includes("Place Saint-Martin")
-      || stop.includes("Mémorial") || stop.includes("Pompidou");
-
-    const conns = connections[stop] || [];
-    const badgesHtml = conns.map(c => {
-      const s = getLineBadgeStyle(c);
-      return `<span class="naotc-conn-badge" style="background:${s.bg};color:${s.text};">${c}</span>`;
-    }).join("");
-
-    const isPmr = accessibility.includes(stop);
-
-    // Dot class
-    let dotClass = "naotc-dot ";
-    dotClass += (isStart || isEnd) ? "dot-terminus" : isMajor ? "dot-major" : "dot-minor";
-
-    const dotColor = isEnd ? "#ef4444" : line.color;
-    const dotStyle = dotClass.includes("dot-minor") ? "" : "background:" + dotColor + ";";
-
-    let labelClass = "naotc-stop-label";
-    if (isStart || isEnd) labelClass += " label-terminus";
-    else if (isMajor) labelClass += " label-major";
-
-    return `
-      <div class="naotc-stop" title="${stop}">
-        <div class="naotc-connections">${badgesHtml}</div>
-        <div class="naotc-dot-container">
-          <div class="${dotClass.trim()}" style="${dotStyle}"></div>
-          ${isPmr ? `<span class="naotc-stop-pmr-badge" title="Accessible PMR">♿</span>` : ""}
-        </div>
-        <div class="${labelClass}">${stop}</div>
-      </div>
-    `;
+    const isEnd = idx === stops.length - 1;
+    const isPartialTerminus = partialIdx !== -1 && idx === partialIdx;
+    return renderPlanStopNodeHtml(stop, line, {
+      isStart,
+      isEnd,
+      isPartialTerminus,
+      routeConfig: rc
+    });
   }).join("");
 
-  return `
+  const partialOverlayHtml = (partialIdx !== -1 && partialIdx < stops.length - 1)
+    ? `
+      <div class="naotc-line-bar" style="left: ${48 + partialIdx * 96}px; right: calc(110px + 48px); background: repeating-linear-gradient(90deg, ${line.color} 0 12px, transparent 12px 20px); opacity: 0.72; z-index: 1;"></div>
+      <div class="plan-partial-segment-tag" style="left: ${48 + partialIdx * 96 + 12}px;">${rc.partialLabel}</div>
+    `
+    : '';
+
+  const rowHtml = `
     <div class="naotc-stops-row">
-      <div class="naotc-line-bar" style="background:${line.color};"></div>
+      <div class="naotc-line-bar" style="background:${line.color}; ${partialIdx !== -1 && partialIdx < stops.length - 1 ? `right: calc(110px + 48px + ${(stops.length - 1 - partialIdx) * 96}px);` : ''}"></div>
+      ${partialOverlayHtml}
       ${stopsHtml}
     </div>
   `;
+
+  if (rc.mode === 'circular') {
+    return `
+      <div class="plan-circular-wrapper">
+        ${rowHtml}
+        <div class="plan-circular-return" style="border-color: ${line.color}; color: ${line.color};">
+          <span class="plan-circular-return-badge">↺ ${rc.circularLabel || 'Parcours circulaire'}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  return rowHtml;
 }
 
 /**
  * Plan thermomètre VERTICAL (arrêts de haut en bas, noms lisibles à droite)
  */
 function renderNaotcPlanVertical(line, stops) {
-  const connections   = line.connections   || {};
-  const accessibility = line.accessibility || [];
+  const rc = getLineRouteConfig(line);
+  const partialIdx = (rc.mode === 'partial' && rc.partialStop) ? stops.indexOf(rc.partialStop) : -1;
 
   const stopsHtml = stops.map((stop, idx) => {
     const isStart = idx === 0;
-    const isEnd   = idx === stops.length - 1;
-    const isMajor = isStart || isEnd
-      || stop.includes("Gare") || stop.includes("Mairie") || stop.includes("Centre")
-      || stop.includes("Campus") || stop.includes("CHU") || stop.includes("Hopital")
-      || stop.includes("Herouville") || stop.includes("Mondeville") || stop.includes("Carpiquet")
-      || stop.includes("Théâtre") || stop.includes("Université") || stop.includes("Hérouville")
-      || stop.includes("Hôpital") || stop.includes("Mémorial") || stop.includes("Aéroport")
-      || stop.includes("Place Saint-Martin") || stop.includes("Pompidou") || stop.includes("Ifs");
+    const isEnd = rc.mode === 'y_branch' ? false : (idx === stops.length - 1);
+    const isPartialTerminus = partialIdx !== -1 && idx === partialIdx;
+    return renderPlanStopVerticalHtml(stop, line, {
+      isStart,
+      isEnd,
+      isPartialTerminus,
+      routeConfig: rc
+    });
+  }).join("");
 
-    const conns = connections[stop] || [];
-    const badgesHtml = conns.map(c => {
-      const s = getLineBadgeStyle(c);
-      return `<span class="naotc-conn-badge" style="background:${s.bg};color:${s.text};">${c}</span>`;
-    }).join("");
-
-    const isPmr = accessibility.includes(stop);
-
-    let dotClass = "naotc-vstop-dot ";
-    dotClass += (isStart || isEnd) ? "dot-terminus" : isMajor ? "dot-major" : "dot-minor";
-
-    const dotColor = isEnd ? "#ef4444" : line.color;
-    const dotStyle = dotClass.includes("dot-minor") ? "" : "background:" + dotColor + ";";
-
-    let vstopClass = "naotc-vstop";
-    if (isStart || isEnd) vstopClass += " is-terminus";
-    else if (isMajor) vstopClass += " is-major";
-
-    return `
-      <div class="${vstopClass}" title="${stop}">
-        <div class="naotc-vstop-dot-col">
-          <div class="${dotClass.trim()}" style="${dotStyle}"></div>
-        </div>
-        <div class="naotc-vstop-content">
-          <span class="naotc-vstop-name">
-            ${stop}
-            ${isPmr ? `<span title="Accessible PMR" style="font-size:11px;">♿</span>` : ""}
-          </span>
-          ${badgesHtml ? `<div class="naotc-vstop-connections">${badgesHtml}</div>` : ""}
+  if (rc.mode === 'y_branch' && (rc.yBranchStops1.length > 0 || rc.yBranchStops2.length > 0)) {
+    const renderVBranch = (branchStops, label) => `
+      <div class="plan-y-vertical-branch">
+        <div class="plan-y-branch-label mb-2" style="background:${line.color};color:${line.textColor || '#fff'};">⑂ ${label || 'Branche'}</div>
+        <div class="naotc-stops-vertical" style="padding-left: 10px;">
+          <div class="naotc-vertical-line-bar" style="background:${line.color}; left: 29px;"></div>
+          ${branchStops.length > 0
+            ? branchStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: false, isEnd: i === branchStops.length - 1, routeConfig: rc })).join("")
+            : `<span class="text-xs text-slate-400 italic">Aucun arrêt</span>`}
         </div>
       </div>
     `;
-  }).join("");
+
+    return `
+      <div class="space-y-3">
+        <div class="naotc-stops-vertical">
+          <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
+          ${stopsHtml}
+        </div>
+        <div class="plan-y-vertical-split">
+          ${renderVBranch(rc.yBranchStops1, rc.yBranchLabel1)}
+          ${renderVBranch(rc.yBranchStops2, rc.yBranchLabel2)}
+        </div>
+      </div>
+    `;
+  }
 
   return `
-    <div class="naotc-stops-vertical">
-      <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
-      ${stopsHtml}
+    <div class="space-y-3">
+      <div class="naotc-stops-vertical">
+        <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
+        ${stopsHtml}
+      </div>
+      ${rc.mode === 'circular' ? `
+        <div class="px-4 py-2 rounded-xl border-2 border-dashed text-xs font-bold flex items-center justify-center gap-2" style="border-color:${line.color}; color:${line.color};">
+          <span>↺</span> <span>${rc.circularLabel}</span>
+        </div>
+      ` : ''}
+      ${rc.mode === 'partial' && rc.partialStop ? `
+        <div class="px-4 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+          <span>★</span> <span>${rc.partialStop} : ${rc.partialLabel}</span>
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -535,11 +732,17 @@ function renderLineModalBody(line) {
   if (!mc) return;
   const isTram = line.category === "Tramway";
   const planDate = line.planDate || "1er Septembre 2025";
-  const planUrl  = line.planUrl  || "https://www.twisto.fr/";
-  const pdfUrl   = line.schedulePdfUrl || "https://www.twisto.fr/se-deplacer/horaires-et-plans/lignes-et-plans.html";
+  const rc = getLineRouteConfig(line);
   const dir = currentLineDirection[line.id] || "forward";
   let stops = line.stops && line.stops.length > 0 ? [...line.stops] : [line.terminusA, line.terminusB];
-  if (dir === "reverse") stops = [...stops].reverse();
+  if (dir === "reverse" && rc.mode !== 'y_branch') stops = [...stops].reverse();
+
+  const totalStopsCount = rc.mode === 'y_branch'
+    ? stops.length + rc.yBranchStops1.length + rc.yBranchStops2.length
+    : stops.length;
+  const endLabel = rc.mode === 'y_branch' && (rc.yBranchStops1.length || rc.yBranchStops2.length)
+    ? `${rc.yBranchStops1[rc.yBranchStops1.length - 1] || ''} / ${rc.yBranchStops2[rc.yBranchStops2.length - 1] || ''}`.replace(/^\s*\/\s*|\s*\/\s*$/g, '')
+    : stops[stops.length - 1];
 
   const assigned = (typeof fleetData !== "undefined" ? fleetData : []).filter(v =>
     v.lines && v.lines.some(l =>
@@ -572,11 +775,10 @@ function renderLineModalBody(line) {
       </div>
     </div>
     <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/20">
-      <a href="${pdfUrl}" target="_blank" class="px-3 py-1 bg-emerald-600/80 hover:bg-emerald-600 rounded-xl text-xs font-bold flex items-center gap-1 transition text-white"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Fiche PDF</a>
       <button type="button" onclick="closeLineModal(); openPlanEditorForLine('${line.id}')" class="px-3 py-1 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-white border border-white/30"><i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Éditer le Plan</button>
     </div>
     <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/15 text-center">
-      <div><span class="text-xs text-white/70 block">Arrêts</span><span class="font-bold">${stops.length}</span></div>
+      <div><span class="text-xs text-white/70 block">Arrêts</span><span class="font-bold">${totalStopsCount}</span></div>
       <div><span class="text-xs text-white/70 block">Fréquence</span><span class="font-bold">${line.frequency}</span></div>
       <div><span class="text-xs text-white/70 block">Catégorie</span><span class="font-bold">${line.category}</span></div>
     </div>
@@ -591,15 +793,22 @@ function renderLineModalBody(line) {
           </span>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="toggleLineDirection('${line.id}')" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
-            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> ${stops[0]} &#8594; ${stops[stops.length-1]}
-          </button>
+          ${rc.mode !== 'y_branch' ? `
+            <button onclick="toggleLineDirection('${line.id}')" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> ${stops[0]} &#8594; ${endLabel}
+            </button>
+          ` : `
+            <span class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-bold">
+              ⑂ ${stops[0]} &#8594; ${endLabel}
+            </span>
+          `}
           <button onclick="toggleLineOrientation('${line.id}')" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition" title="Basculer vertical / horizontal">
             <i data-lucide="${isVertical ? 'align-justify' : 'align-center'}" class="w-3.5 h-3.5"></i> ${isVertical ? 'Horizontal' : 'Vertical'}
           </button>
         </div>
       </div>
       <div class="bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner overflow-hidden">
+        ${renderPlanModeBanner(rc)}
         ${isVertical
           ? `<div class="naotc-plan-vertical-container">${planHtml}</div>`
           : `<div class="naotc-plan-scroll">${planHtml}</div>`
@@ -761,12 +970,16 @@ async function resetLinesToOfficialTwisto() {
 function openPlanEditorForLine(lineId) {
   if (typeof openAdminModal === 'function') {
     if (!isAdminAuthenticated()) {
-      sessionStorage.setItem('histo14_admin_auth', 'true');
-      sessionStorage.setItem('histo14_admin_user', 'Nolhanbj');
-      sessionStorage.setItem('histo14_admin_role', 'Super Administrateur');
-      if (typeof updateAdminUI === 'function') updateAdminUI();
+      _pendingAdminContext = { tab: 'plan_editor', planLineId: lineId };
+      openAdminModal();
+      return;
+    }
+    if (typeof hasAdminPermission === 'function' && !hasAdminPermission('plan_editor')) {
+      if (typeof showToast === 'function') showToast("Accès refusé : votre rôle ne permet pas d'éditer les plans de ligne.");
+      return;
     }
     selectedPlanLineId = lineId;
+    if (typeof _planEditorLoadedLineId !== 'undefined') _planEditorLoadedLineId = null;
     activeAdminTab = 'plan_editor';
     openAdminModal();
   }

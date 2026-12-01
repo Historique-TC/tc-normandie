@@ -16,6 +16,23 @@ let fleetSort = 'asc'; // 'asc', 'desc', 'year-desc', 'year-asc'
 let viewMode = 'table'; // 'table' (N° de Parc), 'naotc' (Par Modèle), or 'grid' (Cartes)
 let currentVehicleIndex = -1;
 
+function hasVehiclePhoto(v) {
+  if (!v || !v.photo) return false;
+  const p = String(v.photo).trim();
+  return p.length > 0 && !p.includes('no-photo-bus-tram.jpg');
+}
+
+function getVehicleEngine(v) {
+  if (!v) return '';
+  if (v.engine && String(v.engine).trim()) return String(v.engine).trim();
+  if (v.motorType && String(v.motorType).trim()) return String(v.motorType).trim();
+  if (Array.isArray(v.history)) {
+    const spec = v.history.find(h => h && h.type === 'engine_spec' && h.engine);
+    if (spec) return String(spec.engine).trim();
+  }
+  return '';
+}
+
 /**
  * Détermine si une affectation de ligne est ancienne (rouge) ou actuelle (verte).
  * Reconnaît les plages avec date de fin ex: "(Septembre 2025 - Janvier 2026)" ou "(Ancien)".
@@ -322,7 +339,9 @@ function getFilteredFleet() {
       const matchLines = vehicle.lines ? vehicle.lines.some(l => l.toLowerCase().includes(q)) : false;
       const matchNetwork = vehicle.network ? vehicle.network.toLowerCase().includes(q) : false;
       const matchOperator = vehicle.operator ? vehicle.operator.toLowerCase().includes(q) : false;
-      if (!matchNumber && !matchModel && !matchBrand && !matchReg && !matchLines && !matchNetwork && !matchOperator) {
+      const eng = getVehicleEngine(vehicle);
+      const matchEngine = eng ? eng.toLowerCase().includes(q) : false;
+      if (!matchNumber && !matchModel && !matchBrand && !matchReg && !matchLines && !matchNetwork && !matchOperator && !matchEngine) {
         return false;
       }
     }
@@ -821,7 +840,7 @@ function openVehicleModal(id) {
       </div>
 
       <!-- Photo Author attribution -->
-      ${vehicle.photoAuthor ? `
+      ${hasVehiclePhoto(vehicle) && vehicle.photoAuthor ? `
         <div class="absolute bottom-4 right-4 text-xs text-white/70 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-md flex items-center gap-1">
           <i data-lucide="camera" class="w-3.5 h-3.5"></i> Photo : ${vehicle.photoAuthor}
         </div>
@@ -878,6 +897,15 @@ function openVehicleModal(id) {
             <span class="text-xs text-slate-400 block mb-0.5">Motorisation / Énergie</span>
             <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${vehicle.energy || 'GNV'}</span>
           </div>
+          ${(() => {
+            const eng = getVehicleEngine(vehicle);
+            return eng ? `
+              <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
+                <span class="text-xs text-slate-400 block mb-0.5">Type de moteur</span>
+                <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${eng}</span>
+              </div>
+            ` : '';
+          })()}
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Mise en service</span>
             <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${formatDate(vehicle.serviceDate)}</span>
@@ -1038,35 +1066,7 @@ function openVehicleModal(id) {
 
       <!-- 2c. Photos du Véhicule -->
       ${(() => {
-        const hist = Array.isArray(vehicle.history) ? vehicle.history : [];
-        const mainMeta = hist.find(h => h.type === 'photo_main_meta');
-        const galleryItems = [];
-        if (vehicle.photo) {
-          galleryItems.push({
-            url: vehicle.photo,
-            author: vehicle.photoAuthor || (mainMeta && mainMeta.author) || 'Alexs_14',
-            line: (mainMeta && mainMeta.line) || '',
-            date: (mainMeta && mainMeta.date) || ''
-          });
-        }
-        if (Array.isArray(vehicle.photos)) {
-          vehicle.photos.forEach(p => {
-            const url = typeof p === 'string' ? p : (p && p.url);
-            if (url && !galleryItems.some(g => g.url === url)) {
-              galleryItems.push({
-                url,
-                author: (p && p.author) || vehicle.photoAuthor || 'Spotteur',
-                line: (p && p.line) || '',
-                date: (p && p.date) || ''
-              });
-            }
-          });
-        }
-        hist.filter(h => h.type === 'photo_gallery' && h.url).forEach(p => {
-          if (!galleryItems.some(g => g.url === p.url)) {
-            galleryItems.push({ url: p.url, author: p.author || 'Spotteur', line: p.line || '', date: p.date || '' });
-          }
-        });
+        const galleryItems = getVehicleGalleryItems(vehicle);
         if (galleryItems.length === 0) return '';
         return `
           <div>
@@ -1121,7 +1121,7 @@ function openVehicleModal(id) {
         const normalizePeriod = (p) => String(p || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
         const rawList = (vehicle.history || [])
-          .filter(h => h.type !== 'photo_gallery' && h.type !== 'photo_main_meta');
+          .filter(h => h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec');
 
         const structuredOpPeriods = new Set(
           rawList
@@ -1216,7 +1216,7 @@ function getVehicleGalleryItems(vehicle) {
   const hist = Array.isArray(vehicle.history) ? vehicle.history : [];
   const mainMeta = hist.find(h => h.type === 'photo_main_meta');
   const items = [];
-  if (vehicle.photo) {
+  if (hasVehiclePhoto(vehicle)) {
     items.push({
       url: vehicle.photo,
       author: vehicle.photoAuthor || (mainMeta && mainMeta.author) || 'Alexs_14',
@@ -1227,7 +1227,7 @@ function getVehicleGalleryItems(vehicle) {
   if (Array.isArray(vehicle.photos)) {
     vehicle.photos.forEach(p => {
       const url = typeof p === 'string' ? p : (p && p.url);
-      if (url && !items.some(g => g.url === url)) {
+      if (url && !url.includes('no-photo-bus-tram.jpg') && !items.some(g => g.url === url)) {
         items.push({
           url,
           author: (p && p.author) || vehicle.photoAuthor || 'Spotteur',
@@ -1237,7 +1237,7 @@ function getVehicleGalleryItems(vehicle) {
       }
     });
   }
-  hist.filter(h => h.type === 'photo_gallery' && h.url).forEach(p => {
+  hist.filter(h => h.type === 'photo_gallery' && h.url && !String(h.url).includes('no-photo-bus-tram.jpg')).forEach(p => {
     if (!items.some(g => g.url === p.url)) {
       items.push({ url: p.url, author: p.author || 'Spotteur', line: p.line || '', date: p.date || '' });
     }

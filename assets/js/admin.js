@@ -31,6 +31,7 @@ let tempVehiclePastOperators = [];   // [{ operator, depot, period }]
 let tempVehicleCurrentOpPeriod = '';
 let tempVehicleExtraPhotos = [];     // [{ url, author, line, date }]
 let tempMainPhotoMeta = { line: '', date: '' };
+let tempVehicleEngine = '';
 let tempLineStops = [];
 let tempLinePastOperators = [];      // [{ operator, period }]
 let tempLineRollingStock = [];       // ['Iveco Urbanway 12 GNV', ...]
@@ -84,16 +85,26 @@ function getDefaultPresets() {
       "Climatisation intégrale", "Accès PMR / Rampe UFR motorisée", "Prises de recharge USB passagers",
       "Vidéoprotection embarquée", "Écrans TFT SAEIV dynamiques", "Annonces sonores & visuelles",
       "Plancher bas intégral", "Rétroviseurs Caméras", "Wi-Fi 4G à bord", "Éclairage Full LED", "Girouettes diode couleur"
+    ],
+    engines: [
+      "Cursor 8", "Cursor 9", "Tector 7", "1.5 dCi", "2.0 dCi", "OM 936", "OM 936 LA",
+      "OM 470", "OM 906 LA", "MAN D0836", "Scania DC09", "Alstom OptONIX"
     ]
   };
 }
 
 function getPresets() {
+  const defaults = getDefaultPresets();
   const saved = localStorage.getItem(PRESETS_STORAGE_KEY);
   if (saved) {
-    try { return JSON.parse(saved); } catch (e) { console.error(e); }
+    try {
+      const parsed = JSON.parse(saved);
+      Object.keys(defaults).forEach(k => {
+        if (!Array.isArray(parsed[k])) parsed[k] = defaults[k];
+      });
+      return parsed;
+    } catch (e) { console.error(e); }
   }
-  const defaults = getDefaultPresets();
   localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(defaults));
   return defaults;
 }
@@ -181,6 +192,96 @@ function checkPassword(username, password) {
   return false;
 }
 
+const ROLES_PERMISSIONS_STORAGE_KEY = 'histo14_roles_permissions_v1';
+const ADMIN_PERMISSIONS_CATALOG = [
+  { key: 'vehicle', label: 'Info Bus & Véhicules', icon: 'bus' },
+  { key: 'line', label: 'Lignes & Infos Réseau', icon: 'route' },
+  { key: 'plan_editor', label: 'Plans de Ligne', icon: 'pen-tool' },
+  { key: 'photo', label: 'Galerie Photos', icon: 'camera' },
+  { key: 'news', label: 'Le MAG & Mouvements', icon: 'newspaper' },
+  { key: 'presets', label: 'Marques & Presets', icon: 'tag' },
+  { key: 'backup', label: 'Sauvegardes / JSON', icon: 'database' },
+  { key: 'site', label: 'Site & Navigation', icon: 'settings' },
+  { key: 'appearance', label: 'Apparence', icon: 'palette' }
+];
+
+const DEFAULT_ROLES_PERMISSIONS = {
+  'Super Administrateur (Développeur Web)': ['vehicle', 'line', 'plan_editor', 'photo', 'news', 'presets', 'backup', 'site', 'appearance', 'users'],
+  'Gestionnaire Flotte & Infos Réseau': ['vehicle', 'line', 'plan_editor', 'news', 'presets'],
+  'Photographe Spotteur & Veille': ['photo', 'vehicle'],
+  'Rédacteur Le MAG & Actualités': ['news', 'photo'],
+  'Modérateur / Contributeur': ['vehicle', 'photo']
+};
+
+let _pendingAdminContext = null;
+
+function getRolesPermissionsMap() {
+  try {
+    const saved = localStorage.getItem(ROLES_PERMISSIONS_STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(DEFAULT_ROLES_PERMISSIONS).forEach(r => {
+          if (!Array.isArray(parsed[r])) parsed[r] = [...DEFAULT_ROLES_PERMISSIONS[r]];
+        });
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_ROLES_PERMISSIONS));
+}
+
+function saveRolesPermissionsMap(map) {
+  localStorage.setItem(ROLES_PERMISSIONS_STORAGE_KEY, JSON.stringify(map));
+}
+
+function getCurrentAdminAccount() {
+  if (!isAdminAuthenticated()) return null;
+  const rawUsername = sessionStorage.getItem('histo14_admin_username') || sessionStorage.getItem('histo14_admin_user') || '';
+  const accounts = getAdminAccountsSync();
+  return accounts.find(a =>
+    a.username.toLowerCase() === rawUsername.toLowerCase() ||
+    (a.displayName && a.displayName.toLowerCase() === rawUsername.toLowerCase())
+  ) || null;
+}
+
+function isMainAdminNolhanbj() {
+  if (!isAdminAuthenticated()) return false;
+  const acct = getCurrentAdminAccount();
+  if (acct) return acct.username.toLowerCase() === 'nolhanbj';
+  const rawUsername = (sessionStorage.getItem('histo14_admin_username') || '').toLowerCase();
+  return rawUsername === 'nolhanbj';
+}
+
+function getPermissionsForRole(roleName) {
+  const map = getRolesPermissionsMap();
+  if (Array.isArray(map[roleName])) return map[roleName];
+  if (roleName && /super\s*administrateur/i.test(roleName)) {
+    return ADMIN_PERMISSIONS_CATALOG.map(p => p.key).concat(['users']);
+  }
+  return ['vehicle'];
+}
+
+function hasAdminPermission(permKey) {
+  if (!isAdminAuthenticated()) return false;
+  if (isMainAdminNolhanbj()) return true;
+  if (permKey === 'users') return false; // Seul Nolhanbj peut modifier les rôles et droits
+  const acct = getCurrentAdminAccount();
+  const role = acct ? acct.role : getAdminRole();
+  const perms = getPermissionsForRole(role);
+  return perms.includes(permKey);
+}
+
+function requireAdminPermission(permKey) {
+  if (!hasAdminPermission(permKey)) {
+    if (typeof showToast === 'function') {
+      showToast('Action refusée : votre rôle ne dispose pas des droits requis.');
+    }
+    return false;
+  }
+  return true;
+}
+
 function isAdminAuthenticated() {
   return sessionStorage.getItem('histo14_admin_auth') === 'true';
 }
@@ -190,6 +291,8 @@ function getAdminUsername() {
 }
 
 function getAdminRole() {
+  const acct = getCurrentAdminAccount();
+  if (acct && acct.role) return acct.role;
   return sessionStorage.getItem('histo14_admin_role') || 'Super Administrateur';
 }
 
@@ -206,8 +309,32 @@ function handleAdminLogin(e) {
 
   if (user && checkPassword(usernameInput, passwordInput)) {
     sessionStorage.setItem('histo14_admin_auth', 'true');
+    sessionStorage.setItem('histo14_admin_username', user.username);
     sessionStorage.setItem('histo14_admin_user', user.displayName || user.username);
     sessionStorage.setItem('histo14_admin_role', user.role);
+
+    if (_pendingAdminContext) {
+      const ctx = _pendingAdminContext;
+      _pendingAdminContext = null;
+      if (hasAdminPermission(ctx.tab)) {
+        activeAdminTab = ctx.tab;
+        if (ctx.tab === 'vehicle' && ctx.vehicleId) {
+          vehicleAdminSubView = 'form';
+          editingVehicleId = ctx.vehicleId;
+          loadVehicleForEdit(ctx.vehicleId);
+        } else if (ctx.tab === 'line' && ctx.lineId) {
+          lineAdminSubView = 'form';
+          editingLineId = ctx.lineId;
+          loadLineForEdit(ctx.lineId);
+        } else if (ctx.tab === 'plan_editor' && ctx.planLineId) {
+          selectedPlanLineId = ctx.planLineId;
+          _planEditorLoadedLineId = null;
+        }
+      } else if (typeof showToast === 'function') {
+        showToast('Connecté, mais votre rôle ne permet pas d\'accéder à cette section.');
+      }
+    }
+
     updateAdminUI();
     renderAdminModalContent();
     if (typeof showToast === 'function') showToast(`Connexion réussie ! Bienvenue ${user.displayName || user.username}.`);
@@ -221,8 +348,10 @@ function handleAdminLogin(e) {
 
 function handleAdminLogout() {
   sessionStorage.removeItem('histo14_admin_auth');
+  sessionStorage.removeItem('histo14_admin_username');
   sessionStorage.removeItem('histo14_admin_user');
   sessionStorage.removeItem('histo14_admin_role');
+  _pendingAdminContext = null;
   updateAdminUI();
   renderAdminModalContent();
   if (typeof showToast === 'function') showToast('Vous êtes maintenant déconnecté.');
@@ -237,10 +366,17 @@ function openAdminModal(vehicleIdToEdit = null) {
   if (!modal) return;
 
   if (vehicleIdToEdit) {
-    activeAdminTab = 'vehicle';
-    vehicleAdminSubView = 'form';
-    editingVehicleId = vehicleIdToEdit;
-    loadVehicleForEdit(editingVehicleId);
+    if (!isAdminAuthenticated()) {
+      _pendingAdminContext = { tab: 'vehicle', vehicleId: vehicleIdToEdit };
+    } else if (hasAdminPermission('vehicle')) {
+      activeAdminTab = 'vehicle';
+      vehicleAdminSubView = 'form';
+      editingVehicleId = vehicleIdToEdit;
+      loadVehicleForEdit(editingVehicleId);
+    } else {
+      if (typeof showToast === 'function') showToast('Accès refusé : votre rôle ne permet pas de modifier les véhicules.');
+      return;
+    }
   }
 
   renderAdminModalContent();
@@ -262,6 +398,10 @@ function closeAdminModal() {
 }
 
 function switchAdminTab(tab) {
+  if (isAdminAuthenticated() && !hasAdminPermission(tab)) {
+    if (typeof showToast === 'function') showToast('Accès refusé pour votre rôle.');
+    return;
+  }
   activeAdminTab = tab;
   if (tab === 'vehicle') vehicleAdminSubView = 'list';
   if (tab === 'line') lineAdminSubView = 'list';
@@ -275,22 +415,28 @@ function switchAdminTab(tab) {
 }
 
 function openEditVehicleModal(id) {
-  // Note: closeVehicleModal() is already called before this function (with setTimeout)
   if (!isAdminAuthenticated()) {
-    sessionStorage.setItem('histo14_admin_auth', 'true');
-    sessionStorage.setItem('histo14_admin_user', 'Nolhanbj');
-    sessionStorage.setItem('histo14_admin_role', 'Super Administrateur');
-    updateAdminUI();
+    _pendingAdminContext = { tab: 'vehicle', vehicleId: id };
+    openAdminModal();
+    return;
+  }
+  if (!hasAdminPermission('vehicle')) {
+    if (typeof showToast === 'function') showToast('Accès refusé : votre rôle ne permet pas de modifier les véhicules (Info Bus).');
+    return;
   }
   openAdminModal(id);
 }
 
 function openEditLineModal(id) {
   if (!isAdminAuthenticated()) {
-    sessionStorage.setItem('histo14_admin_auth', 'true');
-    sessionStorage.setItem('histo14_admin_user', 'Nolhanbj');
-    sessionStorage.setItem('histo14_admin_role', 'Super Administrateur');
-    updateAdminUI();
+    if (typeof closeLineModal === 'function') closeLineModal();
+    _pendingAdminContext = { tab: 'line', lineId: id };
+    openAdminModal();
+    return;
+  }
+  if (!hasAdminPermission('line')) {
+    if (typeof showToast === 'function') showToast('Accès refusé : votre rôle ne permet pas de modifier les lignes.');
+    return;
   }
   if (typeof closeLineModal === 'function') closeLineModal();
   activeAdminTab = 'line';
@@ -380,46 +526,55 @@ function renderAdminModalContent() {
 
   if (modalTitle) modalTitle.textContent = "Espace Administrateur Global Histo14Bus";
 
+  const adminTabsConfig = [
+    { id: 'vehicle', label: 'Véhicules &amp; Flotte', icon: 'bus' },
+    { id: 'line', label: 'Lignes &amp; Plans', icon: 'route' },
+    { id: 'plan_editor', label: 'Éditeur de Plans', icon: 'pen-tool', accent: 'emerald' },
+    { id: 'photo', label: 'Photos Galerie', icon: 'camera' },
+    { id: 'news', label: 'Le MAG &amp; Mouvements', icon: 'newspaper' },
+    { id: 'users', label: 'Personnes &amp; Accès', icon: 'users' },
+    { id: 'presets', label: 'Marques &amp; Presets', icon: 'tag' },
+    { id: 'backup', label: 'Sauvegardes / JSON', icon: 'database' },
+    { id: 'site', label: 'Site &amp; Navigation', icon: 'settings' },
+    { id: 'appearance', label: 'Apparence', icon: 'palette', accent: 'violet' }
+  ];
+
+  const allowedTabs = adminTabsConfig.filter(t => hasAdminPermission(t.id));
+  if (allowedTabs.length > 0 && !allowedTabs.some(t => t.id === activeAdminTab)) {
+    activeAdminTab = allowedTabs[0].id;
+  }
+
   // LOGGED IN DASHBOARD
   container.innerHTML = `
     <!-- Top Admin Tabs Bar -->
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800 text-xs">
       <div class="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-        <button type="button" onclick="switchAdminTab('vehicle')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'vehicle' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="bus" class="w-4 h-4"></i> Véhicules &amp; Flotte
-        </button>
-        <button type="button" onclick="switchAdminTab('line')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'line' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="route" class="w-4 h-4"></i> Lignes &amp; Plans
-        </button>
-        <button type="button" onclick="switchAdminTab('plan_editor')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'plan_editor' ? 'bg-emerald-600 text-white shadow-md' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-300/40'}">
-          <i data-lucide="pen-tool" class="w-4 h-4"></i> Éditeur de Plans
-        </button>
-        <button type="button" onclick="switchAdminTab('photo')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'photo' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="camera" class="w-4 h-4"></i> Photos Galerie
-        </button>
-        <button type="button" onclick="switchAdminTab('news')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'news' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="newspaper" class="w-4 h-4"></i> Le MAG &amp; Mouvements
-        </button>
-        <button type="button" onclick="switchAdminTab('users')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'users' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="users" class="w-4 h-4"></i> Personnes &amp; Accès
-        </button>
-        <button type="button" onclick="switchAdminTab('presets')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'presets' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="tag" class="w-4 h-4"></i> Marques &amp; Presets
-        </button>
-        <button type="button" onclick="switchAdminTab('backup')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'backup' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="database" class="w-4 h-4"></i> Sauvegardes / JSON
-        </button>
-        <button type="button" onclick="switchAdminTab('site')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'site' ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-          <i data-lucide="settings" class="w-4 h-4"></i> Site &amp; Navigation
-        </button>
-        <button type="button" onclick="switchAdminTab('appearance')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${activeAdminTab === 'appearance' ? 'bg-violet-600 text-white shadow-md' : 'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 hover:bg-violet-100 border border-violet-300/40'}">
-          <i data-lucide="palette" class="w-4 h-4"></i> Apparence
-        </button>
+        ${allowedTabs.map(t => {
+          const isActive = activeAdminTab === t.id;
+          let cls = isActive
+            ? 'bg-emerald-600 text-white shadow-md'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200';
+          if (t.accent === 'emerald' && !isActive) {
+            cls = 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 border border-emerald-300/40';
+          } else if (t.accent === 'violet') {
+            cls = isActive
+              ? 'bg-violet-600 text-white shadow-md'
+              : 'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 hover:bg-violet-100 border border-violet-300/40';
+          }
+          return `
+            <button type="button" onclick="switchAdminTab('${t.id}')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${cls}">
+              <i data-lucide="${t.icon}" class="w-4 h-4"></i> ${t.label}
+            </button>
+          `;
+        }).join('')}
       </div>
 
       <!-- Logged User & Logout -->
       <div class="flex items-center gap-2">
-        <span class="text-slate-500 font-semibold hidden md:inline text-xs">Connecté : <strong class="text-emerald-600 dark:text-emerald-400">${getAdminUsername()}</strong></span>
+        <span class="text-slate-500 font-semibold hidden md:inline text-xs">
+          Connecté : <strong class="text-emerald-600 dark:text-emerald-400">${getAdminUsername()}</strong>
+          <span class="text-[10px] text-slate-400 ml-1">(${getAdminRole()})</span>
+        </span>
         <button type="button" onclick="handleAdminLogout()" class="px-2.5 py-1.5 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold transition flex items-center gap-1" title="Se déconnecter">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Déconnexion</span>
         </button>
@@ -428,7 +583,9 @@ function renderAdminModalContent() {
 
     <!-- Active Tab Content Area -->
     <div id="admin-active-tab-content">
-      ${getAdminTabContentHtml(presets, accounts)}
+      ${allowedTabs.length > 0
+        ? getAdminTabContentHtml(presets, accounts)
+        : `<div class="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-bold">Aucun droit d'accès n'est attribué à votre rôle (${getAdminRole()}). Contactez Nolhanbj.</div>`}
     </div>
   `;
 
@@ -492,10 +649,12 @@ function loadVehicleForEdit(id) {
       line: mainMeta ? (mainMeta.line || '') : '',
       date: mainMeta ? (mainMeta.date || '') : ''
     };
+    const engineMeta = rawHistory.find(h => h.type === 'engine_spec');
+    tempVehicleEngine = target.engine || target.motorType || (engineMeta ? engineMeta.engine || '' : '');
     tempVehicleExtraPhotos = rawHistory
       .filter(h => h.type === 'photo_gallery' && h.url)
       .map(h => ({ url: h.url || '', author: h.author || '', line: h.line || '', date: h.date || '' }));
-    tempVehicleHistory = rawHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta');
+    tempVehicleHistory = rawHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec');
     tempVehicleLineAssignments = (target.lines || []).map(parseLineAssignmentToObj);
   } else {
     tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
@@ -505,6 +664,7 @@ function loadVehicleForEdit(id) {
     tempVehicleCurrentOpPeriod = '';
     tempVehicleExtraPhotos = [];
     tempMainPhotoMeta = { line: '', date: '' };
+    tempVehicleEngine = '';
   }
 }
 
@@ -614,6 +774,7 @@ function startNewVehicleForm() {
   tempVehicleCurrentOpPeriod = '';
   tempVehicleExtraPhotos = [];
   tempMainPhotoMeta = { line: '', date: '' };
+  tempVehicleEngine = '';
   vehicleAdminSubView = 'form';
   renderAdminModalContent();
 }
@@ -749,7 +910,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Type de matériel</label>
             <select id="adm-type" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold">
@@ -771,6 +932,14 @@ function getVehicleFormHtml(editId = null, presets = null) {
               <option value="Diesel (Euro V)" ${v && v.energy && /\beuro\s*(v|iv)\b/i.test(v.energy) ? 'selected' : ''}>Diesel (Euro V / IV)</option>
               <option value="Diesel" ${v && v.energy && /^diesel$/i.test(v.energy.trim()) ? 'selected' : ''}>Diesel</option>
             </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Type de moteur</label>
+            <input type="text" id="adm-engine" list="presets-engines-list" value="${(tempVehicleEngine || '').replace(/"/g, '&quot;')}" placeholder="ex: Cursor 8, 1.5 dCi, OM 936..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
+            <datalist id="presets-engines-list">
+              ${(presets.engines || []).map(eng => `<option value="${eng}"></option>`).join('')}
+            </datalist>
           </div>
 
           <div>
@@ -925,42 +1094,60 @@ function getVehicleFormHtml(editId = null, presets = null) {
           <h4 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i> 6. Photos du Véhicule (&copy; Photographe &amp; Ligne)
           </h4>
-          <button type="button" onclick="addExtraPhotoRow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Ajouter une photo
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="clearVehicleMainPhoto()" class="px-3 py-1.5 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-xl text-xs font-bold transition flex items-center gap-1" title="Retirer la photo principale pour laisser le véhicule sans photo">
+              <i data-lucide="image-off" class="w-3.5 h-3.5"></i> Aucune photo
+            </button>
+            <button type="button" onclick="addExtraPhotoRow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> + Ajouter une photo
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-          <div class="sm:col-span-5">
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Photo principale (URL ou PC)</label>
-            <div class="flex gap-1.5 items-center">
-              <input type="text" id="adm-photo" value="${v ? v.photo || (v.photos && v.photos[0] ? v.photos[0].url : '') || '' : ''}" oninput="previewPhoto('adm-photo-preview', this.value)" placeholder="https://... ou importer" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
-              <label class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Importer une image depuis votre PC">
-                <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i> PC
-                <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'main')" />
-              </label>
-              <div id="adm-photo-preview" class="w-10 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
-                ${v && (v.photo || (v.photos && v.photos[0])) ? `<img src="${v.photo || v.photos[0].url}" class="w-full h-full object-cover" />` : '<i data-lucide="image" class="w-4 h-4"></i>'}
+        ${(() => {
+          const rawMainUrl = v ? (v.photo || (v.photos && v.photos[0] ? v.photos[0].url : '') || '') : '';
+          const cleanMainUrl = rawMainUrl && !rawMainUrl.includes('no-photo-bus-tram.jpg') ? rawMainUrl : '';
+          return `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Photo principale (optionnelle — URL, PC ou vide)</label>
+                <div class="flex gap-1.5 items-center">
+                  <input type="text" id="adm-photo" value="${cleanMainUrl.replace(/"/g, '&quot;')}" oninput="previewPhoto('adm-photo-preview', this.value)" placeholder="Laisser vide = aucune photo" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                  <label class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Importer une image depuis votre PC">
+                    <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i> PC
+                    <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'main')" />
+                  </label>
+                  <div id="adm-photo-preview" class="w-10 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
+                    ${cleanMainUrl ? `<img src="${cleanMainUrl}" class="w-full h-full object-cover" />` : '<i data-lucide="image-off" class="w-4 h-4"></i>'}
+                  </div>
+                </div>
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">&copy; Photographe</label>
+                <input type="text" id="adm-author" value="${v ? v.photoAuthor || (v.photos && v.photos[0] ? v.photos[0].author : '') || 'Alexs_14' : 'Alexs_14'}" placeholder="ex: Alexs_14" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ligne</label>
+                <input type="text" id="adm-photo-line" value="${(tempMainPhotoMeta.line || '').replace(/"/g, '&quot;')}" placeholder="ex: Ligne 12" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date</label>
+                <input type="date" id="adm-photo-date" value="${(tempMainPhotoMeta.date || '').replace(/"/g, '&quot;')}" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
               </div>
             </div>
-          </div>
-          <div class="sm:col-span-3">
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">&copy; Photographe</label>
-            <input type="text" id="adm-author" value="${v ? v.photoAuthor || (v.photos && v.photos[0] ? v.photos[0].author : '') || 'Alexs_14' : 'Alexs_14'}" placeholder="ex: Alexs_14" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ligne</label>
-            <input type="text" id="adm-photo-line" value="${(tempMainPhotoMeta.line || '').replace(/"/g, '&quot;')}" placeholder="ex: Ligne 12" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date</label>
-            <input type="date" id="adm-photo-date" value="${(tempMainPhotoMeta.date || '').replace(/"/g, '&quot;')}" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-        </div>
+          `;
+        })()}
 
         <div id="adm-extra-photos-container" class="space-y-2">
           ${renderExtraPhotosRowsHtml()}
         </div>
+
+        <label class="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="adm-photo-sync-gallery" checked class="w-4 h-4 rounded accent-emerald-600" />
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Connecter et publier automatiquement les photos ajoutées dans la <strong>Galerie</strong> du site
+          </span>
+        </label>
       </div>
 
       <!-- FOOTER ACTIONS -->
@@ -1195,11 +1382,90 @@ async function handleLocalPhotoUpload(inputEl, target, index = 0) {
     } else if (target === 'extra' && tempVehicleExtraPhotos[index]) {
       tempVehicleExtraPhotos[index].url = dataUrl;
       refreshExtraPhotosRows();
+    } else if (target === 'gallery') {
+      const galInput = document.getElementById('adm-photo-url');
+      if (galInput) galInput.value = dataUrl;
+      previewPhoto('adm-photo-live-preview', dataUrl);
     }
   } catch (err) {
     console.error('Erreur import image:', err);
     alert("Impossible de lire cette image.");
   }
+}
+
+function clearVehicleMainPhoto() {
+  const urlInput = document.getElementById('adm-photo');
+  if (urlInput) urlInput.value = '';
+  const lineInput = document.getElementById('adm-photo-line');
+  if (lineInput) lineInput.value = '';
+  const dateInput = document.getElementById('adm-photo-date');
+  if (dateInput) dateInput.value = '';
+  const preview = document.getElementById('adm-photo-preview');
+  if (preview) {
+    preview.innerHTML = `<i data-lucide="image-off" class="w-4 h-4 text-slate-400"></i>`;
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [preview] });
+  }
+  if (typeof showToast === 'function') showToast('Photo principale retirée (aucune photo).');
+}
+
+function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
+  if (typeof galleryData === 'undefined' || !Array.isArray(galleryData)) return 0;
+  const photosToSync = [];
+  if (vehicle.photo && !vehicle.photo.includes('no-photo-bus-tram.jpg')) {
+    photosToSync.push({
+      url: vehicle.photo,
+      author: vehicle.photoAuthor || 'Alexs_14',
+      line: (mainMeta && mainMeta.line) || '',
+      date: (mainMeta && mainMeta.date) || vehicle.serviceDate || new Date().toISOString().split('T')[0]
+    });
+  }
+  (extraPhotos || []).forEach(p => {
+    if (p && p.url && p.url.trim() && !p.url.includes('no-photo-bus-tram.jpg')) {
+      photosToSync.push({
+        url: p.url.trim(),
+        author: (p.author || vehicle.photoAuthor || 'Alexs_14').trim(),
+        line: (p.line || '').trim(),
+        date: (p.date || vehicle.serviceDate || new Date().toISOString().split('T')[0]).trim()
+      });
+    }
+  });
+
+  if (photosToSync.length === 0) return 0;
+
+  let addedCount = 0;
+  photosToSync.forEach((item, idx) => {
+    const title = `${vehicle.model} • N°${vehicle.number}`;
+    const location = `${item.line ? item.line + ' • ' : ''}${vehicle.network || 'Twisto'}`;
+    const existing = galleryData.find(g => g.url === item.url);
+    if (existing) {
+      let changed = false;
+      if (title && existing.title !== title) { existing.title = title; changed = true; }
+      if (item.author && existing.author !== item.author) { existing.author = item.author; changed = true; }
+      if (location && existing.location !== location) { existing.location = location; changed = true; }
+      if (item.date && existing.date !== item.date) { existing.date = item.date; changed = true; }
+      if (changed && typeof saveGalleryToSupabase === 'function') {
+        saveGalleryToSupabase(existing);
+      }
+    } else {
+      const photoObj = {
+        id: `photo-veh-${String(vehicle.id || vehicle.number).replace(/[^a-zA-Z0-9_-]/g, '')}-${Date.now()}-${idx}`,
+        title,
+        author: item.author || 'Alexs_14',
+        location,
+        date: item.date || new Date().toISOString().split('T')[0],
+        url: item.url
+      };
+      galleryData.unshift(photoObj);
+      if (typeof saveGalleryToSupabase === 'function') {
+        saveGalleryToSupabase(photoObj);
+      }
+      addedCount++;
+    }
+  });
+
+  localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+  if (typeof renderGallery === 'function') renderGallery();
+  return addedCount;
 }
 
 function renderExtraPhotosRowsHtml() {
@@ -1252,6 +1518,7 @@ function updateExtraPhotoField(idx, field, value) {
 
 function handleSaveVehicle(e, editId) {
   e.preventDefault();
+  if (!requireAdminPermission('vehicle')) return;
 
   const network = document.getElementById('adm-network').value;
   const num = document.getElementById('adm-number').value.trim();
@@ -1263,6 +1530,7 @@ function handleSaveVehicle(e, editId) {
   const operatorPeriod = operatorPeriodEl ? operatorPeriodEl.value.trim() : '';
   const type = document.getElementById('adm-type').value;
   const energy = document.getElementById('adm-energy').value;
+  const engine = (document.getElementById('adm-engine')?.value || '').trim();
   const status = document.getElementById('adm-status').value;
   const livery = document.getElementById('adm-livery').value.trim() || `${network} 2026`;
   const reg = document.getElementById('adm-registration').value.trim();
@@ -1273,12 +1541,15 @@ function handleSaveVehicle(e, editId) {
   const deliveryDate = document.getElementById('adm-delivery-date').value || document.getElementById('adm-service-date').value;
   const serviceDate = document.getElementById('adm-service-date').value || new Date().toISOString().split('T')[0];
   const author = document.getElementById('adm-author').value.trim() || 'Alexs_14';
-  const photo = document.getElementById('adm-photo').value.trim() || 'assets/img/no-photo-bus-tram.jpg';
+  const rawPhotoVal = document.getElementById('adm-photo').value.trim();
+  const photo = rawPhotoVal && !rawPhotoVal.includes('no-photo-bus-tram.jpg') ? rawPhotoVal : '';
   const notes = document.getElementById('adm-notes').value.trim();
+  const shouldSyncGallery = document.getElementById('adm-photo-sync-gallery')?.checked !== false;
 
   if (brand) addPresetItem('brands', brand);
   if (modelOnly) addPresetItem('models', modelOnly);
   if (operator) addPresetItem('operators', operator);
+  if (engine) addPresetItem('engines', engine);
 
   const fullModelName = brand && !modelOnly.startsWith(brand) ? `${brand} ${modelOnly}` : modelOnly;
   const lines = (tempVehicleLineAssignments || [])
@@ -1297,14 +1568,21 @@ function handleSaveVehicle(e, editId) {
     });
 
   const baseHistory = tempVehicleHistory.length > 0
-    ? tempVehicleHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta')
+    ? tempVehicleHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec')
     : [{ date: serviceDate, event: `Mise en service sur le réseau ${network}.` }];
+
+  if (engine) {
+    baseHistory.push({
+      type: 'engine_spec',
+      engine: engine
+    });
+  }
 
   const mainPhotoLineEl = document.getElementById('adm-photo-line');
   const mainPhotoDateEl = document.getElementById('adm-photo-date');
   const mainPhotoLine = mainPhotoLineEl ? mainPhotoLineEl.value.trim() : '';
   const mainPhotoDate = mainPhotoDateEl ? mainPhotoDateEl.value.trim() : '';
-  if (mainPhotoLine || mainPhotoDate) {
+  if (photo && (mainPhotoLine || mainPhotoDate)) {
     baseHistory.push({
       type: 'photo_main_meta',
       date: mainPhotoDate || serviceDate,
@@ -1358,6 +1636,7 @@ function handleSaveVehicle(e, editId) {
     type: type,
     network: network,
     energy: energy,
+    engine: engine,
     status: status,
     livery: livery,
     registration: reg,
@@ -1377,11 +1656,12 @@ function handleSaveVehicle(e, editId) {
     equipments: [...tempVehicleFeatures],
     history: baseHistory,
     photo: photo,
-    photoAuthor: author,
+    photoAuthor: photo ? author : '',
     notes: notes,
     updated_at: new Date().toISOString()
   };
 
+  let savedVehicleObj = null;
   if (editId) {
     const index = fleetData.findIndex(v => v.id === editId || v.number === editId);
     if (index !== -1) {
@@ -1390,6 +1670,7 @@ function handleSaveVehicle(e, editId) {
         ...updatedVehicleData,
         id: editId
       };
+      savedVehicleObj = fleetData[index];
       localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
       if (typeof saveVehicleToSupabase === 'function') {
         saveVehicleToSupabase(fleetData[index]);
@@ -1402,12 +1683,24 @@ function handleSaveVehicle(e, editId) {
       id: newId,
       ...updatedVehicleData
     };
+    savedVehicleObj = newVehicle;
     fleetData.unshift(newVehicle);
     localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
     if (typeof saveVehicleToSupabase === 'function') {
       saveVehicleToSupabase(newVehicle);
     }
     showToast(`Le véhicule n°${num} (${network}) a été ajouté au parc !`);
+  }
+
+  if (shouldSyncGallery && savedVehicleObj) {
+    const addedPhotos = syncVehiclePhotosToGallery(
+      savedVehicleObj,
+      { line: mainPhotoLine, date: mainPhotoDate },
+      tempVehicleExtraPhotos
+    );
+    if (addedPhotos > 0) {
+      showToast(`${addedPhotos} photo(s) ajoutée(s) à la Galerie !`);
+    }
   }
 
   updateFleetStats();
@@ -1422,6 +1715,7 @@ function handleSaveVehicle(e, editId) {
 }
 
 function handleDeleteVehicle(vehicleId) {
+  if (!requireAdminPermission('vehicle')) return;
   if (confirm("Êtes-vous sûr de vouloir supprimer définitivement ce véhicule du parc ?")) {
     fleetData = fleetData.filter(v => v.id !== vehicleId && v.number !== vehicleId);
     localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
@@ -1732,26 +2026,15 @@ function getLineFormHtml(editId = null) {
         })()}
       </div>
 
-      <!-- 2. PLANS DE LIGNE, DATES DE VALIDITÉ ET HORAIRES -->
+      <!-- 2. DATE DE VALIDITÉ DU PLAN -->
       <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
         <h4 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-          <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i> 2. Date de Validité du Plan & Horaires
+          <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i> 2. Date de Validité du Plan
         </h4>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date officielle du Plan de Ligne *</label>
-            <input type="text" id="adm-line-plandate" required value="${l ? l.planDate || '1er Septembre 2025 (Édition 2025/2026)' : '1er Septembre 2025 (Édition 2025/2026)'}" placeholder="ex: 1er Septembre 2025 (Édition 2025/2026)" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-emerald-600" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Lien Fiche Horaires PDF</label>
-            <input type="text" id="adm-line-pdf" value="${l ? l.schedulePdfUrl || 'https://www.twisto.fr/se-deplacer/plans-du-reseau.html' : 'https://www.twisto.fr/se-deplacer/plans-du-reseau.html'}" placeholder="https://www.twisto.fr/..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
-          </div>
-        </div>
-
         <div>
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">URL Plan Réseau / Twisto</label>
-          <input type="text" id="adm-line-planurl" value="${l ? l.planUrl || 'https://www.twisto.fr/se-deplacer/plans-du-reseau.html' : 'https://www.twisto.fr/se-deplacer/plans-du-reseau.html'}" placeholder="https://www.twisto.fr/..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date officielle du Plan de Ligne *</label>
+          <input type="text" id="adm-line-plandate" required value="${l ? l.planDate || '1er Septembre 2025 (Édition 2025/2026)' : '1er Septembre 2025 (Édition 2025/2026)'}" placeholder="ex: 1er Septembre 2025 (Édition 2025/2026)" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-emerald-600" />
         </div>
       </div>
 
@@ -1958,13 +2241,12 @@ function updateLinePastOperatorField(idx, field, value) {
 
 function handleSaveLine(e, editId) {
   e.preventDefault();
+  if (!requireAdminPermission('line')) return;
 
   const num = document.getElementById('adm-line-num').value.trim();
   const name = document.getElementById('adm-line-name').value.trim();
   const category = document.getElementById('adm-line-category').value;
   const planDate = document.getElementById('adm-line-plandate').value.trim() || '1er Septembre 2025 (Édition 2025/2026)';
-  const pdfUrl = document.getElementById('adm-line-pdf').value.trim() || 'https://www.twisto.fr/se-deplacer/plans-du-reseau.html';
-  const planUrl = document.getElementById('adm-line-planurl').value.trim() || 'https://www.twisto.fr/se-deplacer/plans-du-reseau.html';
   const termA = document.getElementById('adm-line-termA').value.trim();
   const termB = document.getElementById('adm-line-termB').value.trim();
   const color = document.getElementById('adm-line-color').value;
@@ -1994,6 +2276,9 @@ function handleSaveLine(e, editId) {
     }));
 
   const existingLine = linesData.find(l => l.id === (editId || `L${num.replace(/\s+/g, '')}`) || l.number === num);
+  const existingRouteConfig = existingLine
+    ? (existingLine.routeConfig || (existingLine.keyConnections && !Array.isArray(existingLine.keyConnections) ? existingLine.keyConnections.routeConfig : null))
+    : null;
   const lineObj = {
     ...(existingLine || {}),
     id: editId || `L${num.replace(/\s+/g, '')}`,
@@ -2009,15 +2294,17 @@ function handleSaveLine(e, editId) {
     stopsCount: stops.length,
     frequency: freq,
     planDate: planDate,
-    planUrl: planUrl,
-    schedulePdfUrl: pdfUrl,
+    planUrl: '',
+    schedulePdfUrl: '',
     stops: stops,
     rollingStock: stock,
+    ...(existingRouteConfig ? { routeConfig: existingRouteConfig } : {}),
     keyConnections: {
       currentOperator: lineOp,
       currentSince: lineSince,
       pastOperators: pastOpsClean,
-      oldPlans: oldPlansClean
+      oldPlans: oldPlansClean,
+      ...(existingRouteConfig ? { routeConfig: existingRouteConfig } : {})
     },
     description: desc,
     history: (existingLine && existingLine.history) || `Ligne du réseau Twisto.`
@@ -2043,6 +2330,7 @@ function handleSaveLine(e, editId) {
 }
 
 function handleDeleteLine(lineId) {
+  if (!requireAdminPermission('line')) return;
   if (confirm("Êtes-vous sûr de vouloir supprimer cette ligne et son plan ?")) {
     linesData = linesData.filter(l => l.id !== lineId && l.number !== lineId);
     localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
@@ -2095,9 +2383,13 @@ function getPhotoTabContentHtml() {
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">URL de l'image *</label>
-            <div class="flex gap-2">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">URL de l'image ou importer PC *</label>
+            <div class="flex gap-2 items-center">
               <input type="text" id="adm-photo-url" required oninput="previewPhoto('adm-photo-live-preview', this.value)" placeholder="https://... ou assets/img/photo.jpg" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <label class="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 whitespace-nowrap" title="Importer depuis votre PC">
+                <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i> PC
+                <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'gallery')" />
+              </label>
               <div id="adm-photo-live-preview" class="w-14 h-10 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
                 <i data-lucide="image" class="w-5 h-5"></i>
               </div>
@@ -2146,6 +2438,7 @@ function getPhotoTabContentHtml() {
 
 function handleSaveGalleryPhoto(e, editId) {
   e.preventDefault();
+  if (!requireAdminPermission('photo')) return;
   const title = document.getElementById('adm-photo-title').value.trim();
   const author = document.getElementById('adm-photo-author').value.trim();
   const loc = document.getElementById('adm-photo-loc').value.trim();
@@ -2179,6 +2472,7 @@ function handleSaveGalleryPhoto(e, editId) {
 }
 
 function handleDeleteGalleryPhoto(id) {
+  if (!requireAdminPermission('photo')) return;
   if (confirm("Supprimer cette photo de la galerie ?")) {
     galleryData = galleryData.filter(p => p.id !== id);
     localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
@@ -2300,6 +2594,7 @@ function getMagArticlesAdminHtml() {
 
 function handleSaveNewsArticle(e, editId) {
   e.preventDefault();
+  if (!requireAdminPermission('news')) return;
   const title = document.getElementById('adm-art-title').value.trim();
   const cat = document.getElementById('adm-art-cat').value.trim();
   const badge = document.getElementById('adm-art-badge').value.trim();
@@ -2339,6 +2634,7 @@ function handleSaveNewsArticle(e, editId) {
 }
 
 function handleDeleteNewsArticle(id) {
+  if (!requireAdminPermission('news')) return;
   if (confirm("Supprimer cet article ?")) {
     newsData = newsData.filter(a => a.id !== id);
     localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
@@ -2432,6 +2728,7 @@ function getMovementsAdminHtml() {
 
 function handleSaveMovement(e) {
   e.preventDefault();
+  if (!requireAdminPermission('news')) return;
   const num = document.getElementById('adm-mov-num').value.trim();
   const model = document.getElementById('adm-mov-model').value.trim();
   const type = document.getElementById('adm-mov-type').value;
@@ -2462,6 +2759,7 @@ function handleSaveMovement(e) {
 }
 
 function handleDeleteMovement(id) {
+  if (!requireAdminPermission('news')) return;
   if (confirm("Supprimer ce mouvement de parc ?")) {
     movementsData = movementsData.filter(m => m.id !== id);
     localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
@@ -2479,16 +2777,84 @@ function handleDeleteMovement(id) {
    ========================================================================= */
 
 function getUsersTabContentHtml(accounts) {
+  if (!isMainAdminNolhanbj()) {
+    return `
+      <div class="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-300 flex items-center justify-center mx-auto">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <h4 class="font-black text-base text-red-800 dark:text-red-200">Accès réservé à Nolhanbj</h4>
+        <p class="text-xs text-red-600 dark:text-red-300 max-w-md mx-auto">
+          Seul l'administrateur principal <strong>Nolhanbj</strong> est autorisé à modifier les rôles, attribuer les droits d'accès et gérer les comptes de l'équipe.
+        </p>
+      </div>
+    `;
+  }
+
+  const rolesMap = getRolesPermissionsMap();
+  const roleNames = Object.keys(rolesMap);
+
   return `
     <div class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
       
       <!-- Intro & Info -->
-      <div class="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between">
+      <div class="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h4 class="font-black text-sm text-emerald-900 dark:text-emerald-200">Gestion des Comptes, Rôles & Membres de l'Équipe</h4>
+          <h4 class="font-black text-sm text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4"></i> Gestion des Comptes, Rôles &amp; Droits (Réservé à Nolhanbj)
+          </h4>
           <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">
-            Gérez les identifiants, mots de passe et droits d'accès des administrateurs. Les membres enregistrés apparaissent automatiquement sur la page <strong>L'Équipe</strong> du site.
+            Seul <strong>Nolhanbj</strong> peut modifier le rôle de chaque personne et configurer les droits associés à chaque rôle (Plans de ligne, Info Bus, Galerie, etc.).
           </p>
+        </div>
+      </div>
+
+      <!-- Attribution des droits par rôle -->
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h4 class="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4 text-emerald-600"></i> Droits d'Accès par Rôle
+            </h4>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Cochez les modules accessibles pour chaque rôle (ex: Plans de ligne, Info Bus, Galerie...).</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input type="text" id="adm-new-role-name" placeholder="Nouveau rôle personnalisé..." class="px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" onclick="handleCreateCustomRole()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold whitespace-nowrap transition">+ Créer un rôle</button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          ${roleNames.map(roleName => {
+            const isSuperRole = roleName === 'Super Administrateur (Développeur Web)';
+            const perms = rolesMap[roleName] || [];
+            const safeRole = roleName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            return `
+              <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="font-extrabold text-xs text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full ${isSuperRole ? 'bg-emerald-500' : 'bg-blue-500'}"></span>
+                    ${roleName}
+                    ${isSuperRole ? '<span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">(Accès Total Nolhanbj)</span>' : ''}
+                  </span>
+                  ${!DEFAULT_ROLES_PERMISSIONS[roleName] ? `
+                    <button type="button" onclick="handleDeleteCustomRole('${safeRole}')" class="text-[11px] text-red-500 hover:text-red-700 font-bold">Supprimer ce rôle</button>
+                  ` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${ADMIN_PERMISSIONS_CATALOG.map(p => {
+                    const checked = isSuperRole || perms.includes(p.key);
+                    return `
+                      <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${checked ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500'} ${isSuperRole ? 'opacity-80 cursor-not-allowed' : ''}">
+                        <input type="checkbox" ${checked ? 'checked' : ''} ${isSuperRole ? 'disabled' : ''} onchange="toggleRolePermission('${safeRole}', '${p.key}')" class="accent-emerald-600 rounded" />
+                        <span>${p.label}</span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
 
@@ -2509,13 +2875,9 @@ function getUsersTabContentHtml(accounts) {
               <input type="text" id="adm-usr-display" placeholder="ex: Nolhan, Alexis..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Rôle / Droits d'Accès *</label>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Rôle attribué *</label>
               <select id="adm-usr-role" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-emerald-600">
-                <option value="Super Administrateur (Développeur Web)">Super Administrateur (Accès Total)</option>
-                <option value="Gestionnaire Flotte & Infos Réseau">Gestionnaire Flotte & Lignes</option>
-                <option value="Photographe Spotteur & Veille">Photographe Spotteur</option>
-                <option value="Rédacteur Le MAG & Actualités">Rédacteur Actualités</option>
-                <option value="Modérateur / Contributeur">Modérateur</option>
+                ${roleNames.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -2550,36 +2912,53 @@ function getUsersTabContentHtml(accounts) {
             <thead class="bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700">
               <tr>
                 <th class="py-2.5 px-3">Identifiant</th>
-                <th class="py-2.5 px-3">Rôle / Accès</th>
+                <th class="py-2.5 px-3">Rôle / Droits d'accès</th>
                 <th class="py-2.5 px-3">Bio Équipe</th>
                 <th class="py-2.5 px-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-              ${accounts.map(u => `
-                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                  <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold flex items-center justify-center text-xs">
-                      ${u.username.charAt(0).toUpperCase()}
-                    </span>
-                    ${u.username} ${u.isMain ? '<span class="text-[10px] text-emerald-600 font-normal">(Principal)</span>' : ''}
-                  </td>
-                  <td class="py-2.5 px-3 font-semibold text-emerald-600 dark:text-emerald-400">${u.role}</td>
-                  <td class="py-2.5 px-3 text-slate-500 truncate max-w-xs">${u.bio || '-'}</td>
-                  <td class="py-2.5 px-3 text-right">
-                    <div class="flex items-center justify-end gap-1.5">
-                      <button type="button" onclick="startEditUser('${u.id}')" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold transition flex items-center gap-1">
-                        <i data-lucide="edit-2" class="w-3 h-3"></i> Modifier
-                      </button>
-                      ${!u.isMain ? `
-                        <button type="button" onclick="handleDeleteAdminUser('${u.id}')" class="p-1 text-slate-400 hover:text-red-600 transition" title="Supprimer">
-                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              ${accounts.map(u => {
+                const isPrincipal = u.isMain || u.username.toLowerCase() === 'nolhanbj';
+                const uPerms = getPermissionsForRole(u.role);
+                return `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                    <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <span class="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold flex items-center justify-center text-xs">
+                        ${u.username.charAt(0).toUpperCase()}
+                      </span>
+                      ${u.username} ${isPrincipal ? '<span class="text-[10px] text-emerald-600 font-normal">(Principal)</span>' : ''}
+                    </td>
+                    <td class="py-2.5 px-3">
+                      ${isPrincipal ? `
+                        <span class="font-bold text-emerald-600 dark:text-emerald-400">${u.role}</span>
+                      ` : `
+                        <select onchange="quickUpdateUserRole('${u.id}', this.value)" class="px-2 py-1 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-emerald-700 dark:text-emerald-300 outline-none">
+                          ${roleNames.map(r => `<option value="${r.replace(/"/g, '&quot;')}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                        </select>
+                      `}
+                      <div class="flex flex-wrap gap-1 mt-1">
+                        ${ADMIN_PERMISSIONS_CATALOG.filter(p => isPrincipal || uPerms.includes(p.key)).slice(0, 5).map(p => `
+                          <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">${p.label}</span>
+                        `).join('')}
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-3 text-slate-500 truncate max-w-xs">${u.bio || '-'}</td>
+                    <td class="py-2.5 px-3 text-right">
+                      <div class="flex items-center justify-end gap-1.5">
+                        <button type="button" onclick="startEditUser('${u.id}')" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                          <i data-lucide="edit-2" class="w-3 h-3"></i> Modifier
                         </button>
-                      ` : ''}
-                    </div>
-                  </td>
-                </tr>
-              `).join('')}
+                        ${!isPrincipal ? `
+                          <button type="button" onclick="handleDeleteAdminUser('${u.id}')" class="p-1 text-slate-400 hover:text-red-600 transition" title="Supprimer">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        ` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -2589,13 +2968,77 @@ function getUsersTabContentHtml(accounts) {
   `;
 }
 
+function toggleRolePermission(roleName, permKey) {
+  if (!isMainAdminNolhanbj()) {
+    alert("Seul Nolhanbj peut modifier les droits d'accès.");
+    return;
+  }
+  const map = getRolesPermissionsMap();
+  if (!Array.isArray(map[roleName])) map[roleName] = [];
+  const idx = map[roleName].indexOf(permKey);
+  if (idx !== -1) {
+    map[roleName].splice(idx, 1);
+  } else {
+    map[roleName].push(permKey);
+  }
+  saveRolesPermissionsMap(map);
+  renderAdminModalContent();
+  if (typeof showToast === 'function') showToast(`Droits mis à jour pour "${roleName}".`);
+}
+
+function handleCreateCustomRole() {
+  if (!isMainAdminNolhanbj()) {
+    alert("Seul Nolhanbj peut créer des rôles.");
+    return;
+  }
+  const input = document.getElementById('adm-new-role-name');
+  if (!input || !input.value.trim()) return;
+  const roleName = input.value.trim();
+  const map = getRolesPermissionsMap();
+  if (!map[roleName]) {
+    map[roleName] = ['vehicle'];
+    saveRolesPermissionsMap(map);
+    if (typeof showToast === 'function') showToast(`Rôle "${roleName}" créé ! Cochez ses droits ci-dessous.`);
+  }
+  input.value = '';
+  renderAdminModalContent();
+}
+
+function handleDeleteCustomRole(roleName) {
+  if (!isMainAdminNolhanbj()) return;
+  if (DEFAULT_ROLES_PERMISSIONS[roleName]) return;
+  const map = getRolesPermissionsMap();
+  delete map[roleName];
+  saveRolesPermissionsMap(map);
+  renderAdminModalContent();
+  if (typeof showToast === 'function') showToast(`Rôle "${roleName}" supprimé.`);
+}
+
+function quickUpdateUserRole(userId, newRole) {
+  if (!isMainAdminNolhanbj()) {
+    alert("Seul Nolhanbj peut modifier le rôle d'un membre.");
+    renderAdminModalContent();
+    return;
+  }
+  const accounts = getAdminAccountsSync();
+  const target = accounts.find(a => a.id === userId);
+  if (!target || target.isMain || target.username.toLowerCase() === 'nolhanbj') return;
+  target.role = newRole;
+  saveAdminAccounts(accounts);
+  renderAdminModalContent();
+  if (typeof showToast === 'function') showToast(`Rôle de ${target.username} changé en "${newRole}".`);
+}
+
 function startEditUser(id) {
+  if (!isMainAdminNolhanbj()) {
+    alert("Seul Nolhanbj peut modifier les comptes et rôles.");
+    return;
+  }
   const accounts = getAdminAccountsSync();
   const user = accounts.find(a => a.id === id);
   if (!user) return;
   editingUserId = id;
   renderAdminModalContent();
-  // Pré-remplissage des champs après rendu (synchrone, donc immédiat)
   setTimeout(() => {
     const uField = document.getElementById('adm-usr-username');
     const dField = document.getElementById('adm-usr-display');
@@ -2603,13 +3046,22 @@ function startEditUser(id) {
     const bField = document.getElementById('adm-usr-bio');
     if (uField) uField.value = user.username;
     if (dField) dField.value = user.displayName || user.username;
-    if (rField) rField.value = user.role;
+    if (rField) {
+      rField.value = user.role;
+      if (user.isMain || user.username.toLowerCase() === 'nolhanbj') {
+        rField.disabled = true;
+      }
+    }
     if (bField) bField.value = user.bio || '';
   }, 50);
 }
 
 function handleSaveAdminUser(e, editId) {
   e.preventDefault();
+  if (!isMainAdminNolhanbj()) {
+    alert("Seul Nolhanbj peut modifier les rôles et comptes administrateurs.");
+    return;
+  }
   const username = document.getElementById('adm-usr-username')?.value.trim();
   const displayName = document.getElementById('adm-usr-display')?.value.trim() || username;
   const role = document.getElementById('adm-usr-role')?.value;
@@ -2623,12 +3075,13 @@ function handleSaveAdminUser(e, editId) {
   if (editId) {
     const idx = accounts.findIndex(a => a.id === editId);
     if (idx !== -1) {
-      accounts[idx].username = username;
+      const isPrincipal = accounts[idx].isMain || accounts[idx].username.toLowerCase() === 'nolhanbj';
+      accounts[idx].username = isPrincipal ? 'Nolhanbj' : username;
       accounts[idx].displayName = displayName;
-      accounts[idx].role = role;
+      accounts[idx].role = isPrincipal ? accounts[idx].role : role;
       accounts[idx].bio = bio;
       if (password) accounts[idx].password = password;
-      if (typeof showToast === 'function') showToast(`Compte ${username} mis à jour !`);
+      if (typeof showToast === 'function') showToast(`Compte ${accounts[idx].username} mis à jour !`);
     }
   } else {
     accounts.push({
@@ -2648,10 +3101,14 @@ function handleSaveAdminUser(e, editId) {
 }
 
 function handleDeleteAdminUser(id) {
+  if (!isMainAdminNolhanbj()) {
+    alert("Seul Nolhanbj peut supprimer un utilisateur.");
+    return;
+  }
   const accounts = getAdminAccountsSync();
   const target = accounts.find(a => a.id === id);
-  if (target && target.isMain) {
-    alert("Le compte administrateur principal ne peut pas être supprimé.");
+  if (target && (target.isMain || target.username.toLowerCase() === 'nolhanbj')) {
+    alert("Le compte administrateur principal Nolhanbj ne peut pas être supprimé.");
     return;
   }
 
@@ -2731,6 +3188,25 @@ function getPresetsTabContentHtml(presets) {
             <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
               ${o}
               <button type="button" onclick="deletePresetItem('operators', '${o}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Section 4: Types de moteurs -->
+      <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">4. Types de moteurs (${(presets.engines || []).length})</h5>
+        <div class="flex gap-2">
+          <input type="text" id="new-engine-input" placeholder="Ajouter un moteur (ex: Cursor 8, 1.5 dCi...)" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="button" onclick="handleAddPreset('engines', 'new-engine-input')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+          ${(presets.engines || []).map(eng => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
+              ${eng}
+              <button type="button" onclick="deletePresetItem('engines', '${eng}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
             </span>
           `).join('')}
         </div>
@@ -3570,25 +4046,65 @@ function resetAppearanceSettings() {
 }
 
 /* =========================================================================
-   NAOTC PLAN INTERACTIVE EDITOR MODULE
+   INTERACTIVE LINE PLAN EDITOR MODULE
    ========================================================================= */
 
 let selectedPlanLineId = null;
+let _planEditorLoadedLineId = null;
 let currentEditingStops = [];
 let currentEditingConnections = {};
 let currentEditingAccessibility = [];
+let currentEditingRouteConfig = {
+  mode: 'linear',
+  circularLabel: 'Parcours circulaire — Retour au point de départ',
+  yBranchLabel1: '1 course sur 2',
+  yBranchLabel2: '1 course sur 2',
+  yBranchStops1: [],
+  yBranchStops2: [],
+  partialStop: '',
+  partialLabel: 'Terminus partiel (certaines courses)',
+  importantStops: [],
+  stopNotes: {}
+};
 let currentDragStopIdx = null;
+
+function loadPlanEditorStateFromLine(line) {
+  if (!line) return;
+  _planEditorLoadedLineId = line.id;
+  currentEditingStops = line.stops ? [...line.stops] : [line.terminusA, line.terminusB];
+  currentEditingConnections = line.connections ? JSON.parse(JSON.stringify(line.connections)) : {};
+  currentEditingAccessibility = line.accessibility ? [...line.accessibility] : [];
+  const rc = typeof getLineRouteConfig === 'function' ? getLineRouteConfig(line) : {};
+  currentEditingRouteConfig = {
+    mode: rc.mode || 'linear',
+    circularLabel: rc.circularLabel || 'Parcours circulaire — Retour au point de départ',
+    yBranchLabel1: rc.yBranchLabel1 || '1 course sur 2',
+    yBranchLabel2: rc.yBranchLabel2 || '1 course sur 2',
+    yBranchStops1: Array.isArray(rc.yBranchStops1) ? [...rc.yBranchStops1] : [],
+    yBranchStops2: Array.isArray(rc.yBranchStops2) ? [...rc.yBranchStops2] : [],
+    partialStop: rc.partialStop || '',
+    partialLabel: rc.partialLabel || 'Terminus partiel (certaines courses)',
+    importantStops: Array.isArray(rc.importantStops) ? [...rc.importantStops] : [],
+    stopNotes: (rc.stopNotes && typeof rc.stopNotes === 'object') ? JSON.parse(JSON.stringify(rc.stopNotes)) : {}
+  };
+}
 
 function getPlanEditorTabContentHtml() {
   if (!selectedPlanLineId && linesData.length > 0) {
     selectedPlanLineId = linesData[0].id;
   }
   const line = linesData.find(l => l.id === selectedPlanLineId) || linesData[0];
-  if (line) {
-    currentEditingStops = line.stops ? [...line.stops] : [line.terminusA, line.terminusB];
-    currentEditingConnections = line.connections ? JSON.parse(JSON.stringify(line.connections)) : {};
-    currentEditingAccessibility = line.accessibility ? [...line.accessibility] : [];
+  if (line && _planEditorLoadedLineId !== line.id) {
+    loadPlanEditorStateFromLine(line);
   }
+
+  const mode = currentEditingRouteConfig.mode || 'linear';
+  const modeOptions = [
+    { id: 'linear', label: 'Linéaire (A ↔ B)', icon: 'move-right', desc: 'Parcours classique direct' },
+    { id: 'circular', label: 'Circulaire (Boucle ↺)', icon: 'rotate-ccw', desc: 'Boucle retour au départ' },
+    { id: 'y_branch', label: 'En Y (Fourche ⑂)', icon: 'git-branch', desc: '2 terminus alternés (ex: 1/2)' },
+    { id: 'partial', label: 'Arrêt important / Partiel', icon: 'star', desc: 'Terminus partiel sur une partie' }
+  ];
 
   return `
     <div class="space-y-6 max-h-[72vh] overflow-y-auto pr-1">
@@ -3597,10 +4113,10 @@ function getPlanEditorTabContentHtml() {
         <div>
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 text-xs font-black rounded-lg bg-emerald-600 text-white uppercase tracking-wider">Outil Facile</span>
-            <h3 class="text-base font-black text-slate-900 dark:text-white">Éditeur de Plans de Lignes Style NAOTC</h3>
+            <h3 class="text-base font-black text-slate-900 dark:text-white">Éditeur de Plans de Lignes</h3>
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Ajoutez, réordonnez par glisser-déposer, configurez les correspondances et cochez l'accessibilité PMR avec prévisualisation en temps réel.
+            Choisissez le type de parcours (linéaire, circulaire, en Y, desserte partielle), gérez les arrêts importants, correspondances et PMR.
           </p>
         </div>
         <!-- Line Selector dropdown -->
@@ -3616,11 +4132,40 @@ function getPlanEditorTabContentHtml() {
         </div>
       </div>
 
+      <!-- Type de parcours / Configuration du plan -->
+      <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h4 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="git-fork" class="w-4 h-4 text-emerald-600"></i> Configuration du Tracé
+          </h4>
+          <span class="text-[11px] text-slate-400">Sélectionnez la structure du plan</span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          ${modeOptions.map(opt => {
+            const active = mode === opt.id;
+            return `
+              <button type="button" onclick="setPlanEditorMode('${opt.id}')" class="p-2.5 rounded-xl border text-left transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-md' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">
+                <div class="flex items-center gap-1.5 font-bold text-xs">
+                  <i data-lucide="${opt.icon}" class="w-3.5 h-3.5"></i>
+                  <span>${opt.label}</span>
+                </div>
+                <div class="text-[10px] mt-0.5 ${active ? 'text-emerald-100' : 'text-slate-400'}">${opt.desc}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div id="pe-mode-config-panel">
+          ${renderPlanEditorModeConfigHtml()}
+        </div>
+      </div>
+
       <!-- Live Preview Section -->
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <h4 class="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-            <i data-lucide="eye" class="w-4 h-4 text-emerald-600"></i> Aperçu Direct du Plan NAOTC
+            <i data-lucide="eye" class="w-4 h-4 text-emerald-600"></i> Aperçu Direct du Plan
           </h4>
           <span class="text-[11px] text-slate-400 italic">Défilement horizontal actif si la ligne est longue</span>
         </div>
@@ -3634,7 +4179,7 @@ function getPlanEditorTabContentHtml() {
         <!-- Stop creation & Quick tools -->
         <div class="space-y-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
           <h4 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i> Ajouter un Arrêt
+            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i> Ajouter un Arrêt (${mode === 'y_branch' ? 'Tronc commun' : 'Ligne'})
           </h4>
           <div class="space-y-2">
             <div>
@@ -3645,9 +4190,15 @@ function getPlanEditorTabContentHtml() {
               <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Correspondances (séparées par des virgules) :</label>
               <input type="text" id="pe-new-stop-conns" placeholder="ex: T1, T2, 6, 11" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
-            <div class="flex items-center gap-2 pt-1">
-              <input type="checkbox" id="pe-new-stop-pmr" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
-              <label for="pe-new-stop-pmr" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Arrêt accessible PMR ♿</label>
+            <div class="flex items-center gap-4 pt-1 flex-wrap">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="pe-new-stop-pmr" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">PMR ♿</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="pe-new-stop-important" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-500" />
+                <span class="text-xs font-semibold text-amber-700 dark:text-amber-300">Arrêt important ★</span>
+              </label>
             </div>
             <button type="button" onclick="handleAddStopFromEditor()" class="w-full mt-2 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Insérer l'Arrêt à la fin
@@ -3674,12 +4225,12 @@ function getPlanEditorTabContentHtml() {
 
         <!-- Stop list reordering & inline editing -->
         <div class="lg:col-span-2 space-y-3 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h4 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                <i data-lucide="list-ordered" class="w-4 h-4 text-emerald-600"></i> Tracé des Arrêts (${currentEditingStops.length})
+                <i data-lucide="list-ordered" class="w-4 h-4 text-emerald-600"></i> ${mode === 'y_branch' ? 'Tronc Commun' : 'Tracé des Arrêts'} (${currentEditingStops.length})
               </h4>
-              <p class="text-[11px] text-slate-400">Glissez les poignées pour réordonner ou modifiez directement les correspondances.</p>
+              <p class="text-[11px] text-slate-400">Glissez pour réordonner • ★ Arrêt important • ♿ PMR • Note (ex: 1/2)</p>
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" onclick="handleReverseStopsInEditor()" class="px-2.5 py-1 text-[11px] font-bold bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 rounded-lg transition flex items-center gap-1" title="Inverser tous les arrêts">
@@ -3712,13 +4263,191 @@ function getPlanEditorTabContentHtml() {
   `;
 }
 
+function renderPlanEditorModeConfigHtml() {
+  const rc = currentEditingRouteConfig;
+  if (rc.mode === 'circular') {
+    return `
+      <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800 space-y-2">
+        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300">Libellé du parcours circulaire (affiché sur la boucle ↺)</label>
+        <input type="text" value="${(rc.circularLabel || '').replace(/"/g, '&quot;')}" oninput="currentEditingRouteConfig.circularLabel = this.value; refreshPlanEditorPreviewOnly();" placeholder="ex: Parcours circulaire — Retour vers Caen Théâtre" class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+    `;
+  }
+  if (rc.mode === 'partial') {
+    return `
+      <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-800 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Arrêt important / Terminus partiel sur la ligne</label>
+          <select onchange="currentEditingRouteConfig.partialStop = this.value; refreshPlanEditorUi();" class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold">
+            <option value="">-- Choisir un arrêt --</option>
+            ${currentEditingStops.map(s => `<option value="${s.replace(/"/g, '&quot;')}" ${rc.partialStop === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Mention de la partie de ligne (ex: 1 course/2 après cet arrêt)</label>
+          <input type="text" value="${(rc.partialLabel || '').replace(/"/g, '&quot;')}" oninput="currentEditingRouteConfig.partialLabel = this.value; refreshPlanEditorPreviewOnly();" placeholder="ex: Terminus partiel (certaines courses)" class="w-full px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        </div>
+      </div>
+    `;
+  }
+  if (rc.mode === 'y_branch') {
+    const renderBranchEditor = (branchNum, labelKey, stopsKey) => {
+      const stopsList = rc[stopsKey] || [];
+      return `
+        <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800/70 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">⑂ Branche ${branchNum}</span>
+            <input type="text" value="${(rc[labelKey] || '').replace(/"/g, '&quot;')}" oninput="currentEditingRouteConfig['${labelKey}'] = this.value; refreshPlanEditorPreviewOnly();" placeholder="ex: 1 course sur 2 • Terminus B${branchNum}" class="flex-1 min-w-[160px] px-2.5 py-1 text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+          </div>
+          <div class="space-y-1.5 max-h-44 overflow-y-auto">
+            ${stopsList.length > 0 ? stopsList.map((st, idx) => {
+              const conns = (currentEditingConnections[st] || []).join(', ');
+              const isPmr = currentEditingAccessibility.includes(st);
+              const isImp = (rc.importantStops || []).includes(st);
+              return `
+                <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                  <span class="text-[10px] font-bold text-slate-400 w-4 text-center">${idx + 1}</span>
+                  <input type="text" value="${st.replace(/"/g, '&quot;')}" onchange="updateBranchStopName('${stopsKey}', ${idx}, this.value)" class="flex-1 min-w-0 px-1.5 py-0.5 bg-transparent font-bold outline-none truncate" />
+                  <input type="text" value="${conns.replace(/"/g, '&quot;')}" placeholder="Corr." onchange="updateBranchStopConns('${stopsKey}', ${idx}, this.value)" class="w-20 px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none" />
+                  <button type="button" onclick="toggleBranchStopImportant('${stopsKey}', ${idx})" class="p-1 rounded ${isImp ? 'text-amber-500 bg-amber-50 dark:bg-amber-950' : 'text-slate-300'}" title="Arrêt important">★</button>
+                  <button type="button" onclick="toggleBranchStopPmr('${stopsKey}', ${idx})" class="p-1 rounded ${isPmr ? 'text-blue-600 bg-blue-50 dark:bg-blue-950' : 'text-slate-300'}" title="PMR">♿</button>
+                  <button type="button" onclick="moveBranchStop('${stopsKey}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-0.5 text-slate-400 disabled:opacity-30">▲</button>
+                  <button type="button" onclick="moveBranchStop('${stopsKey}', ${idx}, 1)" ${idx >= stopsList.length - 1 ? 'disabled' : ''} class="p-0.5 text-slate-400 disabled:opacity-30">▼</button>
+                  <button type="button" onclick="removeBranchStop('${stopsKey}', ${idx})" class="p-1 text-slate-400 hover:text-red-500">✕</button>
+                </div>
+              `;
+            }).join('') : `<p class="text-[11px] text-slate-400 italic">Aucun arrêt dans cette branche.</p>`}
+          </div>
+          <div class="flex gap-1.5">
+            <input type="text" id="pe-branch-${branchNum}-new" placeholder="Ajouter un arrêt à la branche ${branchNum}..." class="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+            <button type="button" onclick="addBranchStop('${stopsKey}', 'pe-branch-${branchNum}-new')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">+ Ajouter</button>
+          </div>
+        </div>
+      `;
+    };
+    return `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        ${renderBranchEditor(1, 'yBranchLabel1', 'yBranchStops1')}
+        ${renderBranchEditor(2, 'yBranchLabel2', 'yBranchStops2')}
+      </div>
+    `;
+  }
+  return '';
+}
+
+function setPlanEditorMode(mode) {
+  currentEditingRouteConfig.mode = mode;
+  if (mode === 'partial' && !currentEditingRouteConfig.partialStop && currentEditingStops.length > 2) {
+    currentEditingRouteConfig.partialStop = currentEditingStops[Math.floor(currentEditingStops.length / 2)];
+  }
+  renderAdminModalContent();
+}
+
+function addBranchStop(stopsKey, inputId) {
+  const input = document.getElementById(inputId);
+  if (!input || !input.value.trim()) return;
+  const name = input.value.trim();
+  if (!Array.isArray(currentEditingRouteConfig[stopsKey])) currentEditingRouteConfig[stopsKey] = [];
+  currentEditingRouteConfig[stopsKey].push(name);
+  if (!currentEditingAccessibility.includes(name)) currentEditingAccessibility.push(name);
+  input.value = '';
+  refreshPlanEditorUi();
+}
+
+function removeBranchStop(stopsKey, idx) {
+  if (!Array.isArray(currentEditingRouteConfig[stopsKey])) return;
+  currentEditingRouteConfig[stopsKey].splice(idx, 1);
+  refreshPlanEditorUi();
+}
+
+function moveBranchStop(stopsKey, idx, delta) {
+  const arr = currentEditingRouteConfig[stopsKey];
+  if (!Array.isArray(arr)) return;
+  const target = idx + delta;
+  if (target < 0 || target >= arr.length) return;
+  const tmp = arr[idx];
+  arr[idx] = arr[target];
+  arr[target] = tmp;
+  refreshPlanEditorUi();
+}
+
+function updateBranchStopName(stopsKey, idx, newName) {
+  const arr = currentEditingRouteConfig[stopsKey];
+  if (!Array.isArray(arr) || !arr[idx]) return;
+  const oldName = arr[idx];
+  const clean = newName.trim();
+  if (!clean) return;
+  arr[idx] = clean;
+  if (currentEditingConnections[oldName]) {
+    currentEditingConnections[clean] = currentEditingConnections[oldName];
+    delete currentEditingConnections[oldName];
+  }
+  const pmrIdx = currentEditingAccessibility.indexOf(oldName);
+  if (pmrIdx !== -1) currentEditingAccessibility[pmrIdx] = clean;
+  const impIdx = currentEditingRouteConfig.importantStops.indexOf(oldName);
+  if (impIdx !== -1) currentEditingRouteConfig.importantStops[impIdx] = clean;
+  refreshPlanEditorUi();
+}
+
+function updateBranchStopConns(stopsKey, idx, connsStr) {
+  const arr = currentEditingRouteConfig[stopsKey];
+  if (!Array.isArray(arr) || !arr[idx]) return;
+  handleUpdateStopConns(arr[idx], connsStr);
+}
+
+function toggleBranchStopPmr(stopsKey, idx) {
+  const arr = currentEditingRouteConfig[stopsKey];
+  if (!Array.isArray(arr) || !arr[idx]) return;
+  handleTogglePmr(arr[idx]);
+}
+
+function toggleBranchStopImportant(stopsKey, idx) {
+  const arr = currentEditingRouteConfig[stopsKey];
+  if (!Array.isArray(arr) || !arr[idx]) return;
+  toggleImportantStopByName(arr[idx]);
+}
+
+function toggleImportantStopByName(stopName) {
+  if (!Array.isArray(currentEditingRouteConfig.importantStops)) currentEditingRouteConfig.importantStops = [];
+  const idx = currentEditingRouteConfig.importantStops.indexOf(stopName);
+  if (idx !== -1) {
+    currentEditingRouteConfig.importantStops.splice(idx, 1);
+  } else {
+    currentEditingRouteConfig.importantStops.push(stopName);
+  }
+  refreshPlanEditorUi();
+}
+
+function handleToggleImportantStopByIdx(idx) {
+  const stopName = currentEditingStops[idx];
+  if (stopName) toggleImportantStopByName(stopName);
+}
+
+function handleUpdateStopNoteByIdx(idx, noteVal) {
+  const stopName = currentEditingStops[idx];
+  if (!stopName) return;
+  if (!currentEditingRouteConfig.stopNotes) currentEditingRouteConfig.stopNotes = {};
+  const clean = noteVal.trim();
+  if (clean) currentEditingRouteConfig.stopNotes[stopName] = clean;
+  else delete currentEditingRouteConfig.stopNotes[stopName];
+  refreshPlanEditorPreviewOnly();
+}
+
+function handleUpdateStopConnsByIdx(idx, connsString) {
+  const stopName = currentEditingStops[idx];
+  if (stopName) handleUpdateStopConns(stopName, connsString);
+}
+
+function handleTogglePmrByIdx(idx) {
+  const stopName = currentEditingStops[idx];
+  if (stopName) handleTogglePmr(stopName);
+}
+
 function handlePlanEditorLineChange(lineId) {
   selectedPlanLineId = lineId;
   const line = linesData.find(l => l.id === lineId);
   if (line) {
-    currentEditingStops = line.stops ? [...line.stops] : [line.terminusA, line.terminusB];
-    currentEditingConnections = line.connections ? JSON.parse(JSON.stringify(line.connections)) : {};
-    currentEditingAccessibility = line.accessibility ? [...line.accessibility] : [];
+    loadPlanEditorStateFromLine(line);
   }
   renderAdminModalContent();
 }
@@ -3730,14 +4459,22 @@ function renderPlanEditorPreview(line) {
     stops: currentEditingStops,
     connections: currentEditingConnections,
     accessibility: currentEditingAccessibility,
+    routeConfig: JSON.parse(JSON.stringify(currentEditingRouteConfig)),
     validFrom: document.getElementById('pe-valid-from') ? document.getElementById('pe-valid-from').value : (line.validFrom || '31 août 2026'),
     validUntil: document.getElementById('pe-valid-until') ? document.getElementById('pe-valid-until').value : (line.validUntil || '27 juin 2027')
   };
   return `
+    ${typeof renderPlanModeBanner === 'function' ? renderPlanModeBanner(dummyLine.routeConfig) : ''}
     <div class="naotc-plan-scroll" style="padding: 44px 20px 16px;">
       ${typeof renderNaotcPlan === 'function' ? renderNaotcPlan(dummyLine, currentEditingStops) : '<p class="text-xs">Chargement plan...</p>'}
     </div>
   `;
+}
+
+function refreshPlanEditorPreviewOnly() {
+  const line = linesData.find(l => l.id === selectedPlanLineId);
+  const preview = document.getElementById('pe-live-preview');
+  if (preview && line) preview.innerHTML = renderPlanEditorPreview(line);
 }
 
 function renderPlanEditorStopsList() {
@@ -3745,25 +4482,36 @@ function renderPlanEditorStopsList() {
     return '<p class="text-xs text-slate-400 italic">Aucun arrêt configuré.</p>';
   }
 
+  const impList = currentEditingRouteConfig.importantStops || [];
+  const notesMap = currentEditingRouteConfig.stopNotes || {};
+
   return currentEditingStops.map((stop, idx) => {
-    const isTermA = idx === 0;
-    const isTermB = idx === currentEditingStops.length - 1;
     const conns = (currentEditingConnections[stop] || []).join(', ');
     const isPmr = currentEditingAccessibility.includes(stop);
+    const isImportant = impList.includes(stop);
+    const stopNote = notesMap[stop] || '';
 
     return `
-      <div class="naotc-editor-stop-row flex items-center gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" draggable="true" ondragstart="handleStopDragStart(event, ${idx})" ondragover="handleStopDragOver(event, ${idx})" ondrop="handleStopDrop(event, ${idx})">
+      <div class="naotc-editor-stop-row flex items-center gap-1.5 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" draggable="true" ondragstart="handleStopDragStart(event, ${idx})" ondragover="handleStopDragOver(event, ${idx})" ondrop="handleStopDrop(event, ${idx})">
         <span class="cursor-grab text-slate-400 hover:text-slate-600 px-1 font-bold">⋮⋮</span>
         <span class="w-5 text-center font-bold text-slate-400 text-[10px]">${idx + 1}</span>
         <div class="flex-1 min-w-0">
-          <input type="text" value="${stop}" onchange="handleUpdateStopName(${idx}, this.value)" class="w-full px-2 py-1 bg-transparent font-bold text-slate-800 dark:text-slate-100 border-b border-transparent focus:border-emerald-500 outline-none truncate" />
+          <input type="text" value="${stop.replace(/"/g, '&quot;')}" onchange="handleUpdateStopName(${idx}, this.value)" class="w-full px-2 py-1 bg-transparent font-bold text-slate-800 dark:text-slate-100 border-b border-transparent focus:border-emerald-500 outline-none truncate" />
         </div>
         <!-- Connections input -->
-        <div class="w-32 flex-shrink-0">
-          <input type="text" value="${conns}" placeholder="Corr. (T1, 6...)" onchange="handleUpdateStopConns('${stop}', this.value)" class="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-mono outline-none" title="Correspondances séparées par des virgules" />
+        <div class="w-28 flex-shrink-0">
+          <input type="text" value="${conns.replace(/"/g, '&quot;')}" placeholder="Corr. (T1, 6)" onchange="handleUpdateStopConnsByIdx(${idx}, this.value)" class="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-mono outline-none" title="Correspondances séparées par des virgules" />
         </div>
+        <!-- Note / Course mention input -->
+        <div class="w-20 flex-shrink-0 hidden sm:block">
+          <input type="text" value="${stopNote.replace(/"/g, '&quot;')}" placeholder="Note (1/2)" oninput="handleUpdateStopNoteByIdx(${idx}, this.value)" class="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] outline-none" title="Mention courte (ex: 1 course/2, Terminus partiel)" />
+        </div>
+        <!-- Important Stop Toggle -->
+        <button type="button" onclick="handleToggleImportantStopByIdx(${idx})" class="p-1 rounded-lg transition ${isImportant ? 'text-amber-500 bg-amber-50 dark:bg-amber-950' : 'text-slate-300 hover:text-amber-400'}" title="Marquer comme arrêt important ★">
+          <span class="text-sm">★</span>
+        </button>
         <!-- PMR Toggle -->
-        <button type="button" onclick="handleTogglePmr('${stop}')" class="p-1 rounded-lg transition ${isPmr ? 'text-blue-600 bg-blue-50 dark:bg-blue-950' : 'text-slate-300 hover:text-slate-500'}" title="Toggle accessibilité PMR">
+        <button type="button" onclick="handleTogglePmrByIdx(${idx})" class="p-1 rounded-lg transition ${isPmr ? 'text-blue-600 bg-blue-50 dark:bg-blue-950' : 'text-slate-300 hover:text-slate-500'}" title="Toggle accessibilité PMR">
           <span class="text-sm">♿</span>
         </button>
         <!-- Delete stop -->
@@ -3796,14 +4544,27 @@ function handleStopDrop(e, targetIdx) {
 
 function handleUpdateStopName(idx, newName) {
   const oldName = currentEditingStops[idx];
-  currentEditingStops[idx] = newName.trim();
+  const clean = newName.trim();
+  if (!clean) return;
+  currentEditingStops[idx] = clean;
   if (currentEditingConnections[oldName]) {
-    currentEditingConnections[newName.trim()] = currentEditingConnections[oldName];
+    currentEditingConnections[clean] = currentEditingConnections[oldName];
     delete currentEditingConnections[oldName];
   }
   const pmrIdx = currentEditingAccessibility.indexOf(oldName);
   if (pmrIdx !== -1) {
-    currentEditingAccessibility[pmrIdx] = newName.trim();
+    currentEditingAccessibility[pmrIdx] = clean;
+  }
+  const impIdx = (currentEditingRouteConfig.importantStops || []).indexOf(oldName);
+  if (impIdx !== -1) {
+    currentEditingRouteConfig.importantStops[impIdx] = clean;
+  }
+  if (currentEditingRouteConfig.stopNotes && currentEditingRouteConfig.stopNotes[oldName]) {
+    currentEditingRouteConfig.stopNotes[clean] = currentEditingRouteConfig.stopNotes[oldName];
+    delete currentEditingRouteConfig.stopNotes[oldName];
+  }
+  if (currentEditingRouteConfig.partialStop === oldName) {
+    currentEditingRouteConfig.partialStop = clean;
   }
   refreshPlanEditorUi();
 }
@@ -3834,6 +4595,8 @@ function handleDeleteStop(idx) {
   delete currentEditingConnections[stopName];
   const pmrIdx = currentEditingAccessibility.indexOf(stopName);
   if (pmrIdx !== -1) currentEditingAccessibility.splice(pmrIdx, 1);
+  const impIdx = (currentEditingRouteConfig.importantStops || []).indexOf(stopName);
+  if (impIdx !== -1) currentEditingRouteConfig.importantStops.splice(impIdx, 1);
   refreshPlanEditorUi();
 }
 
@@ -3841,6 +4604,7 @@ function handleAddStopFromEditor() {
   const nameInput = document.getElementById('pe-new-stop-name');
   const connsInput = document.getElementById('pe-new-stop-conns');
   const pmrInput = document.getElementById('pe-new-stop-pmr');
+  const impInput = document.getElementById('pe-new-stop-important');
   if (!nameInput || !nameInput.value.trim()) {
     alert('Veuillez saisir un nom pour le nouvel arrêt.');
     return;
@@ -3852,12 +4616,16 @@ function handleAddStopFromEditor() {
     const conns = connsInput.value.split(',').map(s => s.trim()).filter(s => s.length > 0);
     if (conns.length > 0) currentEditingConnections[stopName] = conns;
   }
-  if (pmrInput && pmrInput.checked) {
+  if (pmrInput && pmrInput.checked && !currentEditingAccessibility.includes(stopName)) {
     currentEditingAccessibility.push(stopName);
+  }
+  if (impInput && impInput.checked && !currentEditingRouteConfig.importantStops.includes(stopName)) {
+    currentEditingRouteConfig.importantStops.push(stopName);
   }
 
   nameInput.value = '';
   if (connsInput) connsInput.value = '';
+  if (impInput) impInput.checked = false;
   refreshPlanEditorUi();
   showToast(`Arrêt "${stopName}" ajouté au plan !`);
 }
@@ -3871,29 +4639,54 @@ function refreshPlanEditorUi() {
   const line = linesData.find(l => l.id === selectedPlanLineId);
   const preview = document.getElementById('pe-live-preview');
   const stopsContainer = document.getElementById('pe-stops-container');
+  const modePanel = document.getElementById('pe-mode-config-panel');
   if (preview) preview.innerHTML = renderPlanEditorPreview(line);
   if (stopsContainer) stopsContainer.innerHTML = renderPlanEditorStopsList();
+  if (modePanel) modePanel.innerHTML = renderPlanEditorModeConfigHtml();
+  // Also refresh mode buttons highlight
+  const parent = document.getElementById('admin-active-tab-content');
+  if (parent && modePanel) {
+    // Re-sync mode card active styles without losing focus if needed
+  }
   lucide.createIcons();
 }
 
 function savePlanEditorChanges() {
+  if (!requireAdminPermission('plan_editor')) return;
   const line = linesData.find(l => l.id === selectedPlanLineId);
   if (!line) return;
 
   const validFromInput = document.getElementById('pe-valid-from');
   const validUntilInput = document.getElementById('pe-valid-until');
+  const rcCopy = JSON.parse(JSON.stringify(currentEditingRouteConfig));
 
   line.stops = [...currentEditingStops];
   line.stopsCount = currentEditingStops.length;
   line.terminusA = currentEditingStops[0] || line.terminusA;
-  line.terminusB = currentEditingStops[currentEditingStops.length - 1] || line.terminusB;
+  if (rcCopy.mode === 'y_branch' && (rcCopy.yBranchStops1.length || rcCopy.yBranchStops2.length)) {
+    const b1End = rcCopy.yBranchStops1[rcCopy.yBranchStops1.length - 1] || '';
+    const b2End = rcCopy.yBranchStops2[rcCopy.yBranchStops2.length - 1] || '';
+    line.terminusB = [b1End, b2End].filter(Boolean).join(' / ') || line.terminusB;
+  } else {
+    line.terminusB = currentEditingStops[currentEditingStops.length - 1] || line.terminusB;
+  }
   line.connections = JSON.parse(JSON.stringify(currentEditingConnections));
   line.accessibility = [...currentEditingAccessibility];
+  line.routeConfig = rcCopy;
+
+  if (!line.keyConnections || Array.isArray(line.keyConnections) || typeof line.keyConnections !== 'object') {
+    line.keyConnections = {};
+  }
+  line.keyConnections.routeConfig = rcCopy;
+
   if (validFromInput) line.validFrom = validFromInput.value.trim();
   if (validUntilInput) line.validUntil = validUntilInput.value.trim();
 
   localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
   localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
+  if (typeof saveLineToSupabase === 'function') {
+    saveLineToSupabase(line);
+  }
   if (typeof renderLines === 'function') renderLines();
   refreshPlanEditorUi();
   showToast(`✅ Plan de la ligne ${line.number} mis à jour avec succès !`);

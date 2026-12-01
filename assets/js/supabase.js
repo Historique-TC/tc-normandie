@@ -334,7 +334,15 @@ async function saveGalleryToSupabase(photo) {
   const sb = getSupabase();
   if (!sb || !photo) return false;
   try {
-    const payload = { ...photo, updated_at: new Date().toISOString() };
+    const payload = {
+      id: String(photo.id || `photo-${Date.now()}`),
+      title: String(photo.title || 'Photo Histo14Bus'),
+      author: photo.author || null,
+      location: photo.location || null,
+      url: photo.url || null,
+      date: photo.date || null,
+      updated_at: new Date().toISOString()
+    };
     const { error } = await sb.from('gallery').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveGallery error:', error);
@@ -426,9 +434,18 @@ async function transferAllDataToSupabase(onProgress) {
   // 5. Transfert Galerie
   if (typeof onProgress === 'function') onProgress("Transfert de la galerie photo...", 95);
   if (typeof galleryData !== 'undefined' && Array.isArray(galleryData) && galleryData.length > 0) {
-    const { error } = await sb.from('gallery').upsert(galleryData, { onConflict: 'id' });
+    const cleanGallery = galleryData.map(p => ({
+      id: String(p.id || `photo-${Date.now()}`),
+      title: String(p.title || 'Photo Histo14Bus'),
+      author: p.author || null,
+      location: p.location || null,
+      url: p.url || null,
+      date: p.date || null,
+      updated_at: new Date().toISOString()
+    }));
+    const { error } = await sb.from('gallery').upsert(cleanGallery, { onConflict: 'id' });
     if (error) throw new Error("Erreur insertion galerie: " + error.message);
-    report.gallery = galleryData.length;
+    report.gallery = cleanGallery.length;
   }
 
   if (typeof onProgress === 'function') onProgress("Synchronisation terminée avec succès !", 100);
