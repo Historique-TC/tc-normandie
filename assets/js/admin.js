@@ -331,6 +331,7 @@ const ADMIN_PERMISSIONS_CATALOG = [
   { key: 'plan_editor', label: 'Plans de Ligne', icon: 'pen-tool' },
   { key: 'photo', label: 'Galerie Photos', icon: 'camera' },
   { key: 'news', label: 'Le MAG & Mouvements', icon: 'newspaper' },
+  { key: 'chat', label: 'Chat & Archives', icon: 'message-square' },
   { key: 'presets', label: 'Marques & Presets', icon: 'tag' },
   { key: 'backup', label: 'Sauvegardes / JSON', icon: 'database' },
   { key: 'site', label: 'Site & Navigation', icon: 'settings' },
@@ -338,11 +339,11 @@ const ADMIN_PERMISSIONS_CATALOG = [
 ];
 
 const DEFAULT_ROLES_PERMISSIONS = {
-  'Super Administrateur (Développeur Web)': ['vehicle', 'line', 'plan_editor', 'photo', 'news', 'presets', 'backup', 'site', 'appearance', 'users'],
-  'Gestionnaire Flotte & Infos Réseau': ['vehicle', 'line', 'plan_editor', 'news', 'presets'],
-  'Photographe Spotteur & Veille': ['photo', 'vehicle'],
-  'Rédacteur Le MAG & Actualités': ['news', 'photo'],
-  'Modérateur / Contributeur': ['vehicle', 'photo']
+  'Super Administrateur (Développeur Web)': ['vehicle', 'line', 'plan_editor', 'photo', 'news', 'chat', 'presets', 'backup', 'site', 'appearance', 'users'],
+  'Gestionnaire Flotte & Infos Réseau': ['vehicle', 'line', 'plan_editor', 'news', 'chat', 'presets'],
+  'Photographe Spotteur & Veille': ['photo', 'vehicle', 'chat'],
+  'Rédacteur Le MAG & Actualités': ['news', 'photo', 'chat'],
+  'Modérateur / Contributeur': ['vehicle', 'photo', 'chat']
 };
 
 let _pendingAdminContext = null;
@@ -353,9 +354,23 @@ function getRolesPermissionsMap() {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && typeof parsed === 'object') {
+        let changed = false;
         Object.keys(DEFAULT_ROLES_PERMISSIONS).forEach(r => {
-          if (!Array.isArray(parsed[r])) parsed[r] = [...DEFAULT_ROLES_PERMISSIONS[r]];
+          if (!Array.isArray(parsed[r])) {
+            parsed[r] = [...DEFAULT_ROLES_PERMISSIONS[r]];
+            changed = true;
+          }
         });
+        if (!localStorage.getItem('histo14_roles_perm_chat_seeded_v1')) {
+          Object.keys(parsed).forEach(r => {
+            if (Array.isArray(parsed[r]) && !parsed[r].includes('chat')) {
+              parsed[r].push('chat');
+              changed = true;
+            }
+          });
+          localStorage.setItem('histo14_roles_perm_chat_seeded_v1', '1');
+        }
+        if (changed) localStorage.setItem(ROLES_PERMISSIONS_STORAGE_KEY, JSON.stringify(parsed));
         return parsed;
       }
     }
@@ -663,6 +678,7 @@ function renderAdminModalContent() {
     { id: 'plan_editor', label: 'Éditeur de Plans', icon: 'pen-tool', accent: 'emerald' },
     { id: 'photo', label: 'Photos Galerie', icon: 'camera' },
     { id: 'news', label: 'Le MAG &amp; Mouvements', icon: 'newspaper' },
+    { id: 'chat', label: 'Chat &amp; Archives', icon: 'message-square' },
     { id: 'users', label: 'Personnes &amp; Accès', icon: 'users' },
     { id: 'presets', label: 'Marques &amp; Presets', icon: 'tag' },
     { id: 'backup', label: 'Sauvegardes / JSON', icon: 'database' },
@@ -731,6 +747,7 @@ function getAdminTabContentHtml(presets, accounts) {
   if (activeAdminTab === 'plan_editor') return getPlanEditorTabContentHtml();
   if (activeAdminTab === 'photo') return getPhotoTabContentHtml();
   if (activeAdminTab === 'news') return getNewsTabContentHtml();
+  if (activeAdminTab === 'chat') return getChatAdminTabContentHtml();
   if (activeAdminTab === 'users') return getUsersTabContentHtml(accounts);
   if (activeAdminTab === 'presets') return getPresetsTabContentHtml(presets);
   if (activeAdminTab === 'backup') return getBackupTabContentHtml();
@@ -2912,6 +2929,196 @@ function handleDeleteMovement(id) {
 }
 
 /* =========================================================================
+   TAB 4b: CHAT & ARCHIVES PERSONNEL (TOUS LES MESSAGES ACTIFS, TRAITÉS, EFFACÉS)
+   ========================================================================= */
+
+let adminChatStatusFilter = 'all';
+let adminChatCategoryFilter = 'all';
+
+function setAdminChatStatusFilter(filter) {
+  adminChatStatusFilter = filter || 'all';
+  renderAdminModalContent();
+}
+
+function setAdminChatCategoryFilter(cat) {
+  adminChatCategoryFilter = cat || 'all';
+  renderAdminModalContent();
+}
+
+function getChatAdminTabContentHtml() {
+  const allMsgs = typeof teamChatData !== 'undefined' && Array.isArray(teamChatData) ? teamChatData : [];
+  const isExpiredFn = typeof isChatMsgExpired3Days === 'function' ? isChatMsgExpired3Days : (() => false);
+  const isPublicFn = typeof isChatMsgVisibleInPublicChat === 'function' ? isChatMsgVisibleInPublicChat : (m => !m.archived);
+  const formatDtFn = typeof formatChatDateTime === 'function' ? formatChatDateTime : (s => s || '');
+  const formatRemFn = typeof formatChatRemainingBeforeHide === 'function' ? formatChatRemainingBeforeHide : (() => '');
+  const escFn = typeof escapeChatHtml === 'function' ? escapeChatHtml : (s => String(s || ''));
+
+  const totalCount = allMsgs.length;
+  const activeNewCount = allMsgs.filter(m => !m.archived && m.status !== 'Traité').length;
+  const treatedVisibleCount = allMsgs.filter(m => !m.archived && m.status === 'Traité' && !isExpiredFn(m)).length;
+  const archivedOrExpiredCount = allMsgs.filter(m => m.archived || isExpiredFn(m)).length;
+
+  const filteredMsgs = allMsgs.filter(m => {
+    const expired = isExpiredFn(m);
+    const hidden = !!m.archived || expired;
+    if (adminChatStatusFilter === 'active' && (m.status === 'Traité' || m.archived)) return false;
+    if (adminChatStatusFilter === 'treated' && (m.status !== 'Traité' || m.archived)) return false;
+    if (adminChatStatusFilter === 'public' && !isPublicFn(m)) return false;
+    if (adminChatStatusFilter === 'archived' && !hidden) return false;
+    if (adminChatCategoryFilter !== 'all' && m.category !== adminChatCategoryFilter) return false;
+    return true;
+  });
+
+  const canPublishPhotos = typeof hasAdminPermission === 'function' && (hasAdminPermission('photo') || hasAdminPermission('vehicle'));
+  const isMainNolhanbj = typeof isMainAdminNolhanbj === 'function' && isMainAdminNolhanbj();
+
+  const catStyle = {
+    'Problème site': 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border-red-200 dark:border-red-800',
+    'Suggestion': 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    'Info véhicule': 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+    'Demande photo': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+  };
+
+  return `
+    <div class="space-y-5 max-h-[68vh] overflow-y-auto pr-1">
+      <!-- Intro Banner -->
+      <div class="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h4 class="font-black text-sm text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+            <i data-lucide="message-square" class="w-4 h-4"></i> Historique Complet du Chat &amp; Signalements (Espace Personnel)
+          </h4>
+          <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">
+            Consultez <strong>tous</strong> les messages : en cours, traités (masqués du chat public automatiquement après 3 jours), expirés et même ceux effacés du public.
+          </p>
+        </div>
+        <button type="button" onclick="if(typeof loadTeamChat==='function') loadTeamChat(true);" class="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-emerald-100 border border-emerald-300/60 dark:border-emerald-700 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualiser
+        </button>
+      </div>
+
+      <!-- Summary Counters / Status Filter Tabs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <button type="button" onclick="setAdminChatStatusFilter('all')" class="p-3 rounded-2xl border text-left transition ${adminChatStatusFilter === 'all' ? 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-500 shadow-md' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400'}">
+          <div class="text-[10px] font-bold uppercase opacity-75">Tous les messages</div>
+          <div class="text-xl font-black mt-0.5">${totalCount}</div>
+        </button>
+        <button type="button" onclick="setAdminChatStatusFilter('active')" class="p-3 rounded-2xl border text-left transition ${adminChatStatusFilter === 'active' ? 'bg-blue-600 text-white border-blue-600 shadow-md' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-400'}">
+          <div class="text-[10px] font-bold uppercase opacity-75">Nouveaux / À traiter</div>
+          <div class="text-xl font-black mt-0.5">${activeNewCount}</div>
+        </button>
+        <button type="button" onclick="setAdminChatStatusFilter('treated')" class="p-3 rounded-2xl border text-left transition ${adminChatStatusFilter === 'treated' ? 'bg-emerald-600 text-white border-emerald-600 shadow-md' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400'}">
+          <div class="text-[10px] font-bold uppercase opacity-75">Traités (en ligne &lt;3j)</div>
+          <div class="text-xl font-black mt-0.5">${treatedVisibleCount}</div>
+        </button>
+        <button type="button" onclick="setAdminChatStatusFilter('archived')" class="p-3 rounded-2xl border text-left transition ${adminChatStatusFilter === 'archived' ? 'bg-amber-600 text-white border-amber-600 shadow-md' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-400'}">
+          <div class="text-[10px] font-bold uppercase opacity-75">Effacés &amp; Expirés (&gt;3j)</div>
+          <div class="text-xl font-black mt-0.5">${archivedOrExpiredCount}</div>
+        </button>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="text-[11px] font-bold text-slate-400 mr-1">Catégorie :</span>
+        ${['all', 'Problème site', 'Suggestion', 'Info véhicule', 'Demande photo'].map(cat => {
+          const active = adminChatCategoryFilter === cat;
+          const label = cat === 'all' ? 'Toutes' : cat;
+          return `
+            <button type="button" onclick="setAdminChatCategoryFilter('${cat.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-xl font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">
+              ${label}
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Messages Archive List -->
+      <div class="space-y-3">
+        ${filteredMsgs.length === 0 ? `
+          <div class="p-8 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700">
+            Aucun message correspondant à ce filtre.
+          </div>
+        ` : filteredMsgs.map(m => {
+          const isDone = m.status === 'Traité';
+          const isExpired = isExpiredFn(m);
+          const isArchived = !!m.archived;
+          const isHiddenPublic = isArchived || isExpired;
+          const remTxt = isDone && !isExpired ? formatRemFn(m) : '';
+          const badgeCls = catStyle[m.category] || catStyle['Suggestion'];
+          const safeId = escFn(m.id);
+          const safeRef = escFn(m.vehicleRef || '');
+          return `
+            <div class="p-4 rounded-2xl border space-y-2.5 transition ${isHiddenPublic ? 'bg-slate-50/90 dark:bg-slate-800/50 border-slate-300/80 dark:border-slate-700' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-sm'}">
+              <div class="flex items-start justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">
+                    ${escFn((m.author || 'V').charAt(0).toUpperCase())}
+                  </span>
+                  <span class="font-bold text-xs text-slate-900 dark:text-white">${escFn(m.author)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeCls}">${escFn(m.category)}</span>
+                  ${safeRef ? `
+                    <button type="button" onclick="closeAdminModal(); openVehicleFromChat('${safeRef.replace(/'/g, "\\'")}');" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">
+                      🚌 ${safeRef}
+                    </button>
+                  ` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${isArchived ? `
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300 border border-red-200 dark:border-red-800">
+                      Effacé du public${m.archivedAt ? ' (' + formatDtFn(m.archivedAt) + ')' : ''}
+                    </span>
+                  ` : ''}
+                  ${isExpired ? `
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      Expiré &gt; 3 jours (masqué du public)
+                    </span>
+                  ` : ''}
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'}">
+                    ${isDone ? `✓ Traité${remTxt ? ' · ' + remTxt : ''}` : 'Nouveau'}
+                  </span>
+                  <span class="text-[10px] text-slate-400 font-mono">Envoyé : ${formatDtFn(m.createdAt)}</span>
+                </div>
+              </div>
+
+              <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line">${escFn(m.message)}</p>
+
+              ${m.photoUrl ? `
+                <div class="flex items-center gap-3 pt-1">
+                  <img src="${escFn(m.photoUrl)}" alt="Photo partagée" onclick="openLightbox('${escFn(m.photoUrl).replace(/'/g, "\\'")}', '${escFn((m.author || '') + ' — ' + (m.vehicleRef || m.category || '')).replace(/'/g, "\\'")}')" class="w-28 h-20 object-cover rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-90 transition" onerror="this.style.display='none'" />
+                </div>
+              ` : ''}
+
+              <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px] flex-wrap">
+                ${canPublishPhotos && m.photoUrl && m.vehicleRef ? `
+                  <button type="button" onclick="publishChatPhotoToVehicle('${safeId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">
+                    Publier sur véhicule / galerie
+                  </button>
+                ` : ''}
+                <button type="button" onclick="toggleTeamChatStatus('${safeId}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 text-slate-700 dark:text-slate-200 font-bold transition">
+                  ${isDone ? 'Rouvrir (Nouveau)' : 'Marquer traité ✓'}
+                </button>
+                ${isHiddenPublic ? `
+                  <button type="button" onclick="restoreTeamChatMsg('${safeId}')" class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 text-blue-700 dark:text-blue-300 font-bold transition">
+                    Restaurer dans le chat public
+                  </button>
+                ` : `
+                  <button type="button" onclick="deleteTeamChatMsg('${safeId}')" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-700 dark:text-amber-300 font-bold transition">
+                    Effacer du public
+                  </button>
+                `}
+                ${isMainNolhanbj ? `
+                  <button type="button" onclick="purgeTeamChatMsg('${safeId}')" class="px-2.5 py-1 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 font-bold transition" title="Suppression définitive des archives">
+                    Purger définitivement
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================================
    TAB 5: USERS, ACCESS ROLES & TEAM MANAGEMENT
    ========================================================================= */
 
@@ -3706,8 +3913,20 @@ function getSiteSettings() {
     const raw = localStorage.getItem(SITE_SETTINGS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      let migrated = false;
       if (parsed && parsed.navLabels && parsed.navLabels.lines === 'Lignes & Tram') {
         parsed.navLabels.lines = 'Lignes/affectations';
+        migrated = true;
+      }
+      if (parsed && parsed.navLabels && parsed.navLabels.about === "L'Équipe") {
+        parsed.navLabels.about = "L'Équipe & Contact";
+        migrated = true;
+      }
+      if (parsed && parsed.mobileNavLabels && parsed.mobileNavLabels.about === 'Équipe') {
+        parsed.mobileNavLabels.about = 'Équipe & Contact';
+        migrated = true;
+      }
+      if (migrated) {
         localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(parsed));
       }
       return parsed;
@@ -3725,7 +3944,7 @@ function getSiteSettings() {
       movements: 'Mouvements',
       news: 'Le MAG',
       gallery: 'Galerie',
-      about: "L'Équipe"
+      about: "L'Équipe & Contact"
     },
     mobileNavLabels: {
       fleet: 'Parc',
@@ -3733,7 +3952,7 @@ function getSiteSettings() {
       movements: 'Mouvements',
       news: 'Le MAG',
       gallery: 'Galerie',
-      about: 'Équipe'
+      about: 'Équipe & Contact'
     },
     hiddenTabs: []
   };
@@ -3816,7 +4035,7 @@ function getSiteTabContentHtml() {
     { key: 'movements', label: 'Mouvements', icon: 'repeat' },
     { key: 'news', label: 'Le MAG', icon: 'newspaper' },
     { key: 'gallery', label: 'Galerie', icon: 'camera' },
-    { key: 'about', label: "L'Équipe", icon: 'info' }
+    { key: 'about', label: "L'Équipe & Contact", icon: 'info' }
   ];
 
   return `

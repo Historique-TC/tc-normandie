@@ -377,7 +377,31 @@ async function deleteGalleryFromSupabase(photoId) {
 
 let _useTeamChatFallbackTable = false;
 
+function parseChatMetaFromBadgeColor(raw) {
+  if (!raw || typeof raw !== 'string') return {};
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return {};
+  try {
+    const parsed = JSON.parse(trimmed);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function serializeChatMetaForBadgeColor(msg) {
+  return JSON.stringify({
+    resolvedAt: msg.resolvedAt || null,
+    archived: !!msg.archived,
+    archivedAt: msg.archivedAt || null
+  });
+}
+
 function mapNewsRowToChatMsg(row) {
+  const meta = parseChatMetaFromBadgeColor(row.badgeColor);
+  const status = row.summary || 'Nouveau';
+  const createdAt = row.date || row.created_at || new Date().toISOString();
+  const resolvedAt = meta.resolvedAt || (status === 'Traité' ? (row.updated_at || createdAt) : null);
   return {
     id: row.id,
     author: row.author || 'Visiteur',
@@ -385,8 +409,11 @@ function mapNewsRowToChatMsg(row) {
     vehicleRef: (row.title && row.title !== (row.badge || '')) ? row.title : '',
     message: row.content || '',
     photoUrl: row.image || '',
-    status: row.summary || 'Nouveau',
-    createdAt: row.date || row.created_at || new Date().toISOString()
+    status,
+    resolvedAt,
+    archived: !!meta.archived,
+    archivedAt: meta.archivedAt || null,
+    createdAt
   };
 }
 
@@ -399,18 +426,25 @@ async function fetchTeamChatFromSupabase() {
         .from('team_chat')
         .select('*')
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(250);
       if (!error && Array.isArray(data)) {
-        return data.map(r => ({
-          id: r.id,
-          author: r.author || 'Visiteur',
-          category: r.category || 'Suggestion',
-          vehicleRef: r.vehicleRef || '',
-          message: r.message || '',
-          photoUrl: r.photoUrl || '',
-          status: r.status || 'Nouveau',
-          createdAt: r.created_at || new Date().toISOString()
-        }));
+        return data.map(r => {
+          const status = r.status || 'Nouveau';
+          const createdAt = r.created_at || new Date().toISOString();
+          return {
+            id: r.id,
+            author: r.author || 'Visiteur',
+            category: r.category || 'Suggestion',
+            vehicleRef: r.vehicleRef || '',
+            message: r.message || '',
+            photoUrl: r.photoUrl || '',
+            status,
+            resolvedAt: r.resolvedAt || (status === 'Traité' ? createdAt : null),
+            archived: !!r.archived,
+            archivedAt: r.archivedAt || null,
+            createdAt
+          };
+        });
       }
       _useTeamChatFallbackTable = true;
     } catch (e) {
@@ -423,7 +457,7 @@ async function fetchTeamChatFromSupabase() {
       .select('*')
       .eq('category', '__team_chat__')
       .order('date', { ascending: false })
-      .limit(100);
+      .limit(250);
     if (error) return null;
     return Array.isArray(data) ? data.map(mapNewsRowToChatMsg) : [];
   } catch (err) {
@@ -445,6 +479,9 @@ async function saveTeamChatMessageToSupabase(msg) {
         message: String(msg.message || ''),
         photoUrl: msg.photoUrl || null,
         status: msg.status || 'Nouveau',
+        resolvedAt: msg.resolvedAt || null,
+        archived: !!msg.archived,
+        archivedAt: msg.archivedAt || null,
         created_at: msg.createdAt || new Date().toISOString()
       };
       const { error } = await sb.from('team_chat').upsert(payload, { onConflict: 'id' });
@@ -461,11 +498,12 @@ async function saveTeamChatMessageToSupabase(msg) {
       date: msg.createdAt || new Date().toISOString(),
       category: '__team_chat__',
       badge: String(msg.category || 'Suggestion'),
+      badgeColor: serializeChatMetaForBadgeColor(msg),
       author: String(msg.author || 'Visiteur'),
       summary: msg.status || 'Nouveau',
       content: String(msg.message || ''),
       image: msg.photoUrl || null,
-      updated_at: msg.createdAt || new Date().toISOString()
+      updated_at: msg.resolvedAt || msg.archivedAt || msg.createdAt || new Date().toISOString()
     };
     const { error } = await sb.from('news').upsert(fallbackPayload, { onConflict: 'id' });
     if (error) {

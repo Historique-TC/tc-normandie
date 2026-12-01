@@ -115,6 +115,9 @@ CREATE TABLE IF NOT EXISTS public.team_chat (
     "message" TEXT NOT NULL,
     "photoUrl" TEXT,
     "status" TEXT DEFAULT 'Nouveau',
+    "resolvedAt" TEXT,
+    "archived" BOOLEAN DEFAULT FALSE,
+    "archivedAt" TEXT,
     "created_at" TIMESTAMPTZ DEFAULT NOW()
 );
 

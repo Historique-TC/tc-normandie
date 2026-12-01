@@ -669,6 +669,7 @@ function showToast(message) {
 
 /* --- ONLINE TEAM & COMMUNITY CHAT MODULE --- */
 const TEAM_CHAT_STORAGE_KEY = 'histo14_team_chat_v1';
+const CHAT_AUTO_HIDE_MS = 3 * 24 * 60 * 60 * 1000; // 3 jours
 
 function escapeChatHtml(str) {
   return String(str || '')
@@ -685,6 +686,51 @@ function formatChatDateTime(iso) {
   return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
+function getChatMsgResolvedAt(msg) {
+  if (!msg || msg.status !== 'Traité') return null;
+  return msg.resolvedAt || msg.createdAt || null;
+}
+
+function isChatMsgExpired3Days(msg) {
+  if (!msg || msg.status !== 'Traité') return false;
+  const refIso = getChatMsgResolvedAt(msg);
+  if (!refIso) return false;
+  const t = new Date(refIso).getTime();
+  if (isNaN(t)) return false;
+  return (Date.now() - t) >= CHAT_AUTO_HIDE_MS;
+}
+
+function isChatMsgVisibleInPublicChat(msg) {
+  if (!msg) return false;
+  if (msg.archived) return false;
+  if (isChatMsgExpired3Days(msg)) return false;
+  return true;
+}
+
+function formatChatRemainingBeforeHide(msg) {
+  if (!msg || msg.status !== 'Traité') return '';
+  const refIso = getChatMsgResolvedAt(msg);
+  if (!refIso) return '';
+  const t = new Date(refIso).getTime();
+  if (isNaN(t)) return '';
+  const rem = CHAT_AUTO_HIDE_MS - (Date.now() - t);
+  if (rem <= 0) return 'Expiré (> 3j)';
+  const totalHours = Math.ceil(rem / (60 * 60 * 1000));
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  if (days >= 1) return `masqué dans ${days}j${hours > 0 ? ' ' + hours + 'h' : ''}`;
+  return `masqué dans ${hours}h`;
+}
+
+function refreshChatAdminViewIfOpen() {
+  if (typeof activeAdminTab !== 'undefined' && activeAdminTab === 'chat' && typeof renderAdminModalContent === 'function') {
+    const modal = document.getElementById('admin-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+      renderAdminModalContent();
+    }
+  }
+}
+
 async function loadTeamChat(showFeedback = false) {
   try {
     if (typeof fetchTeamChatFromSupabase === 'function') {
@@ -693,6 +739,7 @@ async function loadTeamChat(showFeedback = false) {
         teamChatData = sbMsgs;
         localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
         renderTeamChat();
+        refreshChatAdminViewIfOpen();
         if (showFeedback) showToast('Chat actualisé !');
         return;
       }
@@ -707,6 +754,7 @@ async function loadTeamChat(showFeedback = false) {
     teamChatData = [];
   }
   renderTeamChat();
+  refreshChatAdminViewIfOpen();
   if (showFeedback) showToast('Chat actualisé.');
 }
 
@@ -732,9 +780,12 @@ function renderTeamChat() {
     authorInput.value = typeof getAdminUsername === 'function' ? getAdminUsername() : '';
   }
 
-  const list = (teamChatData || []).filter(m => activeChatFilter === 'all' || m.category === activeChatFilter);
+  const list = (teamChatData || []).filter(m =>
+    isChatMsgVisibleInPublicChat(m) &&
+    (activeChatFilter === 'all' || m.category === activeChatFilter)
+  );
   if (list.length === 0) {
-    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700">Aucun message dans cette catégorie pour le moment. Soyez le premier à écrire !</div>`;
+    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700">Aucun message actif dans cette catégorie pour le moment. Soyez le premier à écrire !</div>`;
     return;
   }
 
@@ -751,6 +802,7 @@ function renderTeamChat() {
   container.innerHTML = list.map(m => {
     const badgeCls = catStyle[m.category] || catStyle['Suggestion'];
     const isDone = m.status === 'Traité';
+    const remTxt = isDone ? formatChatRemainingBeforeHide(m) : '';
     const safeId = escapeChatHtml(m.id);
     const safeRef = escapeChatHtml(m.vehicleRef || '');
     return `
@@ -769,8 +821,8 @@ function renderTeamChat() {
             ` : ''}
           </div>
           <div class="flex items-center gap-1.5">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}">
-              ${isDone ? '✓ Traité' : 'Nouveau'}
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}" ${remTxt ? `title="Effacement automatique du chat public au bout de 3 jours (${remTxt})"` : ''}>
+              ${isDone ? `✓ Traité${remTxt ? ` · ${remTxt}` : ''}` : 'Nouveau'}
             </span>
             <span class="text-[10px] text-slate-400 font-mono">${formatChatDateTime(m.createdAt)}</span>
           </div>
@@ -780,7 +832,7 @@ function renderTeamChat() {
 
         ${m.photoUrl ? `
           <div class="flex items-center gap-3 pt-1">
-            <img src="${escapeChatHtml(m.photoUrl)}" alt="Photo partagée" onclick="openLightbox('${escapeChatHtml(m.photoUrl).replace(/'/g, "\\'")}', '${escapeChatHtml(m.author)} — ${safeRef || escapeChatHtml(m.category)}')" class="w-28 h-20 object-cover rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-90 transition" onerror="this.style.display='none'" />
+            <img src="${escapeChatHtml(m.photoUrl)}" alt="Photo partagée" onclick="openLightbox('${escapeChatHtml(m.photoUrl).replace(/'/g, "\\'")}', '${escapeChatHtml((m.author || '') + ' — ' + (m.vehicleRef || m.category || '')).replace(/'/g, "\\'")}')" class="w-28 h-20 object-cover rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-90 transition" onerror="this.style.display='none'" />
           </div>
         ` : ''}
 
@@ -839,12 +891,16 @@ async function handleSendTeamChat(e) {
     message,
     photoUrl,
     status: 'Nouveau',
+    resolvedAt: null,
+    archived: false,
+    archivedAt: null,
     createdAt: new Date().toISOString()
   };
 
   teamChatData.unshift(msgObj);
   localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
   renderTeamChat();
+  refreshChatAdminViewIfOpen();
 
   const msgEl = document.getElementById('chat-message');
   const vehEl = document.getElementById('chat-vehicle');
@@ -863,24 +919,68 @@ async function toggleTeamChatStatus(id) {
   if (typeof isAdminAuthenticated !== 'function' || !isAdminAuthenticated()) return;
   const msg = teamChatData.find(m => m.id === id);
   if (!msg) return;
-  msg.status = msg.status === 'Traité' ? 'Nouveau' : 'Traité';
+  if (msg.status === 'Traité') {
+    msg.status = 'Nouveau';
+    msg.resolvedAt = null;
+  } else {
+    msg.status = 'Traité';
+    msg.resolvedAt = new Date().toISOString();
+  }
   localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
   renderTeamChat();
+  refreshChatAdminViewIfOpen();
   if (typeof saveTeamChatMessageToSupabase === 'function') {
     await saveTeamChatMessageToSupabase(msg);
   }
+  showToast(msg.status === 'Traité' ? 'Message marqué traité (masqué du public après 3 jours).' : 'Message rouvert.');
 }
 
 async function deleteTeamChatMsg(id) {
   if (typeof isAdminAuthenticated !== 'function' || !isAdminAuthenticated()) return;
-  if (!confirm('Supprimer ce message du chat ?')) return;
+  if (!confirm("Effacer ce message du chat public ? (Il restera consultable par l'équipe dans Espace Admin > Chat & Archives)")) return;
+  const msg = teamChatData.find(m => m.id === id);
+  if (!msg) return;
+  msg.archived = true;
+  msg.archivedAt = new Date().toISOString();
+  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  renderTeamChat();
+  refreshChatAdminViewIfOpen();
+  if (typeof saveTeamChatMessageToSupabase === 'function') {
+    await saveTeamChatMessageToSupabase(msg);
+  }
+  showToast("Message effacé du chat public (conservé dans les archives Admin).");
+}
+
+async function restoreTeamChatMsg(id) {
+  if (typeof isAdminAuthenticated !== 'function' || !isAdminAuthenticated()) return;
+  const msg = teamChatData.find(m => m.id === id);
+  if (!msg) return;
+  msg.archived = false;
+  msg.archivedAt = null;
+  if (isChatMsgExpired3Days(msg)) {
+    msg.status = 'Nouveau';
+    msg.resolvedAt = null;
+  }
+  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  renderTeamChat();
+  refreshChatAdminViewIfOpen();
+  if (typeof saveTeamChatMessageToSupabase === 'function') {
+    await saveTeamChatMessageToSupabase(msg);
+  }
+  showToast('Message restauré dans le chat public.');
+}
+
+async function purgeTeamChatMsg(id) {
+  if (typeof isAdminAuthenticated !== 'function' || !isAdminAuthenticated()) return;
+  if (!confirm("Supprimer DÉFINITIVEMENT ce message même des archives du personnel ? Cette action est irréversible.")) return;
   teamChatData = teamChatData.filter(m => m.id !== id);
   localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
   renderTeamChat();
+  refreshChatAdminViewIfOpen();
   if (typeof deleteTeamChatMessageFromSupabase === 'function') {
     await deleteTeamChatMessageFromSupabase(id);
   }
-  showToast('Message supprimé.');
+  showToast('Message supprimé définitivement.');
 }
 
 function openVehicleFromChat(ref) {
@@ -936,9 +1036,11 @@ async function publishChatPhotoToVehicle(msgId) {
     syncVehiclePhotosToGallery(vehicle, { line: '', date: today }, [{ url: msg.photoUrl, author: msg.author, line: '', date: today }]);
   }
   msg.status = 'Traité';
+  msg.resolvedAt = new Date().toISOString();
   localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
   if (typeof saveTeamChatMessageToSupabase === 'function') await saveTeamChatMessageToSupabase(msg);
   renderTeamChat();
+  refreshChatAdminViewIfOpen();
   if (typeof renderFleet === 'function') renderFleet();
   showToast(`Photo publiée sur le véhicule n°${vehicle.number} et dans la Galerie !`);
 }
