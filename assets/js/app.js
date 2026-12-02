@@ -314,7 +314,11 @@ function renderMovements() {
 
 /* --- NEWS & LE MAG MODULE --- */
 function isChatInternalNewsRow(n) {
-  return !n || n.category === '__team_chat__' || String(n.id || '').startsWith('chatmsg-');
+  return !n ||
+    n.category === '__team_chat__' ||
+    n.category === '__admin_config__' ||
+    String(n.id || '').startsWith('chatmsg-') ||
+    String(n.id || '').startsWith('__admin_');
 }
 
 async function loadNews() {

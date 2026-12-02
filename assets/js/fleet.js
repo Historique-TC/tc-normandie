@@ -33,6 +33,42 @@ function getVehicleEngine(v) {
   return '';
 }
 
+function getVehicleGearbox(v) {
+  if (!v) return '';
+  if (v.gearbox && String(v.gearbox).trim()) return String(v.gearbox).trim();
+  if (v.transmission && String(v.transmission).trim()) return String(v.transmission).trim();
+  if (Array.isArray(v.history)) {
+    const spec = v.history.find(h => h && h.type === 'gearbox_spec' && h.gearbox);
+    if (spec) return String(spec.gearbox).trim();
+  }
+  return '';
+}
+
+function getVehicleVin(v) {
+  if (!v) return '';
+  if (v.vin && String(v.vin).trim()) return String(v.vin).trim();
+  if (v.chassis && String(v.chassis).trim()) return String(v.chassis).trim();
+  if (Array.isArray(v.history)) {
+    const spec = v.history.find(h => h && h.type === 'vin_spec' && h.vin);
+    if (spec) return String(spec.vin).trim();
+  }
+  return '';
+}
+
+function hydrateVehicleTechSpecs(v) {
+  if (!v || typeof v !== 'object') return v;
+  const eng = getVehicleEngine(v);
+  const gbx = getVehicleGearbox(v);
+  const vin = getVehicleVin(v);
+  if (eng && !v.engine) v.engine = eng;
+  if (gbx && !v.gearbox) v.gearbox = gbx;
+  if (vin) {
+    if (!v.vin) v.vin = vin;
+    if (!v.chassis) v.chassis = vin;
+  }
+  return v;
+}
+
 /**
  * Détermine si une affectation de ligne est ancienne (rouge) ou actuelle (verte).
  * Reconnaît les plages avec date de fin ex: "(Septembre 2025 - Janvier 2026)" ou "(Ancien)".
@@ -163,7 +199,7 @@ async function initFleet() {
       try {
         const sbData = await fetchFleetFromSupabase();
         if (sbData && Array.isArray(sbData) && sbData.length > 0) {
-          fleetData = sbData;
+          fleetData = sbData.map(hydrateVehicleTechSpecs);
           localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
           loadedFromSupabase = true;
           console.info(`[TC Normandie] ${sbData.length} véhicules chargés depuis Supabase.`);
@@ -908,6 +944,15 @@ function openVehicleModal(id) {
               </div>
             ` : '';
           })()}
+          ${(() => {
+            const gbx = getVehicleGearbox(vehicle);
+            return gbx ? `
+              <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
+                <span class="text-xs text-slate-400 block mb-0.5">Boîte de vitesses</span>
+                <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${gbx}</span>
+              </div>
+            ` : '';
+          })()}
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Mise en service</span>
             <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${formatDate(vehicle.serviceDate)}</span>
@@ -936,12 +981,15 @@ function openVehicleModal(id) {
             <span class="text-xs text-slate-400 block mb-1">Immatriculation</span>
             ${renderLicensePlate(vehicle.registration)}
           </div>
-          ${vehicle.vin ? `
-            <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800 col-span-2 sm:col-span-1">
-              <span class="text-xs text-slate-400 block mb-0.5">Numéro de Châssis (VIN)</span>
-              <span class="font-mono text-xs text-slate-800 dark:text-slate-200">${vehicle.vin}</span>
-            </div>
-          ` : ''}
+          ${(() => {
+            const vinVal = getVehicleVin(vehicle);
+            return vinVal ? `
+              <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800 col-span-2 sm:col-span-1">
+                <span class="text-xs text-slate-400 block mb-0.5">Numéro de Châssis (VIN)</span>
+                <span class="font-mono text-xs text-slate-800 dark:text-slate-200">${vinVal}</span>
+              </div>
+            ` : '';
+          })()}
         </div>
       </div>
 
@@ -1123,7 +1171,7 @@ function openVehicleModal(id) {
         const normalizePeriod = (p) => String(p || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
         const rawList = (vehicle.history || [])
-          .filter(h => h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'last_modified');
+          .filter(h => h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'gearbox_spec' && h.type !== 'vin_spec' && h.type !== 'last_modified');
 
         const structuredOpPeriods = new Set(
           rawList

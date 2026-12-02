@@ -32,6 +32,8 @@ let tempVehicleCurrentOpPeriod = '';
 let tempVehicleExtraPhotos = [];     // [{ url, author, line, date }]
 let tempMainPhotoMeta = { line: '', date: '' };
 let tempVehicleEngine = '';
+let tempVehicleGearbox = '';
+let tempVehicleVin = '';
 let tempLineStops = [];
 let tempLinePastOperators = [];      // [{ operator, period }]
 let tempLineRollingStock = [];       // ['Iveco Urbanway 12 GNV', ...]
@@ -147,6 +149,11 @@ function getDefaultPresets() {
     engines: [
       "Cursor 8", "Cursor 9", "Tector 7", "1.5 dCi", "2.0 dCi", "OM 936", "OM 936 LA",
       "OM 470", "OM 906 LA", "MAN D0836", "Scania DC09", "Alstom OptONIX"
+    ],
+    gearboxes: [
+      "ZF EcoLife", "ZF EcoLife 2", "Voith DIWA.6", "Voith DIWA.5", "Voith DIWA NXT",
+      "Allison T280R", "Allison T375R", "Mercedes GO 250-8", "Boîte automatique",
+      "Transmission directe électrique", "Manuelle 6 rapports"
     ]
   };
 }
@@ -292,7 +299,54 @@ function getAdminAccountsSync() {
 }
 
 function getAdminAccounts() {
-  return Promise.resolve(getAdminAccountsSync());
+  return syncAdminConfigFromSupabase().then(() => getAdminAccountsSync());
+}
+
+let _adminConfigSyncedFromSupabase = false;
+let _adminConfigSyncPromise = null;
+
+async function syncAdminConfigFromSupabase(force = false) {
+  if (_adminConfigSyncedFromSupabase && !force) return true;
+  if (_adminConfigSyncPromise && !force) return _adminConfigSyncPromise;
+  _adminConfigSyncPromise = (async () => {
+    if (typeof fetchAdminConfigFromSupabase !== 'function') return false;
+    try {
+      const cfg = await fetchAdminConfigFromSupabase();
+      if (cfg && Array.isArray(cfg.accounts) && cfg.accounts.length > 0) {
+        const defaults = getDefaultAdminAccounts();
+        const clean = cfg.accounts.map(a => sanitizeStoredAccount(a, defaults)).filter(Boolean);
+        // Garantir que le compte principal Nolhanbj existe toujours
+        const mainDef = defaults.find(d => d.isMain || d.loginHash === MAIN_ADMIN_LOGIN_HASH);
+        if (mainDef && !clean.some(a => a.isMain || a.loginHash === MAIN_ADMIN_LOGIN_HASH)) {
+          clean.unshift(mainDef);
+        }
+        if (clean.length > 0) {
+          _cachedAdminAccounts = clean;
+          localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(clean));
+          if (typeof renderTeam === 'function') {
+            teamData = clean;
+            renderTeam();
+          }
+        }
+      }
+      if (cfg && cfg.roles && typeof cfg.roles === 'object') {
+        const merged = { ...cfg.roles };
+        Object.keys(DEFAULT_ROLES_PERMISSIONS).forEach(r => {
+          if (!Array.isArray(merged[r])) merged[r] = [...DEFAULT_ROLES_PERMISSIONS[r]];
+        });
+        localStorage.setItem('histo14_roles_perm_chat_seeded_v1', '1');
+        localStorage.setItem(ROLES_PERMISSIONS_STORAGE_KEY, JSON.stringify(merged));
+      }
+      _adminConfigSyncedFromSupabase = true;
+      return true;
+    } catch (e) {
+      console.warn('[Admin] Erreur sync config Supabase:', e);
+      return false;
+    } finally {
+      _adminConfigSyncPromise = null;
+    }
+  })();
+  return _adminConfigSyncPromise;
 }
 
 function saveAdminAccounts(accounts) {
@@ -303,6 +357,13 @@ function saveAdminAccounts(accounts) {
   if (typeof renderTeam === 'function') {
     teamData = clean;
     renderTeam();
+  }
+  if (typeof saveAdminAccountsToSupabase === 'function') {
+    saveAdminAccountsToSupabase(clean).then(ok => {
+      if (!ok && typeof showToast === 'function') {
+        showToast('⚠️ Sauvegarde locale OK, mais erreur de synchronisation cloud (comptes).');
+      }
+    });
   }
 }
 
@@ -379,7 +440,15 @@ function getRolesPermissionsMap() {
 }
 
 function saveRolesPermissionsMap(map) {
+  localStorage.setItem('histo14_roles_perm_chat_seeded_v1', '1');
   localStorage.setItem(ROLES_PERMISSIONS_STORAGE_KEY, JSON.stringify(map));
+  if (typeof saveRolesPermissionsToSupabase === 'function') {
+    saveRolesPermissionsToSupabase(map).then(ok => {
+      if (!ok && typeof showToast === 'function') {
+        showToast('⚠️ Sauvegarde locale OK, mais erreur de synchronisation cloud (droits).');
+      }
+    });
+  }
 }
 
 function getCurrentAdminAccount() {
@@ -445,13 +514,17 @@ function getAdminRole() {
   return sessionStorage.getItem('histo14_admin_role') || 'Super Administrateur';
 }
 
-function handleAdminLogin(e) {
+async function handleAdminLogin(e) {
   e.preventDefault();
   const usernameInput = document.getElementById('login-username')?.value.trim() || '';
   const passwordInput = document.getElementById('login-password')?.value || '';
   const errorMsg = document.getElementById('login-error-msg');
 
   if (!usernameInput || !passwordInput) return;
+
+  if (!_adminConfigSyncedFromSupabase) {
+    await syncAdminConfigFromSupabase();
+  }
 
   const user = findAccountByLogin(usernameInput);
 
@@ -533,6 +606,17 @@ function openAdminModal(vehicleIdToEdit = null) {
   modal.classList.remove('hidden');
   document.body.classList.add('overflow-hidden');
   lucide.createIcons();
+
+  if (!_adminConfigSyncedFromSupabase && typeof syncAdminConfigFromSupabase === 'function') {
+    syncAdminConfigFromSupabase().then(updated => {
+      if (updated && !modal.classList.contains('hidden')) {
+        updateAdminUI();
+        if (activeAdminTab === 'users' && !document.getElementById('adm-usr-username')?.value) {
+          renderAdminModalContent();
+        }
+      }
+    });
+  }
 }
 
 function closeAdminModal() {
@@ -603,15 +687,15 @@ function updateAdminUI() {
   if (authBtn) {
     if (isAuth) {
       const user = getAdminUsername();
-      authBtn.className = "px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20";
+      authBtn.className = "px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20 whitespace-nowrap flex-shrink-0";
       authBtn.innerHTML = `
-        <i data-lucide="shield-check" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">Admin (${user})</span>
+        <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
+        <span class="hidden sm:inline max-w-[140px] truncate">Admin (${user})</span>
       `;
     } else {
-      authBtn.className = "px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shadow-sm";
+      authBtn.className = "px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap flex-shrink-0";
       authBtn.innerHTML = `
-        <i data-lucide="lock" class="w-4 h-4 text-emerald-600"></i>
+        <i data-lucide="lock" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
         <span class="hidden sm:inline">Espace Admin</span>
       `;
     }
@@ -799,10 +883,14 @@ function loadVehicleForEdit(id) {
     };
     const engineMeta = rawHistory.find(h => h.type === 'engine_spec');
     tempVehicleEngine = target.engine || target.motorType || (engineMeta ? engineMeta.engine || '' : '');
+    const gearboxMeta = rawHistory.find(h => h.type === 'gearbox_spec');
+    tempVehicleGearbox = target.gearbox || target.transmission || (gearboxMeta ? gearboxMeta.gearbox || '' : '');
+    const vinMeta = rawHistory.find(h => h.type === 'vin_spec');
+    tempVehicleVin = target.chassis || target.vin || (vinMeta ? vinMeta.vin || '' : '');
     tempVehicleExtraPhotos = rawHistory
       .filter(h => h.type === 'photo_gallery' && h.url)
       .map(h => ({ url: h.url || '', author: h.author || '', line: h.line || '', date: h.date || '' }));
-    tempVehicleHistory = rawHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'last_modified');
+    tempVehicleHistory = rawHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'gearbox_spec' && h.type !== 'vin_spec' && h.type !== 'last_modified');
     tempVehicleLineAssignments = (target.lines || []).map(parseLineAssignmentToObj);
   } else {
     tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
@@ -813,6 +901,8 @@ function loadVehicleForEdit(id) {
     tempVehicleExtraPhotos = [];
     tempMainPhotoMeta = { line: '', date: '' };
     tempVehicleEngine = '';
+    tempVehicleGearbox = '';
+    tempVehicleVin = '';
   }
 }
 
@@ -923,6 +1013,8 @@ function startNewVehicleForm() {
   tempVehicleExtraPhotos = [];
   tempMainPhotoMeta = { line: '', date: '' };
   tempVehicleEngine = '';
+  tempVehicleGearbox = '';
+  tempVehicleVin = '';
   vehicleAdminSubView = 'form';
   renderAdminModalContent();
 }
@@ -1091,8 +1183,11 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Livrée extérieure</label>
-            <input type="text" id="adm-livery" value="${v ? v.livery || '' : 'Twisto 2026'}" placeholder="ex: Twisto 2026, Twisto Tram 2019" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Boîte de vitesses</label>
+            <input type="text" id="adm-gearbox" list="presets-gearboxes-list" value="${(tempVehicleGearbox || '').replace(/"/g, '&quot;')}" placeholder="ex: ZF EcoLife, Voith DIWA.6..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
+            <datalist id="presets-gearboxes-list">
+              ${(presets.gearboxes || []).map(gbx => `<option value="${gbx}"></option>`).join('')}
+            </datalist>
           </div>
         </div>
 
@@ -1118,10 +1213,14 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Numéro Châssis (VIN)</label>
-            <input type="text" id="adm-vin" value="${v ? v.chassis || v.vin || '' : ''}" placeholder="ex: VNE-TWISTO-5200" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono" />
+            <input type="text" id="adm-vin" value="${(tempVehicleVin || '').replace(/"/g, '&quot;')}" placeholder="ex: VNE-TWISTO-5200" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Livrée extérieure</label>
+            <input type="text" id="adm-livery" value="${v ? v.livery || '' : 'Twisto 2026'}" placeholder="ex: Twisto 2026, Twisto Tram 2019" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date de Livraison</label>
@@ -1679,13 +1778,14 @@ function handleSaveVehicle(e, editId) {
   const type = document.getElementById('adm-type').value;
   const energy = document.getElementById('adm-energy').value;
   const engine = (document.getElementById('adm-engine')?.value || '').trim();
+  const gearbox = (document.getElementById('adm-gearbox')?.value || '').trim();
   const status = document.getElementById('adm-status').value;
   const livery = document.getElementById('adm-livery').value.trim() || `${network} 2026`;
   const reg = document.getElementById('adm-registration').value.trim();
   const length = document.getElementById('adm-length').value.trim() || '12 mètres';
   const capacity = document.getElementById('adm-capacity').value.trim() || '102 places';
   const doors = document.getElementById('adm-doors').value.trim() || '3 portes';
-  const vin = document.getElementById('adm-vin').value.trim() || `VNE-${network.toUpperCase()}-${num}`;
+  const vin = document.getElementById('adm-vin').value.trim();
   const deliveryDate = document.getElementById('adm-delivery-date').value || document.getElementById('adm-service-date').value;
   const serviceDate = document.getElementById('adm-service-date').value || new Date().toISOString().split('T')[0];
   const author = document.getElementById('adm-author').value.trim() || 'Alexs_14';
@@ -1698,6 +1798,7 @@ function handleSaveVehicle(e, editId) {
   if (modelOnly) addPresetItem('models', modelOnly);
   if (operator) addPresetItem('operators', operator);
   if (engine) addPresetItem('engines', engine);
+  if (gearbox) addPresetItem('gearboxes', gearbox);
 
   const fullModelName = brand && !modelOnly.startsWith(brand) ? `${brand} ${modelOnly}` : modelOnly;
   const lines = (tempVehicleLineAssignments || [])
@@ -1717,7 +1818,7 @@ function handleSaveVehicle(e, editId) {
 
   const editIso = new Date().toISOString();
   const baseHistory = tempVehicleHistory.length > 0
-    ? tempVehicleHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'last_modified')
+    ? tempVehicleHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'gearbox_spec' && h.type !== 'vin_spec' && h.type !== 'last_modified')
     : [{ date: serviceDate, event: `Mise en service sur le réseau ${network}.` }];
 
   baseHistory.push({
@@ -1729,6 +1830,20 @@ function handleSaveVehicle(e, editId) {
     baseHistory.push({
       type: 'engine_spec',
       engine: engine
+    });
+  }
+
+  if (gearbox) {
+    baseHistory.push({
+      type: 'gearbox_spec',
+      gearbox: gearbox
+    });
+  }
+
+  if (vin) {
+    baseHistory.push({
+      type: 'vin_spec',
+      vin: vin
     });
   }
 
@@ -1791,6 +1906,7 @@ function handleSaveVehicle(e, editId) {
     network: network,
     energy: energy,
     engine: engine,
+    gearbox: gearbox,
     status: status,
     livery: livery,
     registration: reg,
@@ -1905,11 +2021,13 @@ function loadLineForEdit(id) {
     ? JSON.parse(JSON.stringify(opMeta.oldPlans))
     : [];
   if (line && line.rollingStock) {
-    tempLineRollingStock = Array.isArray(line.rollingStock)
-      ? [...line.rollingStock]
-      : String(line.rollingStock).split(',').map(s => s.trim()).filter(Boolean);
+    tempLineRollingStock = typeof parseLineRollingStock === 'function'
+      ? parseLineRollingStock(line.rollingStock)
+      : (Array.isArray(line.rollingStock)
+        ? [...line.rollingStock]
+        : String(line.rollingStock).split(',').map(s => s.trim()).filter(Boolean));
   } else {
-    tempLineRollingStock = ['Iveco Urbanway 12 GNV'];
+    tempLineRollingStock = [];
   }
 }
 
@@ -2275,15 +2393,25 @@ function getAvailableRollingStockOptions() {
 
 function renderLineRollingStockChipsHtml() {
   const options = getAvailableRollingStockOptions();
-  return options.map(opt => {
+  return options.map((opt, idx) => {
     const active = (tempLineRollingStock || []).includes(opt);
-    const safeOpt = opt.replace(/'/g, "\\'");
+    const safeText = String(opt)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
     return `
-      <button type="button" onclick="toggleLineRollingStock('${safeOpt}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">
-        ${active ? '✓ ' : '+ '}${opt}
+      <button type="button" onclick="toggleLineRollingStockByIdx(${idx})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">
+        ${active ? '✓ ' : '+ '}${safeText}
       </button>
     `;
   }).join('');
+}
+
+function toggleLineRollingStockByIdx(optionIdx) {
+  const options = getAvailableRollingStockOptions();
+  const item = options[optionIdx];
+  if (item === undefined) return;
+  toggleLineRollingStock(item);
 }
 
 function toggleLineRollingStock(item) {
@@ -2415,7 +2543,7 @@ function handleSaveLine(e, editId) {
     .filter(op => op && (op.operator || op.period))
     .map(op => ({ operator: (op.operator || '').trim(), period: (op.period || '').trim() }));
 
-  const stock = (tempLineRollingStock && tempLineRollingStock.length > 0) ? [...tempLineRollingStock] : ['Iveco Urbanway 12 GNV'];
+  const stock = (tempLineRollingStock && tempLineRollingStock.length > 0) ? [...tempLineRollingStock] : [];
   const stops = stopsRaw ? stopsRaw.split(/,|\n/).map(s => s.trim()).filter(s => s.length > 0) : [termA, "Arrêt intermédiaire", termB];
 
   const oldPlansClean = (tempLineOldPlans || [])
@@ -3438,19 +3566,27 @@ function handleSaveAdminUser(e, editId) {
       if (typeof showToast === 'function') showToast(`Compte ${accounts[idx].displayName || 'membre'} mis à jour !`);
     }
   } else {
-    if (!rawLogin || !password) return;
+    if (!rawLogin || !password) {
+      if (typeof showToast === 'function') showToast('Veuillez renseigner un identifiant et un mot de passe.');
+      return;
+    }
+    const newHash = sha256Hex(rawLogin.toLowerCase());
+    if (accounts.some(a => a.loginHash === newHash)) {
+      if (typeof showToast === 'function') showToast('Un compte avec cet identifiant existe déjà.');
+      return;
+    }
     accounts.push({
       id: `usr-${Date.now()}`,
-      loginHash: sha256Hex(rawLogin.toLowerCase()),
+      loginHash: newHash,
       maskedLogin: maskIdentifier(rawLogin),
-      displayName: displayName || 'Membre',
+      displayName: displayName || rawLogin,
       role,
       passHashes: [sha256Hex(password)],
       bio: bio || `Membre de l'équipe TC Normandie.`,
       createdAt: new Date().toISOString().split('T')[0],
       isMain: false
     });
-    if (typeof showToast === 'function') showToast(`Utilisateur ${displayName || maskIdentifier(rawLogin)} créé !`);
+    if (typeof showToast === 'function') showToast(`Utilisateur ${displayName || maskIdentifier(rawLogin)} créé et sauvegardé !`);
   }
 
   saveAdminAccounts(accounts);
@@ -3565,6 +3701,25 @@ function getPresetsTabContentHtml(presets) {
             <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
               ${eng}
               <button type="button" onclick="deletePresetItem('engines', '${eng}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Section 5: Boîtes de vitesses -->
+      <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">5. Boîtes de vitesses (${(presets.gearboxes || []).length})</h5>
+        <div class="flex gap-2">
+          <input type="text" id="new-gearbox-input" placeholder="Ajouter une boîte (ex: ZF EcoLife, Voith DIWA.6...)" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="button" onclick="handleAddPreset('gearboxes', 'new-gearbox-input')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+          ${(presets.gearboxes || []).map(gbx => `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
+              ${gbx}
+              <button type="button" onclick="deletePresetItem('gearboxes', '${gbx.replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
             </span>
           `).join('')}
         </div>
@@ -4045,7 +4200,7 @@ function applySiteSettings(settings) {
   });
 
   // Mobile nav labels
-  const mobileBtns = document.querySelectorAll('.md\\:hidden button[data-tab]');
+  const mobileBtns = document.querySelectorAll('#mobile-nav-bar button[data-tab], .md\\:hidden button[data-tab]');
   mobileBtns.forEach(btn => {
     const tab = btn.dataset.tab;
     if (tab && settings.mobileNavLabels && settings.mobileNavLabels[tab]) {
@@ -4466,6 +4621,7 @@ function resetAppearanceSettings() {
 
 let selectedPlanLineId = null;
 let _planEditorLoadedLineId = null;
+let planEditorPreviewDir = 'forward';
 let currentEditingStops = [];
 let currentEditingConnections = {};
 let currentEditingAccessibility = [];
@@ -4481,13 +4637,16 @@ let currentEditingRouteConfig = {
   partialStop: '',
   partialLabel: 'Terminus partiel (certaines courses)',
   importantStops: [],
-  stopNotes: {}
+  stopNotes: {},
+  stopDotStyles: {},
+  stopDirections: {}
 };
 let currentDragStopIdx = null;
 
 function loadPlanEditorStateFromLine(line) {
   if (!line) return;
   _planEditorLoadedLineId = line.id;
+  planEditorPreviewDir = 'forward';
   currentEditingStops = line.stops ? [...line.stops] : [line.terminusA, line.terminusB];
   currentEditingConnections = line.connections ? JSON.parse(JSON.stringify(line.connections)) : {};
   currentEditingAccessibility = line.accessibility ? [...line.accessibility] : [];
@@ -4504,7 +4663,9 @@ function loadPlanEditorStateFromLine(line) {
     partialStop: rc.partialStop || '',
     partialLabel: rc.partialLabel || 'Terminus partiel (certaines courses)',
     importantStops: Array.isArray(rc.importantStops) ? [...rc.importantStops] : [],
-    stopNotes: (rc.stopNotes && typeof rc.stopNotes === 'object') ? JSON.parse(JSON.stringify(rc.stopNotes)) : {}
+    stopNotes: (rc.stopNotes && typeof rc.stopNotes === 'object') ? JSON.parse(JSON.stringify(rc.stopNotes)) : {},
+    stopDotStyles: (rc.stopDotStyles && typeof rc.stopDotStyles === 'object') ? JSON.parse(JSON.stringify(rc.stopDotStyles)) : {},
+    stopDirections: (rc.stopDirections && typeof rc.stopDirections === 'object') ? JSON.parse(JSON.stringify(rc.stopDirections)) : {}
   };
 }
 
@@ -4582,11 +4743,18 @@ function getPlanEditorTabContentHtml() {
 
       <!-- Live Preview Section -->
       <div class="space-y-2">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between flex-wrap gap-2">
           <h4 class="text-xs font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
             <i data-lucide="eye" class="w-4 h-4 text-emerald-600"></i> Aperçu Direct du Plan
           </h4>
-          <span class="text-[11px] text-slate-400 italic">Défilement horizontal actif si la ligne est longue</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" id="pe-preview-dir-forward" onclick="setPlanEditorPreviewDir('forward')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${planEditorPreviewDir === 'forward' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">
+              → Sens Aller (A → B)
+            </button>
+            <button type="button" id="pe-preview-dir-reverse" onclick="setPlanEditorPreviewDir('reverse')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${planEditorPreviewDir === 'reverse' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}">
+              ← Sens Retour (B → A)
+            </button>
+          </div>
         </div>
         <div id="pe-live-preview" class="naotc-editor-preview">
           ${renderPlanEditorPreview(line)}
@@ -4608,6 +4776,27 @@ function getPlanEditorTabContentHtml() {
             <div>
               <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Correspondances (séparées par des virgules) :</label>
               <input type="text" id="pe-new-stop-conns" placeholder="ex: T1, T2, 6, 11" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Style de point :</label>
+                <select id="pe-new-stop-dot" class="w-full px-2 py-1.5 text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg outline-none">
+                  <option value="auto">Auto (défaut)</option>
+                  <option value="minor">○ Petit point</option>
+                  <option value="major">● Point moyen</option>
+                  <option value="terminus">⬤ Gros point</option>
+                  <option value="ring">◎ Point cerclé</option>
+                  <option value="partial">◈ Point halo</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Sens desservi :</label>
+                <select id="pe-new-stop-dir" class="w-full px-2 py-1.5 text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg outline-none">
+                  <option value="both">⇄ Les deux sens</option>
+                  <option value="forward">→ Sens Aller seul.</option>
+                  <option value="reverse">← Sens Retour seul.</option>
+                </select>
+              </div>
             </div>
             <div class="flex items-center gap-4 pt-1 flex-wrap">
               <label class="flex items-center gap-1.5 cursor-pointer">
@@ -4739,11 +4928,26 @@ function renderPlanEditorModeConfigHtml() {
               const conns = (currentEditingConnections[st] || []).join(', ');
               const isPmr = currentEditingAccessibility.includes(st);
               const isImp = (rc.importantStops || []).includes(st);
+              const dotVal = (rc.stopDotStyles && rc.stopDotStyles[st]) || 'auto';
+              const dirVal = (rc.stopDirections && rc.stopDirections[st]) || 'both';
               return `
-                <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <div class="flex flex-wrap items-center gap-1 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                   <span class="text-[10px] font-bold text-slate-400 w-4 text-center">${idx + 1}</span>
-                  <input type="text" value="${st.replace(/"/g, '&quot;')}" onchange="updateBranchStopName('${stopsKey}', ${idx}, this.value)" class="flex-1 min-w-0 px-1.5 py-0.5 bg-transparent font-bold outline-none truncate" />
-                  <input type="text" value="${conns.replace(/"/g, '&quot;')}" placeholder="Corr." onchange="updateBranchStopConns('${stopsKey}', ${idx}, this.value)" class="w-20 px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none" />
+                  <input type="text" value="${st.replace(/"/g, '&quot;')}" onchange="updateBranchStopName('${stopsKey}', ${idx}, this.value)" class="flex-1 min-w-[100px] px-1.5 py-0.5 bg-transparent font-bold outline-none truncate" />
+                  <input type="text" value="${conns.replace(/"/g, '&quot;')}" placeholder="Corr." onchange="updateBranchStopConns('${stopsKey}', ${idx}, this.value)" class="w-16 px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none" />
+                  <select onchange="updateBranchStopDotStyle('${stopsKey}', ${idx}, this.value)" class="px-1 py-0.5 text-[10px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none" title="Style du point">
+                    <option value="auto" ${dotVal === 'auto' ? 'selected' : ''}>Point: Auto</option>
+                    <option value="minor" ${dotVal === 'minor' ? 'selected' : ''}>○ Petit</option>
+                    <option value="major" ${dotVal === 'major' ? 'selected' : ''}>● Moyen</option>
+                    <option value="terminus" ${dotVal === 'terminus' ? 'selected' : ''}>⬤ Gros</option>
+                    <option value="ring" ${dotVal === 'ring' ? 'selected' : ''}>◎ Cerclé</option>
+                    <option value="partial" ${dotVal === 'partial' ? 'selected' : ''}>◈ Halo</option>
+                  </select>
+                  <select onchange="updateBranchStopDirection('${stopsKey}', ${idx}, this.value)" class="px-1 py-0.5 text-[10px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded outline-none" title="Sens desservi">
+                    <option value="both" ${dirVal === 'both' ? 'selected' : ''}>⇄ 2 sens</option>
+                    <option value="forward" ${dirVal === 'forward' ? 'selected' : ''}>→ Aller</option>
+                    <option value="reverse" ${dirVal === 'reverse' ? 'selected' : ''}>← Retour</option>
+                  </select>
                   <button type="button" onclick="toggleBranchStopImportant('${stopsKey}', ${idx})" class="p-1 rounded ${isImp ? 'text-amber-500 bg-amber-50 dark:bg-amber-950' : 'text-slate-300'}" title="Arrêt important">★</button>
                   <button type="button" onclick="toggleBranchStopPmr('${stopsKey}', ${idx})" class="p-1 rounded ${isPmr ? 'text-blue-600 bg-blue-50 dark:bg-blue-950' : 'text-slate-300'}" title="PMR">♿</button>
                   <button type="button" onclick="moveBranchStop('${stopsKey}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-0.5 text-slate-400 disabled:opacity-30">▲</button>
@@ -4821,7 +5025,27 @@ function updateBranchStopName(stopsKey, idx, newName) {
   if (pmrIdx !== -1) currentEditingAccessibility[pmrIdx] = clean;
   const impIdx = currentEditingRouteConfig.importantStops.indexOf(oldName);
   if (impIdx !== -1) currentEditingRouteConfig.importantStops[impIdx] = clean;
+  if (currentEditingRouteConfig.stopDotStyles && currentEditingRouteConfig.stopDotStyles[oldName]) {
+    currentEditingRouteConfig.stopDotStyles[clean] = currentEditingRouteConfig.stopDotStyles[oldName];
+    delete currentEditingRouteConfig.stopDotStyles[oldName];
+  }
+  if (currentEditingRouteConfig.stopDirections && currentEditingRouteConfig.stopDirections[oldName]) {
+    currentEditingRouteConfig.stopDirections[clean] = currentEditingRouteConfig.stopDirections[oldName];
+    delete currentEditingRouteConfig.stopDirections[oldName];
+  }
   refreshPlanEditorUi();
+}
+
+function updateBranchStopDotStyle(stopsKey, idx, styleVal) {
+  const arr = currentEditingRouteConfig[stopsKey];
+  if (!Array.isArray(arr) || !arr[idx]) return;
+  setStopDotStyleByName(arr[idx], styleVal);
+}
+
+function updateBranchStopDirection(stopsKey, idx, dirVal) {
+  const arr = currentEditingRouteConfig[stopsKey];
+  if (!Array.isArray(arr) || !arr[idx]) return;
+  setStopDirectionByName(arr[idx], dirVal);
 }
 
 function updateBranchStopConns(stopsKey, idx, connsStr) {
@@ -4878,6 +5102,51 @@ function handleTogglePmrByIdx(idx) {
   if (stopName) handleTogglePmr(stopName);
 }
 
+function setStopDotStyleByName(stopName, styleVal) {
+  if (!stopName) return;
+  if (!currentEditingRouteConfig.stopDotStyles) currentEditingRouteConfig.stopDotStyles = {};
+  if (!styleVal || styleVal === 'auto') {
+    delete currentEditingRouteConfig.stopDotStyles[stopName];
+  } else {
+    currentEditingRouteConfig.stopDotStyles[stopName] = styleVal;
+  }
+  refreshPlanEditorUi();
+}
+
+function setStopDirectionByName(stopName, dirVal) {
+  if (!stopName) return;
+  if (!currentEditingRouteConfig.stopDirections) currentEditingRouteConfig.stopDirections = {};
+  if (!dirVal || dirVal === 'both') {
+    delete currentEditingRouteConfig.stopDirections[stopName];
+  } else {
+    currentEditingRouteConfig.stopDirections[stopName] = dirVal;
+  }
+  refreshPlanEditorUi();
+}
+
+function handleUpdateStopDotStyleByIdx(idx, styleVal) {
+  const stopName = currentEditingStops[idx];
+  if (stopName) setStopDotStyleByName(stopName, styleVal);
+}
+
+function handleUpdateStopDirectionByIdx(idx, dirVal) {
+  const stopName = currentEditingStops[idx];
+  if (stopName) setStopDirectionByName(stopName, dirVal);
+}
+
+function setPlanEditorPreviewDir(dir) {
+  planEditorPreviewDir = dir === 'reverse' ? 'reverse' : 'forward';
+  const fBtn = document.getElementById('pe-preview-dir-forward');
+  const rBtn = document.getElementById('pe-preview-dir-reverse');
+  if (fBtn) {
+    fBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${planEditorPreviewDir === 'forward' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`;
+  }
+  if (rBtn) {
+    rBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${planEditorPreviewDir === 'reverse' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`;
+  }
+  refreshPlanEditorPreviewOnly();
+}
+
 function handlePlanEditorLineChange(lineId) {
   selectedPlanLineId = lineId;
   const line = linesData.find(l => l.id === lineId);
@@ -4889,19 +5158,24 @@ function handlePlanEditorLineChange(lineId) {
 
 function renderPlanEditorPreview(line) {
   if (!line) return '<p class="text-xs text-slate-400">Aucune ligne sélectionnée</p>';
+  const rcCopy = JSON.parse(JSON.stringify(currentEditingRouteConfig));
+  const previewStops = typeof filterStopsByDirection === 'function'
+    ? filterStopsByDirection(currentEditingStops, rcCopy, planEditorPreviewDir)
+    : currentEditingStops;
   const dummyLine = {
     ...line,
-    stops: currentEditingStops,
+    _previewDir: planEditorPreviewDir,
+    stops: previewStops,
     connections: currentEditingConnections,
     accessibility: currentEditingAccessibility,
-    routeConfig: JSON.parse(JSON.stringify(currentEditingRouteConfig)),
+    routeConfig: rcCopy,
     validFrom: document.getElementById('pe-valid-from') ? document.getElementById('pe-valid-from').value : (line.validFrom || '31 août 2026'),
     validUntil: document.getElementById('pe-valid-until') ? document.getElementById('pe-valid-until').value : (line.validUntil || '27 juin 2027')
   };
   return `
     ${typeof renderPlanModeBanner === 'function' ? renderPlanModeBanner(dummyLine.routeConfig) : ''}
     <div class="naotc-plan-scroll" style="padding: 44px 20px 16px;">
-      ${typeof renderNaotcPlan === 'function' ? renderNaotcPlan(dummyLine, currentEditingStops) : '<p class="text-xs">Chargement plan...</p>'}
+      ${typeof renderNaotcPlan === 'function' ? renderNaotcPlan(dummyLine, previewStops) : '<p class="text-xs">Chargement plan...</p>'}
     </div>
   `;
 }
@@ -4919,28 +5193,47 @@ function renderPlanEditorStopsList() {
 
   const impList = currentEditingRouteConfig.importantStops || [];
   const notesMap = currentEditingRouteConfig.stopNotes || {};
+  const dotsMap = currentEditingRouteConfig.stopDotStyles || {};
+  const dirsMap = currentEditingRouteConfig.stopDirections || {};
 
   return currentEditingStops.map((stop, idx) => {
     const conns = (currentEditingConnections[stop] || []).join(', ');
     const isPmr = currentEditingAccessibility.includes(stop);
     const isImportant = impList.includes(stop);
     const stopNote = notesMap[stop] || '';
+    const dotVal = dotsMap[stop] || 'auto';
+    const dirVal = dirsMap[stop] || 'both';
 
     return `
-      <div class="naotc-editor-stop-row flex items-center gap-1.5 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" draggable="true" ondragstart="handleStopDragStart(event, ${idx})" ondragover="handleStopDragOver(event, ${idx})" ondrop="handleStopDrop(event, ${idx})">
+      <div class="naotc-editor-stop-row flex flex-wrap items-center gap-1.5 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" draggable="true" ondragstart="handleStopDragStart(event, ${idx})" ondragover="handleStopDragOver(event, ${idx})" ondrop="handleStopDrop(event, ${idx})">
         <span class="cursor-grab text-slate-400 hover:text-slate-600 px-1 font-bold">⋮⋮</span>
         <span class="w-5 text-center font-bold text-slate-400 text-[10px]">${idx + 1}</span>
-        <div class="flex-1 min-w-0">
+        <div class="flex-1 min-w-[120px]">
           <input type="text" value="${stop.replace(/"/g, '&quot;')}" onchange="handleUpdateStopName(${idx}, this.value)" class="w-full px-2 py-1 bg-transparent font-bold text-slate-800 dark:text-slate-100 border-b border-transparent focus:border-emerald-500 outline-none truncate" />
         </div>
         <!-- Connections input -->
-        <div class="w-28 flex-shrink-0">
+        <div class="w-24 flex-shrink-0">
           <input type="text" value="${conns.replace(/"/g, '&quot;')}" placeholder="Corr. (T1, 6)" onchange="handleUpdateStopConnsByIdx(${idx}, this.value)" class="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-mono outline-none" title="Correspondances séparées par des virgules" />
         </div>
         <!-- Note / Course mention input -->
-        <div class="w-20 flex-shrink-0 hidden sm:block">
-          <input type="text" value="${stopNote.replace(/"/g, '&quot;')}" placeholder="Note (1/2)" oninput="handleUpdateStopNoteByIdx(${idx}, this.value)" class="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] outline-none" title="Mention courte (ex: 1 course/2, Terminus partiel)" />
+        <div class="w-16 flex-shrink-0 hidden sm:block">
+          <input type="text" value="${stopNote.replace(/"/g, '&quot;')}" placeholder="Note" oninput="handleUpdateStopNoteByIdx(${idx}, this.value)" class="w-full px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] outline-none" title="Mention courte (ex: 1 course/2, Terminus partiel)" />
         </div>
+        <!-- Dot Style selector -->
+        <select onchange="handleUpdateStopDotStyleByIdx(${idx}, this.value)" class="px-1.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-semibold outline-none ${dotVal !== 'auto' ? 'text-emerald-700 dark:text-emerald-300 border-emerald-400' : 'text-slate-600 dark:text-slate-300'}" title="Style du point sur le plan">
+          <option value="auto" ${dotVal === 'auto' ? 'selected' : ''}>Point: Auto</option>
+          <option value="minor" ${dotVal === 'minor' ? 'selected' : ''}>○ Petit</option>
+          <option value="major" ${dotVal === 'major' ? 'selected' : ''}>● Moyen</option>
+          <option value="terminus" ${dotVal === 'terminus' ? 'selected' : ''}>⬤ Gros</option>
+          <option value="ring" ${dotVal === 'ring' ? 'selected' : ''}>◎ Cerclé</option>
+          <option value="partial" ${dotVal === 'partial' ? 'selected' : ''}>◈ Halo</option>
+        </select>
+        <!-- Direction selector -->
+        <select onchange="handleUpdateStopDirectionByIdx(${idx}, this.value)" class="px-1.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[10px] font-semibold outline-none ${dirVal !== 'both' ? 'text-blue-700 dark:text-blue-300 border-blue-400 bg-blue-50 dark:bg-blue-950/40' : 'text-slate-600 dark:text-slate-300'}" title="Sens de desserte de cet arrêt">
+          <option value="both" ${dirVal === 'both' ? 'selected' : ''}>⇄ 2 sens</option>
+          <option value="forward" ${dirVal === 'forward' ? 'selected' : ''}>→ Aller seul.</option>
+          <option value="reverse" ${dirVal === 'reverse' ? 'selected' : ''}>← Retour seul.</option>
+        </select>
         <!-- Important Stop Toggle -->
         <button type="button" onclick="handleToggleImportantStopByIdx(${idx})" class="p-1 rounded-lg transition ${isImportant ? 'text-amber-500 bg-amber-50 dark:bg-amber-950' : 'text-slate-300 hover:text-amber-400'}" title="Marquer comme arrêt important ★">
           <span class="text-sm">★</span>
@@ -4998,6 +5291,14 @@ function handleUpdateStopName(idx, newName) {
     currentEditingRouteConfig.stopNotes[clean] = currentEditingRouteConfig.stopNotes[oldName];
     delete currentEditingRouteConfig.stopNotes[oldName];
   }
+  if (currentEditingRouteConfig.stopDotStyles && currentEditingRouteConfig.stopDotStyles[oldName]) {
+    currentEditingRouteConfig.stopDotStyles[clean] = currentEditingRouteConfig.stopDotStyles[oldName];
+    delete currentEditingRouteConfig.stopDotStyles[oldName];
+  }
+  if (currentEditingRouteConfig.stopDirections && currentEditingRouteConfig.stopDirections[oldName]) {
+    currentEditingRouteConfig.stopDirections[clean] = currentEditingRouteConfig.stopDirections[oldName];
+    delete currentEditingRouteConfig.stopDirections[oldName];
+  }
   if (currentEditingRouteConfig.partialStop === oldName) {
     currentEditingRouteConfig.partialStop = clean;
   }
@@ -5032,12 +5333,17 @@ function handleDeleteStop(idx) {
   if (pmrIdx !== -1) currentEditingAccessibility.splice(pmrIdx, 1);
   const impIdx = (currentEditingRouteConfig.importantStops || []).indexOf(stopName);
   if (impIdx !== -1) currentEditingRouteConfig.importantStops.splice(impIdx, 1);
+  if (currentEditingRouteConfig.stopDotStyles) delete currentEditingRouteConfig.stopDotStyles[stopName];
+  if (currentEditingRouteConfig.stopDirections) delete currentEditingRouteConfig.stopDirections[stopName];
+  if (currentEditingRouteConfig.stopNotes) delete currentEditingRouteConfig.stopNotes[stopName];
   refreshPlanEditorUi();
 }
 
 function handleAddStopFromEditor() {
   const nameInput = document.getElementById('pe-new-stop-name');
   const connsInput = document.getElementById('pe-new-stop-conns');
+  const dotInput = document.getElementById('pe-new-stop-dot');
+  const dirInput = document.getElementById('pe-new-stop-dir');
   const pmrInput = document.getElementById('pe-new-stop-pmr');
   const impInput = document.getElementById('pe-new-stop-important');
   if (!nameInput || !nameInput.value.trim()) {
@@ -5051,6 +5357,14 @@ function handleAddStopFromEditor() {
     const conns = connsInput.value.split(',').map(s => s.trim()).filter(s => s.length > 0);
     if (conns.length > 0) currentEditingConnections[stopName] = conns;
   }
+  if (dotInput && dotInput.value && dotInput.value !== 'auto') {
+    if (!currentEditingRouteConfig.stopDotStyles) currentEditingRouteConfig.stopDotStyles = {};
+    currentEditingRouteConfig.stopDotStyles[stopName] = dotInput.value;
+  }
+  if (dirInput && dirInput.value && dirInput.value !== 'both') {
+    if (!currentEditingRouteConfig.stopDirections) currentEditingRouteConfig.stopDirections = {};
+    currentEditingRouteConfig.stopDirections[stopName] = dirInput.value;
+  }
   if (pmrInput && pmrInput.checked && !currentEditingAccessibility.includes(stopName)) {
     currentEditingAccessibility.push(stopName);
   }
@@ -5060,6 +5374,8 @@ function handleAddStopFromEditor() {
 
   nameInput.value = '';
   if (connsInput) connsInput.value = '';
+  if (dotInput) dotInput.value = 'auto';
+  if (dirInput) dirInput.value = 'both';
   if (impInput) impInput.checked = false;
   refreshPlanEditorUi();
   showToast(`Arrêt "${stopName}" ajouté au plan !`);
@@ -5067,6 +5383,13 @@ function handleAddStopFromEditor() {
 
 function handleReverseStopsInEditor() {
   currentEditingStops.reverse();
+  if (currentEditingRouteConfig.stopDirections) {
+    Object.keys(currentEditingRouteConfig.stopDirections).forEach(stop => {
+      const d = currentEditingRouteConfig.stopDirections[stop];
+      if (d === 'forward') currentEditingRouteConfig.stopDirections[stop] = 'reverse';
+      else if (d === 'reverse') currentEditingRouteConfig.stopDirections[stop] = 'forward';
+    });
+  }
   refreshPlanEditorUi();
 }
 
@@ -5141,6 +5464,9 @@ function exportPlanJson() {
 
 window.addEventListener('DOMContentLoaded', () => {
   updateAdminUI();
+  if (typeof syncAdminConfigFromSupabase === 'function') {
+    syncAdminConfigFromSupabase().then(() => updateAdminUI());
+  }
   // Apply saved site settings on page load
   const savedSettings = getSiteSettings();
   if (localStorage.getItem(SITE_SETTINGS_KEY)) {

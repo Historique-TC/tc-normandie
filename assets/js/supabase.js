@@ -78,7 +78,9 @@ async function fetchNewsFromSupabase() {
       console.warn('[Supabase] fetchNews error:', error.message);
       return null;
     }
-    return data;
+    return Array.isArray(data)
+      ? data.filter(n => n && n.category !== '__admin_config__' && !String(n.id || '').startsWith('__admin_'))
+      : data;
   } catch (err) {
     console.warn('[Supabase] fetchNews exception:', err);
     return null;
@@ -530,6 +532,101 @@ async function deleteTeamChatMessageFromSupabase(msgId) {
     const { error } = await sb.from('news').delete().eq('id', msgId);
     return !error;
   } catch (err) {
+    return false;
+  }
+}
+
+/* =========================================================================
+   2c. COMPTES PERSONNEL & DROITS D'ACCÈS (STOCKÉS DANS SUPABASE)
+   ========================================================================= */
+
+async function fetchAdminConfigFromSupabase() {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb
+      .from('news')
+      .select('id, content, updated_at')
+      .in('id', ['__admin_accounts__', '__admin_roles__']);
+    if (error || !Array.isArray(data)) {
+      if (error) console.warn('[Supabase] fetchAdminConfig error:', error.message);
+      return null;
+    }
+    const result = { accounts: null, roles: null };
+    data.forEach(row => {
+      if (!row || !row.content) return;
+      try {
+        const parsed = JSON.parse(row.content);
+        if (row.id === '__admin_accounts__' && Array.isArray(parsed)) {
+          result.accounts = parsed;
+        } else if (row.id === '__admin_roles__' && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          result.roles = parsed;
+        }
+      } catch (parseErr) {
+        console.warn('[Supabase] parse admin config error:', parseErr);
+      }
+    });
+    return result;
+  } catch (err) {
+    console.warn('[Supabase] fetchAdminConfig exception:', err);
+    return null;
+  }
+}
+
+async function saveAdminAccountsToSupabase(accounts) {
+  const sb = getSupabase();
+  if (!sb || !Array.isArray(accounts)) return false;
+  try {
+    const payload = {
+      id: '__admin_accounts__',
+      title: 'Configuration Comptes Personnel',
+      date: '1970-01-01',
+      category: '__admin_config__',
+      badge: 'accounts',
+      badgeColor: '#059669',
+      author: 'Système',
+      summary: 'Comptes administrateurs et personnel',
+      content: JSON.stringify(accounts),
+      image: null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
+    if (error) {
+      console.error('[Supabase] saveAdminAccounts error:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('[Supabase] saveAdminAccounts exception:', err);
+    return false;
+  }
+}
+
+async function saveRolesPermissionsToSupabase(rolesMap) {
+  const sb = getSupabase();
+  if (!sb || !rolesMap || typeof rolesMap !== 'object') return false;
+  try {
+    const payload = {
+      id: '__admin_roles__',
+      title: 'Configuration Droits et Rôles',
+      date: '1970-01-01',
+      category: '__admin_config__',
+      badge: 'roles',
+      badgeColor: '#059669',
+      author: 'Système',
+      summary: 'Droits d\'accès par rôle',
+      content: JSON.stringify(rolesMap),
+      image: null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
+    if (error) {
+      console.error('[Supabase] saveRolesPermissions error:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('[Supabase] saveRolesPermissions exception:', err);
     return false;
   }
 }

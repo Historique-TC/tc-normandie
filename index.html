@@ -84,19 +84,20 @@
   <!-- ========================================================================= -->
   <!-- TOP NAVIGATION BAR (STICKY & GLASSMORPHISM)                               -->
   <!-- ========================================================================= -->
-  <header class="sticky top-0 z-40 glass-nav transition-colors duration-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 sm:h-20">
+  <header class="sticky top-0 z-40 glass-nav transition-colors duration-300 w-full overflow-x-clip">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 xl:px-6">
+      <div class="flex items-center justify-between h-14 sm:h-[68px] gap-2">
         
         <!-- Brand / Logo -->
-        <a href="#fleet" onclick="switchTab('fleet')" class="flex items-center gap-3 group flex-shrink-0">
-          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-700 to-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-700/25 group-hover:scale-105 transition-transform flex-shrink-0">
-            <i data-lucide="bus-front" class="w-6 h-6"></i>
+        <a href="#fleet" onclick="switchTab('fleet')" class="flex items-center gap-2 sm:gap-2.5 group flex-shrink-0">
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-700 to-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-700/25 group-hover:scale-105 transition-transform flex-shrink-0">
+            <i data-lucide="bus-front" class="w-4 h-4 sm:w-5 sm:h-5"></i>
           </div>
-          <div class="flex flex-col leading-none gap-0.5">
-            <div class="flex items-center gap-2">
-              <span id="header-brand-top" class="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white leading-none">TC</span>
-              <svg class="w-9 h-6 sm:w-10 sm:h-6 rounded-[4px] shadow-sm border border-red-900/25 flex-shrink-0" viewBox="0 0 36 24" role="img" aria-label="Drapeau Normand">
+          <div class="flex flex-col leading-none">
+            <div class="flex items-center gap-1.5 whitespace-nowrap">
+              <span id="header-brand-top" class="font-black text-sm sm:text-base 2xl:text-lg tracking-tight text-slate-900 dark:text-white leading-none">TC</span>
+              <span id="header-brand-bottom" class="font-black text-sm sm:text-base 2xl:text-lg tracking-tight text-emerald-600 dark:text-emerald-400 leading-none">Normandie</span>
+              <svg class="w-5 h-3.5 sm:w-6 sm:h-4 rounded-[3px] shadow-sm border border-red-900/25 flex-shrink-0" viewBox="0 0 36 24" role="img" aria-label="Drapeau Normand">
                 <title>Normandie</title>
                 <rect width="36" height="24" rx="3" fill="#D41C1C"/>
                 <g transform="translate(7,1.5)">
@@ -112,44 +113,43 @@
                   <path d="M4.2 5.5 L2.2 4.4" stroke="#FACC15" stroke-width="1.2" stroke-linecap="round"/>
                 </g>
               </svg>
-              <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/20">v2.0</span>
+              <span class="hidden 2xl:inline-flex px-1.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/20">v2.0</span>
             </div>
-            <span id="header-brand-bottom" class="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white leading-none">Normandie</span>
             <p id="header-brand-subtitle" class="hidden text-[11px] text-slate-500 dark:text-slate-400 font-medium tracking-wide mt-0.5"></p>
           </div>
         </a>
 
         <!-- Desktop Navigation Tabs -->
-        <nav class="hidden md:flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl border border-slate-200/60 dark:border-slate-700/60">
-          <button onclick="switchTab('fleet')" data-tab="fleet" class="nav-link px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-            <i data-lucide="layout-grid" class="w-4 h-4"></i> Parc Véhicules
+        <nav class="hidden xl:flex items-center gap-0.5 bg-slate-100/90 dark:bg-slate-800/90 p-1 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 flex-shrink-0">
+          <button onclick="switchTab('fleet')" data-tab="fleet" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-emerald-600 dark:text-emerald-400">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5 flex-shrink-0"></i> Parc Véhicules
           </button>
-          <button onclick="switchTab('lines')" data-tab="lines" class="nav-link px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            <i data-lucide="git-branch" class="w-4 h-4"></i> Lignes/affectations
+          <button onclick="switchTab('lines')" data-tab="lines" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5 flex-shrink-0"></i> Lignes / Affectations
           </button>
-          <button onclick="switchTab('movements')" data-tab="movements" class="nav-link px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            <i data-lucide="repeat" class="w-4 h-4"></i> Mouvements
+          <button onclick="switchTab('movements')" data-tab="movements" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="repeat" class="w-3.5 h-3.5 flex-shrink-0"></i> Mouvements
           </button>
-          <button onclick="switchTab('news')" data-tab="news" class="nav-link px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            <i data-lucide="newspaper" class="w-4 h-4"></i> Le MAG
+          <button onclick="switchTab('news')" data-tab="news" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="newspaper" class="w-3.5 h-3.5 flex-shrink-0"></i> Le MAG
           </button>
-          <button onclick="switchTab('gallery')" data-tab="gallery" class="nav-link px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            <i data-lucide="camera" class="w-4 h-4"></i> Galerie
+          <button onclick="switchTab('gallery')" data-tab="gallery" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="camera" class="w-3.5 h-3.5 flex-shrink-0"></i> Galerie
           </button>
-          <button onclick="switchTab('about')" data-tab="about" class="nav-link px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            <i data-lucide="info" class="w-4 h-4"></i> L'Équipe &amp; Contact
+          <button onclick="switchTab('about')" data-tab="about" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="info" class="w-3.5 h-3.5 flex-shrink-0"></i> Équipe &amp; Contact
           </button>
         </nav>
 
         <!-- Right Header Actions (Search, Admin, Dark Mode) -->
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           
           <!-- Universal Search Input with trigger -->
           <div class="relative">
-            <div class="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 shadow-inner w-36 sm:w-56 focus-within:w-64 focus-within:ring-2 focus-within:ring-emerald-500 transition-all">
-              <i data-lucide="search" class="w-4 h-4 mr-2 flex-shrink-0 text-slate-400"></i>
-              <input type="text" id="global-search-input" placeholder="Rechercher..." class="bg-transparent border-none outline-none w-full text-slate-800 dark:text-slate-100 placeholder-slate-400" />
-              <kbd class="hidden sm:inline-block bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-500 dark:text-slate-300 ml-1">⌘K</kbd>
+            <div class="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 sm:px-2.5 py-1.5 text-xs text-slate-500 dark:text-slate-400 shadow-inner w-24 sm:w-40 xl:w-36 2xl:w-44 focus-within:w-32 sm:focus-within:w-48 xl:focus-within:w-44 focus-within:ring-2 focus-within:ring-emerald-500 transition-all">
+              <i data-lucide="search" class="w-3.5 h-3.5 mr-1 sm:mr-1.5 flex-shrink-0 text-slate-400"></i>
+              <input type="text" id="global-search-input" placeholder="Rechercher..." class="bg-transparent border-none outline-none w-full min-w-0 text-slate-800 dark:text-slate-100 placeholder-slate-400" />
+              <kbd class="hidden 2xl:inline-block bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[10px] font-mono text-slate-500 dark:text-slate-300 ml-1 flex-shrink-0">⌘K</kbd>
             </div>
             
             <!-- Universal Search Autocomplete Dropdown -->
@@ -157,13 +157,13 @@
           </div>
 
           <!-- Admin Authentication / Dashboard Trigger Button -->
-          <button id="admin-auth-btn" onclick="openAdminModal()" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shadow-sm" title="Espace réservé aux administrateurs">
-            <i data-lucide="lock" class="w-4 h-4 text-emerald-600"></i>
+          <button id="admin-auth-btn" onclick="openAdminModal()" class="px-2 sm:px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap flex-shrink-0" title="Espace réservé aux administrateurs">
+            <i data-lucide="lock" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
             <span class="hidden sm:inline">Espace Admin</span>
           </button>
 
           <!-- Theme Toggle -->
-          <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center transition border border-slate-200 dark:border-slate-700" title="Basculer le mode sombre/clair">
+          <button onclick="toggleTheme()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center transition border border-slate-200 dark:border-slate-700 flex-shrink-0" title="Basculer le mode sombre/clair">
             <i data-lucide="moon" id="theme-toggle-icon" class="w-4 h-4"></i>
           </button>
         </div>
@@ -171,25 +171,25 @@
       </div>
     </div>
 
-    <!-- Mobile Bottom Navigation Bar -->
-    <div class="md:hidden flex items-center justify-around bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 px-2 py-2 text-[10px]">
-      <button onclick="switchTab('fleet')" data-tab="fleet" class="nav-link flex flex-col items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-bold">
-        <i data-lucide="layout-grid" class="w-4 h-4"></i> Parc
+    <!-- Mobile / Tablet Navigation Bar -->
+    <div id="mobile-nav-bar" class="xl:hidden grid grid-cols-6 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 text-[10px] sm:text-xs">
+      <button onclick="switchTab('fleet')" data-tab="fleet" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-emerald-600 dark:text-emerald-400 font-bold whitespace-nowrap truncate">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Parc</span>
       </button>
-      <button onclick="switchTab('lines')" data-tab="lines" class="nav-link flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
-        <i data-lucide="git-branch" class="w-4 h-4"></i> Lignes
+      <button onclick="switchTab('lines')" data-tab="lines" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+        <i data-lucide="git-branch" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Lignes</span>
       </button>
-      <button onclick="switchTab('movements')" data-tab="movements" class="nav-link flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
-        <i data-lucide="repeat" class="w-4 h-4"></i> Mouvements
+      <button onclick="switchTab('movements')" data-tab="movements" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+        <i data-lucide="repeat" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Mouvements</span>
       </button>
-      <button onclick="switchTab('news')" data-tab="news" class="nav-link flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
-        <i data-lucide="newspaper" class="w-4 h-4"></i> Le MAG
+      <button onclick="switchTab('news')" data-tab="news" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+        <i data-lucide="newspaper" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Le MAG</span>
       </button>
-      <button onclick="switchTab('gallery')" data-tab="gallery" class="nav-link flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
-        <i data-lucide="camera" class="w-4 h-4"></i> Galerie
+      <button onclick="switchTab('gallery')" data-tab="gallery" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+        <i data-lucide="camera" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Galerie</span>
       </button>
-      <button onclick="switchTab('about')" data-tab="about" class="nav-link flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400">
-        <i data-lucide="info" class="w-4 h-4"></i> Équipe &amp; Contact
+      <button onclick="switchTab('about')" data-tab="about" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+        <i data-lucide="info" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Équipe</span>
       </button>
     </div>
   </header>
