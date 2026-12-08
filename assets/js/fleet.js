@@ -95,7 +95,13 @@ function getVehicleAltNumbers(v) {
     if (meta) list = meta.numbers;
   }
   return list
-    .map(item => typeof item === 'string' ? { number: item.trim(), label: '' } : { number: String((item && item.number) || '').trim(), label: String((item && item.label) || '').trim() })
+    .map(item => typeof item === 'string'
+      ? { number: item.trim(), label: '', period: '' }
+      : {
+          number: String((item && item.number) || '').trim(),
+          label: String((item && item.label) || '').trim(),
+          period: String((item && item.period) || '').trim()
+        })
     .filter(item => item.number.length > 0);
 }
 
@@ -493,7 +499,7 @@ function renderPassengerInfoSectionHtml(vehicle) {
         .map(f => ({ position: 'Girouette', label: String(f), style: '' }))
     : [];
   const girouettes = pInfo.girouettes.length > 0 ? pInfo.girouettes : legacyGirouettes;
-  if (!pInfo.siv && girouettes.length === 0) return '';
+  if (girouettes.length === 0) return '';
 
   return `
     <div>
@@ -501,12 +507,6 @@ function renderPassengerInfoSectionHtml(vehicle) {
         <i data-lucide="monitor" class="w-5 h-5 text-emerald-600"></i> Informations voyageurs
       </h3>
       <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 divide-y divide-slate-100 dark:divide-slate-800">
-        ${pInfo.siv ? `
-          <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 px-4 py-3">
-            <div class="sm:col-span-4 text-xs font-bold text-slate-500 dark:text-slate-400">SIV</div>
-            <div class="sm:col-span-8 text-sm font-bold text-slate-800 dark:text-slate-100">${escapeHtmlSafe(pInfo.siv)}</div>
-          </div>
-        ` : ''}
         ${girouettes.map(g => `
           <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 px-4 py-3">
             <div class="sm:col-span-4 text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHtmlSafe(g.position || 'Girouette')}</div>
@@ -1599,18 +1599,28 @@ function openVehicleModal(id) {
       ${renderPassengerInfoSectionHtml(vehicle)}
 
       <!-- 3. Equipment & Features (Équipements & Confort) -->
+      ${(() => {
+        const pInfo = getVehiclePassengerInfo(vehicle);
+        const displayFeatures = Array.isArray(vehicle.features) ? [...vehicle.features] : [];
+        if (pInfo && pInfo.siv && pInfo.siv.toLowerCase() !== 'aucun') {
+          const sivLow = pInfo.siv.toLowerCase();
+          if (!displayFeatures.some(f => String(f || '').toLowerCase().includes(sivLow))) {
+            displayFeatures.push(pInfo.siv);
+          }
+        }
+        return `
       <div>
         <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
           <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i> Équipements & Confort du Véhicule
         </h3>
-        ${vehicle.features && vehicle.features.length > 0 ? `
+        ${displayFeatures.length > 0 ? `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-            ${vehicle.features.map(f => `
+            ${displayFeatures.map(f => `
               <div class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
                 <span class="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
                   <i data-lucide="check" class="w-3.5 h-3.5"></i>
                 </span>
-                <span class="font-medium">${f}</span>
+                <span class="font-medium">${escapeHtmlSafe(f)}</span>
               </div>
             `).join('')}
           </div>
@@ -1618,6 +1628,8 @@ function openVehicleModal(id) {
           <p class="text-xs text-slate-400 italic">Aucun équipement spécifié pour le moment.</p>
         `}
       </div>
+        `;
+      })()}
 
       <!-- 4. History Timeline (Historique Chronologique du Véhicule - du plus récent au plus ancien) -->
       ${(() => {
@@ -1663,6 +1675,35 @@ function openVehicleModal(id) {
             }
             return h;
           });
+
+        // Synthèse automatique d'un événement de transfert si un ancien numéro indique un autre réseau et qu'aucun événement transfert n'est déjà saisi
+        const hasTransferEvent = timelineHistory.some(h =>
+          h.type === 'transfer' || /transf[ée]r[ée]/i.test(String(h.event || ''))
+        );
+        if (!hasTransferEvent && vehicle.network) {
+          const currentOpMeta = rawList.find(h => h.type === 'operator_current');
+          const pastOpList = rawList.filter(h => h.type === 'operator_past');
+          getVehicleAltNumbers(vehicle).forEach(alt => {
+            if (!alt.label || matchesNetworkFilter(vehicle.network, alt.label)) return;
+            const looksLikeNetwork = ['twisto', 'astuce', 'lia', 'nomad', 'fil bleu', 'keolis', 'transdev', 'ratp', 'cap', 'astro', 'mantois']
+              .some(k => alt.label.toLowerCase().includes(k)) ||
+              (typeof fleetData !== 'undefined' && fleetData.some(other => other.network && matchesNetworkFilter(alt.label, other.network)));
+            if (!looksLikeNetwork) return;
+            const matchedPastOp = pastOpList.find(po =>
+              (alt.label.toLowerCase().includes('twisto') && /caen|twisto/i.test(String(po.operator || '') + ' ' + String(po.depot || ''))) ||
+              (po.operator && po.operator.toLowerCase().includes(alt.label.toLowerCase()))
+            );
+            const periodText = alt.period
+              || (matchedPastOp && matchedPastOp.period ? matchedPastOp.period : '')
+              || (currentOpMeta && currentOpMeta.period ? currentOpMeta.period : '');
+            timelineHistory.push({
+              type: 'transfer',
+              date: '',
+              period: periodText || 'Transfert de réseau',
+              event: `Transféré de ${alt.label} (N° ${alt.number}) vers ${vehicle.network} (N° ${vehicle.number})${alt.period ? ` — ${alt.period}` : ''}`
+            });
+          });
+        }
 
         // Garantir l'affichage de la réforme / cession / préservation dans l'historique si le statut n'est plus en service
         if (!isActif) {
@@ -1711,8 +1752,9 @@ function openVehicleModal(id) {
               <div class="relative pl-6 border-l-2 border-emerald-500/40 space-y-6 ml-2">
                 ${timelineHistory.map(h => {
                   const isRedDot = h.type === 'operator_past' || h.type === 'operator_last' || h.type === 'status_change' || /r[ée]form[ée]|retrait|radi[ée]/i.test(String(h.event || ''));
-                  const dotCls = isRedDot ? 'bg-red-500' : 'bg-emerald-600';
-                  const dateTextCls = isRedDot ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400';
+                  const isTransferDot = !isRedDot && (h.type === 'transfer' || /transf[ée]r[ée]/i.test(String(h.event || '')));
+                  const dotCls = isRedDot ? 'bg-red-500' : (isTransferDot ? 'bg-amber-500' : 'bg-emerald-600');
+                  const dateTextCls = isRedDot ? 'text-red-600 dark:text-red-400' : (isTransferDot ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400');
                   const evPeriod = extractPeriod(h.event);
                   const dateLabel = h.period || evPeriod || formatDate(h.date);
                   return `

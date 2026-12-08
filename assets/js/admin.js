@@ -1019,8 +1019,8 @@ function loadVehicleForEdit(id) {
     tempVehicleVin = target.chassis || target.vin || (vinMeta ? vinMeta.vin || '' : '');
     const altMeta = rawHistory.find(h => h.type === 'alt_numbers');
     tempVehicleAltNumbers = Array.isArray(target.altNumbers)
-      ? target.altNumbers.map(a => ({ number: a.number || '', label: a.label || '' }))
-      : (altMeta && Array.isArray(altMeta.numbers) ? altMeta.numbers.map(a => ({ number: a.number || '', label: a.label || '' })) : []);
+      ? target.altNumbers.map(a => ({ number: a.number || '', label: a.label || '', period: a.period || '' }))
+      : (altMeta && Array.isArray(altMeta.numbers) ? altMeta.numbers.map(a => ({ number: a.number || '', label: a.label || '', period: a.period || '' })) : []);
     const pInfoMeta = rawHistory.find(h => h.type === 'passenger_info');
     const rawPInfo = (target.passengerInfo && typeof target.passengerInfo === 'object') ? target.passengerInfo : (pInfoMeta || {});
     tempVehiclePassengerInfo = {
@@ -1049,7 +1049,10 @@ function loadVehicleForEdit(id) {
       'engine_spec', 'gearbox_spec', 'battery_spec', 'vin_spec', 'last_modified',
       'alt_numbers', 'passenger_info', 'line_assignments_meta', 'status_change'
     ]);
-    tempVehicleHistory = rawHistory.filter(h => h && !hiddenMetaTypes.has(h.type));
+    editingVehicleHistoryIdx = null;
+    tempVehicleHistory = rawHistory
+      .filter(h => h && !hiddenMetaTypes.has(h.type))
+      .map(h => ({ ...h }));
     const assignMetaEntry = rawHistory.find(h => h.type === 'line_assignments_meta' && Array.isArray(h.items));
     const assignMetaItems = assignMetaEntry ? assignMetaEntry.items : [];
     tempVehicleLineAssignments = (target.lines || []).map((entry, idx) => {
@@ -1057,6 +1060,7 @@ function loadVehicleForEdit(id) {
       return parseLineAssignmentToObj(entry, m);
     });
   } else {
+    editingVehicleHistoryIdx = null;
     tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
     tempVehicleHistory = [{ date: new Date().toISOString().split('T')[0], event: 'Mise en service.' }];
     tempVehicleLineAssignments = [{ lines: 'L1', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false }];
@@ -1184,6 +1188,7 @@ function filterAdminFleetList(q) {
 
 function startNewVehicleForm() {
   editingVehicleId = null;
+  editingVehicleHistoryIdx = null;
   tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
   tempVehicleHistory = [{ date: new Date().toISOString().split('T')[0], event: 'Mise en service.' }];
   tempVehicleLineAssignments = [{ lines: 'L1', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false }];
@@ -1509,8 +1514,8 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-            <label class="sm:col-span-3 text-xs font-bold text-slate-600 dark:text-slate-300">SIV (Affichage intérieur)</label>
-            <input type="text" id="adm-siv" list="presets-sivs-list" value="${escapeMagAttr(tempVehiclePassengerInfo.siv || '')}" oninput="tempVehiclePassengerInfo.siv = this.value" placeholder="ex: Écran LCD, Écrans TFT, Bandeau LED..." class="sm:col-span-9 px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+            <label class="sm:col-span-3 text-xs font-bold text-slate-600 dark:text-slate-300">SIV / Écrans (affiché dans Équipements)</label>
+            <input type="text" id="adm-siv" list="presets-sivs-list" value="${escapeMagAttr(tempVehiclePassengerInfo.siv || '')}" oninput="tempVehiclePassengerInfo.siv = this.value" placeholder="ex: Écran LCD, Écran TFT, Bandeau LED..." class="sm:col-span-9 px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
             <datalist id="presets-sivs-list">
               ${(presets.sivs || []).map(s => `<option value="${escapeMagAttr(s)}"></option>`).join('')}
             </datalist>
@@ -1537,9 +1542,10 @@ function getVehicleFormHtml(editId = null, presets = null) {
 
         <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
           <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Ajouter un événement :</label>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input type="date" id="new-history-date" value="${new Date().toISOString().split('T')[0]}" class="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
-            <input type="text" id="new-history-event" placeholder="ex: Rénovation intérieure, changement de livrée..." class="sm:col-span-2 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="date" id="new-history-date" value="${new Date().toISOString().split('T')[0]}" class="sm:col-span-3 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="text" id="new-history-period" placeholder="Période / vacation (opt. : Sept. 2022 - Mai 2024)" class="sm:col-span-4 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="text" id="new-history-event" placeholder="ex: Rénovation intérieure, changement de livrée..." class="sm:col-span-5 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="flex justify-end pt-1">
             <button type="button" onclick="handleAddHistoryEvent()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
@@ -1548,18 +1554,26 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
         </div>
 
-        <div id="active-history-container" class="space-y-2 max-h-48 overflow-y-auto">
-          ${tempVehicleHistory.map((h, idx) => `
-            <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3 text-xs">
-              <div>
-                <span class="font-bold text-emerald-600 dark:text-emerald-400 block font-mono">${formatDate(h.date)}</span>
-                <span class="text-slate-700 dark:text-slate-300">${h.event}</span>
-              </div>
-              <button type="button" onclick="removeVehicleHistory(${idx})" class="p-1 text-slate-400 hover:text-red-500 transition" title="Supprimer">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          `).join('')}
+        <!-- Ajout rapide Transfert de réseau avec période de vacation -->
+        <div class="p-3 bg-amber-50/70 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-900/60 space-y-2">
+          <label class="block text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Ajouter un transfert de réseau (avec période de vacation) :
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" id="new-transfer-from" list="presets-networks-list" value="${escapeMagAttr((tempVehicleAltNumbers[0] && tempVehicleAltNumbers[0].label) || '')}" placeholder="Réseau d'origine (ex: Twisto)" class="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none focus:ring-2 focus:ring-amber-500 font-semibold" />
+            <input type="text" id="new-transfer-to" list="presets-networks-list" value="${escapeMagAttr(v ? (v.network || '') : '')}" placeholder="Vers réseau (ex: Fil Bleu (Tours))" class="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none focus:ring-2 focus:ring-amber-500 font-semibold" />
+            <input type="text" id="new-transfer-period" value="${escapeMagAttr((tempVehicleAltNumbers[0] && tempVehicleAltNumbers[0].period) || '')}" placeholder="Période vacation (ex: Depuis Nov. 2024)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none focus:ring-2 focus:ring-amber-500" />
+            <input type="date" id="new-transfer-date" value="" class="sm:col-span-2 px-2 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none focus:ring-2 focus:ring-amber-500" title="Date précise (optionnel)" />
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="handleAddTransferHistoryEvent()" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Ajouter le transfert à l'historique
+            </button>
+          </div>
+        </div>
+
+        <div id="active-history-container" class="space-y-2 max-h-60 overflow-y-auto">
+          ${renderVehicleHistoryItemsHtml()}
         </div>
       </div>
 
@@ -1728,23 +1742,141 @@ function refreshVehicleFormFeatures() {
   }
 }
 
+let editingVehicleHistoryIdx = null;
+
+function renderVehicleHistoryItemsHtml() {
+  if (!tempVehicleHistory || tempVehicleHistory.length === 0) {
+    return `<p class="text-[11px] text-slate-400 italic px-1">Aucun événement saisi.</p>`;
+  }
+  return tempVehicleHistory.map((h, idx) => {
+    const isEditing = editingVehicleHistoryIdx === idx;
+    if (isEditing) {
+      return `
+        <div class="p-2.5 bg-emerald-50/70 dark:bg-emerald-950/30 rounded-xl border border-emerald-300 dark:border-emerald-700 space-y-2 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="date" id="edit-hist-date-${idx}" value="${escapeMagAttr(h.date || '')}" class="sm:col-span-3 px-2 py-1.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-lg outline-none text-xs" />
+            <input type="text" id="edit-hist-period-${idx}" value="${escapeMagAttr(h.period || '')}" placeholder="Période / vacation (opt.)" class="sm:col-span-4 px-2 py-1.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-lg outline-none text-xs" />
+            <input type="text" id="edit-hist-event-${idx}" value="${escapeMagAttr(h.event || '')}" placeholder="Description de l'événement..." class="sm:col-span-5 px-2 py-1.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-lg outline-none text-xs font-semibold" />
+          </div>
+          <div class="flex justify-end gap-1.5">
+            <button type="button" onclick="cancelEditVehicleHistory()" class="px-2.5 py-1 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold">Annuler</button>
+            <button type="button" onclick="saveEditVehicleHistory(${idx})" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold">Enregistrer</button>
+          </div>
+        </div>
+      `;
+    }
+    const isTransfer = h.type === 'transfer' || /transf[ée]r[ée]/i.test(String(h.event || ''));
+    const labelStr = [h.period ? escapeMagAttr(h.period) : '', h.date ? formatDate(h.date) : ''].filter(Boolean).join(' • ');
+    return `
+      <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border ${isTransfer ? 'border-amber-200 dark:border-amber-800/70' : 'border-slate-200 dark:border-slate-700'} flex items-start justify-between gap-3 text-xs">
+        <div class="min-w-0 flex-1">
+          <span class="font-bold ${isTransfer ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'} block font-mono">${labelStr || 'Sans date'}</span>
+          <span class="text-slate-700 dark:text-slate-300 break-words">${escapeMagAttr(h.event || '')}</span>
+        </div>
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <button type="button" onclick="startEditVehicleHistory(${idx})" class="p-1 text-slate-400 hover:text-emerald-600 transition" title="Modifier">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" onclick="removeVehicleHistory(${idx})" class="p-1 text-slate-400 hover:text-red-500 transition" title="Supprimer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 function handleAddHistoryEvent() {
   const dateInput = document.getElementById('new-history-date');
+  const periodInput = document.getElementById('new-history-period');
   const eventInput = document.getElementById('new-history-event');
   if (!dateInput || !eventInput) return;
 
-  const date = dateInput.value || new Date().toISOString().split('T')[0];
+  const date = dateInput.value || '';
+  const period = periodInput ? periodInput.value.trim() : '';
   const event = eventInput.value.trim();
 
   if (event) {
-    tempVehicleHistory.push({ date, event });
-    tempVehicleHistory.sort((a, b) => new Date(a.date) - new Date(b.date));
+    const item = { date: date || new Date().toISOString().split('T')[0], event };
+    if (period) item.period = period;
+    if (/transf[ée]r[ée]/i.test(event)) item.type = 'transfer';
+    tempVehicleHistory.push(item);
+    tempVehicleHistory.sort((a, b) => new Date(a.date || '1900-01-01') - new Date(b.date || '1900-01-01'));
     eventInput.value = '';
+    if (periodInput) periodInput.value = '';
     refreshVehicleFormHistory();
   }
 }
 
+function handleAddTransferHistoryEvent() {
+  const fromEl = document.getElementById('new-transfer-from');
+  const toEl = document.getElementById('new-transfer-to');
+  const periodEl = document.getElementById('new-transfer-period');
+  const dateEl = document.getElementById('new-transfer-date');
+  const numEl = document.getElementById('adm-number');
+  const netEl = document.getElementById('adm-network');
+
+  const fromNet = (fromEl ? fromEl.value.trim() : '') || (tempVehicleAltNumbers[0] && tempVehicleAltNumbers[0].label) || '';
+  const toNet = (toEl ? toEl.value.trim() : '') || (netEl ? netEl.value.trim() : '');
+  const period = periodEl ? periodEl.value.trim() : '';
+  const date = dateEl ? dateEl.value : '';
+  const curNum = numEl ? numEl.value.trim() : '';
+  const altEntry = tempVehicleAltNumbers.find(a => a.label && fromNet && a.label.toLowerCase().includes(fromNet.toLowerCase())) || tempVehicleAltNumbers[0];
+
+  if (!toNet && !fromNet) {
+    showToast('Renseignez au moins le réseau d\'origine ou de destination.');
+    return;
+  }
+
+  let ev = 'Transféré';
+  if (fromNet) ev += ` de ${fromNet}${altEntry && altEntry.number ? ` (N° ${altEntry.number})` : ''}`;
+  if (toNet) ev += ` vers ${toNet}${curNum ? ` (N° ${curNum})` : ''}`;
+  if (period) ev += ` — ${period}`;
+
+  tempVehicleHistory.push({
+    type: 'transfer',
+    date: date || '',
+    period: period || '',
+    event: ev
+  });
+  if (periodEl) periodEl.value = '';
+  refreshVehicleFormHistory();
+  showToast('Transfert ajouté à l\'historique !');
+}
+
+function startEditVehicleHistory(index) {
+  editingVehicleHistoryIdx = index;
+  refreshVehicleFormHistory();
+}
+
+function cancelEditVehicleHistory() {
+  editingVehicleHistoryIdx = null;
+  refreshVehicleFormHistory();
+}
+
+function saveEditVehicleHistory(index) {
+  const item = tempVehicleHistory[index];
+  if (!item) return;
+  const dEl = document.getElementById(`edit-hist-date-${index}`);
+  const pEl = document.getElementById(`edit-hist-period-${index}`);
+  const eEl = document.getElementById(`edit-hist-event-${index}`);
+  const newEv = eEl ? eEl.value.trim() : '';
+  if (!newEv) {
+    showToast('Le texte de l\'événement ne peut pas être vide.');
+    return;
+  }
+  item.date = dEl ? dEl.value : item.date;
+  const newPeriod = pEl ? pEl.value.trim() : '';
+  if (newPeriod) item.period = newPeriod;
+  else delete item.period;
+  item.event = newEv;
+  if (/transf[ée]r[ée]/i.test(newEv) && !item.type) item.type = 'transfer';
+  editingVehicleHistoryIdx = null;
+  refreshVehicleFormHistory();
+}
+
 function removeVehicleHistory(index) {
+  if (editingVehicleHistoryIdx === index) editingVehicleHistoryIdx = null;
   tempVehicleHistory.splice(index, 1);
   refreshVehicleFormHistory();
 }
@@ -1755,17 +1887,7 @@ function refreshVehicleFormHistory() {
   if (countBadge) countBadge.textContent = `${tempVehicleHistory.length} événement(s)`;
 
   if (container) {
-    container.innerHTML = tempVehicleHistory.map((h, idx) => `
-      <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3 text-xs">
-        <div>
-          <span class="font-bold text-emerald-600 dark:text-emerald-400 block font-mono">${formatDate(h.date)}</span>
-          <span class="text-slate-700 dark:text-slate-300">${h.event}</span>
-        </div>
-        <button type="button" onclick="removeVehicleHistory(${idx})" class="p-1 text-slate-400 hover:text-red-500 transition" title="Supprimer">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
-    `).join('');
+    container.innerHTML = renderVehicleHistoryItemsHtml();
     lucide.createIcons();
   }
 }
@@ -1794,8 +1916,9 @@ function renderAltNumbersRowsHtml() {
   }
   return tempVehicleAltNumbers.map((item, idx) => `
     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-      <input type="text" value="${escapeMagAttr(item.number || '')}" oninput="updateAltNumberField(${idx}, 'number', this.value)" placeholder="Autre N° de parc (ex: 71)" class="sm:col-span-5 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-mono font-bold" />
-      <input type="text" value="${escapeMagAttr(item.label || '')}" oninput="updateAltNumberField(${idx}, 'label', this.value)" placeholder="Précision / Réseau (ex: Ancien n°, Affrété...)" class="sm:col-span-6 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+      <input type="text" value="${escapeMagAttr(item.number || '')}" oninput="updateAltNumberField(${idx}, 'number', this.value)" placeholder="Autre N° (ex: 71)" class="sm:col-span-3 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-mono font-bold" />
+      <input type="text" list="presets-networks-list" value="${escapeMagAttr(item.label || '')}" oninput="updateAltNumberField(${idx}, 'label', this.value)" placeholder="Réseau / Précision (ex: Twisto)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+      <input type="text" value="${escapeMagAttr(item.period || '')}" oninput="updateAltNumberField(${idx}, 'period', this.value)" placeholder="Période vacation (ex: Sept. 2022 - Mai 2024)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
       <button type="button" onclick="removeAltNumberRow(${idx})" class="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
       </button>
@@ -1812,7 +1935,7 @@ function refreshAltNumbersRows() {
 }
 
 function addAltNumberRow() {
-  tempVehicleAltNumbers.push({ number: '', label: '' });
+  tempVehicleAltNumbers.push({ number: '', label: '', period: '' });
   refreshAltNumbersRows();
 }
 
@@ -2313,7 +2436,11 @@ function handleSaveVehicle(e, editId) {
   if (siv) addPresetItem('sivs', siv);
 
   const cleanAltNumbers = (tempVehicleAltNumbers || [])
-    .map(a => ({ number: String((a && a.number) || '').trim(), label: String((a && a.label) || '').trim() }))
+    .map(a => ({
+      number: String((a && a.number) || '').trim(),
+      label: String((a && a.label) || '').trim(),
+      period: String((a && a.period) || '').trim()
+    }))
     .filter(a => a.number.length > 0);
 
   const cleanGirouettes = ((tempVehiclePassengerInfo && tempVehiclePassengerInfo.girouettes) || [])
