@@ -19,7 +19,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Ligne 1",
       "Liane 2",
@@ -34,7 +34,7 @@
       {
         "date": "2022-06-01",
         "type": "commissioning",
-        "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)"
       }
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
@@ -63,7 +63,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -84,7 +84,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -112,7 +112,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -133,7 +133,7 @@
     "history": {
       "date": "2017-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -161,7 +161,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -182,7 +182,7 @@
     "history": {
       "date": "2020-12-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -210,7 +210,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -231,7 +231,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -259,7 +259,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -280,7 +280,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -293,8 +293,8 @@
     "number": "6202",
     "brand": "Scania",
     "model": "Citywide LFA II GNV",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -308,7 +308,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -329,7 +329,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -357,7 +357,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -378,7 +378,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -406,7 +406,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -427,7 +427,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -455,7 +455,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -476,7 +476,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -504,7 +504,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -525,7 +525,7 @@
     "history": {
       "date": "2024-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -538,8 +538,8 @@
     "number": "376",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -553,7 +553,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -574,7 +574,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -648,7 +648,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -669,7 +669,7 @@
     "history": {
       "date": "2019-12-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -697,7 +697,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -718,7 +718,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -746,7 +746,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -767,7 +767,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -826,8 +826,8 @@
     "number": "369",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "Keolis Pays Normands",
     "depot": "Mondeville",
@@ -841,7 +841,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -862,7 +862,7 @@
     "history": {
       "date": "2014-02-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -936,7 +936,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -951,7 +951,7 @@
       {
         "date": "2019-10-01",
         "type": "commissioning",
-        "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)"
       }
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
@@ -1011,8 +1011,8 @@
     "number": "397",
     "brand": "Irisbus",
     "model": "Citelis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -1026,7 +1026,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1047,7 +1047,7 @@
     "history": {
       "date": "2007-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1060,8 +1060,8 @@
     "number": "378",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -1075,7 +1075,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1096,7 +1096,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1201,8 +1201,8 @@
     "number": "451",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -1216,7 +1216,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1237,7 +1237,7 @@
     "history": {
       "date": "2017-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1265,7 +1265,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1286,7 +1286,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1314,7 +1314,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1335,7 +1335,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1363,7 +1363,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1384,7 +1384,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1412,7 +1412,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1433,7 +1433,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1461,7 +1461,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1482,7 +1482,7 @@
     "history": {
       "date": "2018-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1510,7 +1510,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1531,7 +1531,7 @@
     "history": {
       "date": "2015-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1559,7 +1559,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1580,7 +1580,7 @@
     "history": {
       "date": "2014-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1608,7 +1608,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1629,7 +1629,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1657,7 +1657,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1678,7 +1678,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1706,7 +1706,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1727,7 +1727,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1755,7 +1755,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1776,7 +1776,7 @@
     "history": {
       "date": "2024-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1804,7 +1804,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1825,7 +1825,7 @@
     "history": {
       "date": "2010-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1838,8 +1838,8 @@
     "number": "455",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -1853,7 +1853,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1874,7 +1874,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1902,7 +1902,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1923,7 +1923,7 @@
     "history": {
       "date": "2018-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -1951,7 +1951,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -1972,7 +1972,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2000,7 +2000,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2021,7 +2021,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2049,7 +2049,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2070,7 +2070,7 @@
     "history": {
       "date": "2018-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2098,7 +2098,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2119,7 +2119,7 @@
     "history": {
       "date": "2016-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2147,7 +2147,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2168,7 +2168,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2196,7 +2196,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2217,7 +2217,7 @@
     "history": {
       "date": "2024-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2245,7 +2245,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2266,7 +2266,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2294,7 +2294,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2315,7 +2315,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2343,7 +2343,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2364,7 +2364,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2392,7 +2392,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2413,7 +2413,7 @@
     "history": {
       "date": "2024-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2441,7 +2441,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2462,7 +2462,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2490,7 +2490,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2511,7 +2511,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2539,7 +2539,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2560,7 +2560,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2588,7 +2588,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2609,7 +2609,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2637,7 +2637,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2658,7 +2658,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2671,8 +2671,8 @@
     "number": "460",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -2686,7 +2686,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2707,7 +2707,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2735,7 +2735,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2756,7 +2756,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2784,7 +2784,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2805,7 +2805,7 @@
     "history": {
       "date": "2024-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2818,8 +2818,8 @@
     "number": "453",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -2833,7 +2833,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2854,7 +2854,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2928,7 +2928,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2949,7 +2949,7 @@
     "history": {
       "date": "2014-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -2962,8 +2962,8 @@
     "number": "360",
     "brand": "Irisbus",
     "model": "Citelis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -2977,7 +2977,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -2998,7 +2998,7 @@
     "history": {
       "date": "2009-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3026,7 +3026,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3047,7 +3047,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3075,7 +3075,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3096,7 +3096,7 @@
     "history": {
       "date": "2024-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3124,7 +3124,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3145,7 +3145,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3173,7 +3173,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3194,7 +3194,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3222,7 +3222,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3243,7 +3243,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3271,7 +3271,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3292,7 +3292,7 @@
     "history": {
       "date": "2024-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3305,8 +3305,8 @@
     "number": "382",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -3320,7 +3320,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3341,7 +3341,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3369,7 +3369,7 @@
     "capacity": "63 places assises",
     "doors": 2,
     "length": "13.00 m",
-    "livery": "Nomad RÃ©gion Normandie (Bleu & Rouge)",
+    "livery": "Nomad Région Normandie (Bleu & Rouge)",
     "lines": [
       "Ligne 101",
       "Ligne 102",
@@ -3387,7 +3387,7 @@
     "history": {
       "date": "2020-01-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau Nomad Car RÃ©gion Normandie"
+      "event": "Mise en service réseau Nomad Car Région Normandie"
     },
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3415,7 +3415,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3436,7 +3436,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3449,8 +3449,8 @@
     "number": "450",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -3464,7 +3464,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3485,7 +3485,7 @@
     "history": {
       "date": "2017-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3559,7 +3559,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3580,7 +3580,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3608,7 +3608,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3629,7 +3629,7 @@
     "history": {
       "date": "2016-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3657,7 +3657,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3678,7 +3678,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3706,7 +3706,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3727,7 +3727,7 @@
     "history": {
       "date": "2016-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3755,7 +3755,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3776,7 +3776,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3804,7 +3804,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3825,7 +3825,7 @@
     "history": {
       "date": "2015-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3853,7 +3853,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3874,7 +3874,7 @@
     "history": {
       "date": "2020-12-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3902,7 +3902,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3923,7 +3923,7 @@
     "history": {
       "date": "2020-12-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -3951,7 +3951,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -3972,7 +3972,7 @@
     "history": {
       "date": "2010-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4000,7 +4000,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4021,7 +4021,7 @@
     "history": {
       "date": "2014-02-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4049,7 +4049,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4070,7 +4070,7 @@
     "history": {
       "date": "2021-12-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4190,7 +4190,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4211,7 +4211,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4239,7 +4239,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4260,7 +4260,7 @@
     "history": {
       "date": "2017-12-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4288,7 +4288,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4309,7 +4309,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4368,8 +4368,8 @@
     "number": "371",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -4383,7 +4383,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4404,7 +4404,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4432,7 +4432,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4453,7 +4453,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4466,8 +4466,8 @@
     "number": "461",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -4481,7 +4481,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4502,7 +4502,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4530,7 +4530,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4551,7 +4551,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4579,7 +4579,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4600,7 +4600,7 @@
     "history": {
       "date": "2017-12-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4613,8 +4613,8 @@
     "number": "385",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -4628,7 +4628,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4649,7 +4649,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4677,7 +4677,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4698,7 +4698,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4715,7 +4715,7 @@
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
     "operator": "Keolis Normandie",
-    "depot": "Le Havre / FÃ©camp",
+    "depot": "Le Havre / Fécamp",
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FF-903-NM",
@@ -4726,7 +4726,7 @@
     "capacity": "63 places assises",
     "doors": 2,
     "length": "13.00 m",
-    "livery": "Nomad RÃ©gion Normandie (Bleu & Rouge)",
+    "livery": "Nomad Région Normandie (Bleu & Rouge)",
     "lines": [
       "Ligne 101",
       "Ligne 102",
@@ -4744,7 +4744,7 @@
     "history": {
       "date": "2019-09-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau Nomad Car RÃ©gion Normandie"
+      "event": "Mise en service réseau Nomad Car Région Normandie"
     },
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4772,7 +4772,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4793,7 +4793,7 @@
     "history": {
       "date": "2014-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4821,7 +4821,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4842,7 +4842,7 @@
     "history": {
       "date": "2014-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4859,7 +4859,7 @@
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
     "operator": "Keolis Normandie",
-    "depot": "Ligne RÃ©gionale Express",
+    "depot": "Ligne Régionale Express",
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "GK-910-NM",
@@ -4870,7 +4870,7 @@
     "capacity": "63 places assises",
     "doors": 2,
     "length": "13.00 m",
-    "livery": "Nomad RÃ©gion Normandie (Bleu & Rouge)",
+    "livery": "Nomad Région Normandie (Bleu & Rouge)",
     "lines": [
       "Ligne 101",
       "Ligne 102",
@@ -4888,7 +4888,7 @@
     "history": {
       "date": "2022-09-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau Nomad Car RÃ©gion Normandie"
+      "event": "Mise en service réseau Nomad Car Région Normandie"
     },
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4916,7 +4916,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4937,7 +4937,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -4965,7 +4965,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -4986,7 +4986,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5014,7 +5014,7 @@
     "capacity": "63 places assises",
     "doors": 2,
     "length": "13.00 m",
-    "livery": "Nomad RÃ©gion Normandie (Bleu & Rouge)",
+    "livery": "Nomad Région Normandie (Bleu & Rouge)",
     "lines": [
       "Ligne 101",
       "Ligne 102",
@@ -5032,7 +5032,7 @@
     "history": {
       "date": "2019-09-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau Nomad Car RÃ©gion Normandie"
+      "event": "Mise en service réseau Nomad Car Région Normandie"
     },
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5060,7 +5060,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5081,7 +5081,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5155,7 +5155,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5176,7 +5176,7 @@
     "history": {
       "date": "2014-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5204,7 +5204,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5225,7 +5225,7 @@
     "history": {
       "date": "2019-07-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5253,7 +5253,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5274,7 +5274,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5302,7 +5302,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5323,7 +5323,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5351,7 +5351,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5372,7 +5372,7 @@
     "history": {
       "date": "2016-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5400,7 +5400,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5421,7 +5421,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5449,7 +5449,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5470,7 +5470,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5498,7 +5498,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5519,7 +5519,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5547,7 +5547,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5568,7 +5568,7 @@
     "history": {
       "date": "2016-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5581,8 +5581,8 @@
     "number": "381",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -5596,7 +5596,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5617,7 +5617,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5645,7 +5645,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5666,7 +5666,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5694,7 +5694,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5715,7 +5715,7 @@
     "history": {
       "date": "2016-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5743,7 +5743,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5764,7 +5764,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5871,7 +5871,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5892,7 +5892,7 @@
     "history": {
       "date": "2016-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5920,7 +5920,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5941,7 +5941,7 @@
     "history": {
       "date": "2019-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -5969,7 +5969,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -5990,7 +5990,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6018,7 +6018,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6039,7 +6039,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6067,7 +6067,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6088,7 +6088,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6101,8 +6101,8 @@
     "number": "458",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -6116,7 +6116,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6137,7 +6137,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6150,8 +6150,8 @@
     "number": "459",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -6165,7 +6165,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6186,7 +6186,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6260,7 +6260,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6281,7 +6281,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6309,7 +6309,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6330,7 +6330,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6389,8 +6389,8 @@
     "number": "387",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -6404,7 +6404,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6425,7 +6425,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6545,7 +6545,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6566,7 +6566,7 @@
     "history": {
       "date": "2014-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6594,7 +6594,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6615,7 +6615,7 @@
     "history": {
       "date": "2016-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6643,7 +6643,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6664,7 +6664,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6692,7 +6692,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6713,7 +6713,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6741,7 +6741,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6762,7 +6762,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6790,7 +6790,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6811,7 +6811,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6885,7 +6885,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6906,7 +6906,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6934,7 +6934,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -6955,7 +6955,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -6983,7 +6983,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7004,7 +7004,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7032,7 +7032,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7053,7 +7053,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7112,8 +7112,8 @@
     "number": "390",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -7127,7 +7127,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7148,7 +7148,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7222,7 +7222,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7243,7 +7243,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7271,7 +7271,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7292,7 +7292,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7351,8 +7351,8 @@
     "number": "331",
     "brand": "Heuliez Bus",
     "model": "GX 427",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "Autocars Delcourt",
     "depot": "Calvados - Cagny",
@@ -7366,7 +7366,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7387,7 +7387,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7400,8 +7400,8 @@
     "number": "384",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -7415,7 +7415,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7436,7 +7436,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7449,8 +7449,8 @@
     "number": "383",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -7464,7 +7464,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7485,7 +7485,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7513,7 +7513,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7534,7 +7534,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7562,7 +7562,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7583,7 +7583,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7611,7 +7611,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7632,7 +7632,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7645,8 +7645,8 @@
     "number": "454",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -7660,7 +7660,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7681,7 +7681,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7755,7 +7755,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7776,7 +7776,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7804,7 +7804,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7825,7 +7825,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7853,7 +7853,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7874,7 +7874,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7902,7 +7902,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7923,7 +7923,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -7951,7 +7951,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -7972,7 +7972,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8000,7 +8000,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8021,7 +8021,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8141,7 +8141,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8162,7 +8162,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8190,7 +8190,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8211,7 +8211,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8239,7 +8239,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8260,7 +8260,7 @@
     "history": {
       "date": "2016-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8273,8 +8273,8 @@
     "number": "452",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -8288,7 +8288,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8309,7 +8309,7 @@
     "history": {
       "date": "2017-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8337,7 +8337,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8358,7 +8358,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8386,7 +8386,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8407,7 +8407,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8435,7 +8435,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8456,7 +8456,7 @@
     "history": {
       "date": "2024-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8484,7 +8484,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8505,7 +8505,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8533,7 +8533,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8554,7 +8554,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8567,8 +8567,8 @@
     "number": "380",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -8582,7 +8582,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8603,7 +8603,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8631,7 +8631,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8652,7 +8652,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8680,7 +8680,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8701,7 +8701,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8729,7 +8729,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8750,7 +8750,7 @@
     "history": {
       "date": "2009-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8763,8 +8763,8 @@
     "number": "372",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -8778,7 +8778,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8799,7 +8799,7 @@
     "history": {
       "date": "2014-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8827,7 +8827,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8848,7 +8848,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8861,8 +8861,8 @@
     "number": "389",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -8876,7 +8876,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8897,7 +8897,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8925,7 +8925,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8946,7 +8946,7 @@
     "history": {
       "date": "2018-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -8974,7 +8974,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -8995,7 +8995,7 @@
     "history": {
       "date": "2018-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9023,7 +9023,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9044,7 +9044,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9103,8 +9103,8 @@
     "number": "370",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -9118,7 +9118,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9139,7 +9139,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9167,7 +9167,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9188,7 +9188,7 @@
     "history": {
       "date": "2024-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9216,7 +9216,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9237,7 +9237,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9250,8 +9250,8 @@
     "number": "363",
     "brand": "Irisbus",
     "model": "Citelis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -9265,7 +9265,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9286,7 +9286,7 @@
     "history": {
       "date": "2009-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9314,7 +9314,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9335,7 +9335,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9348,8 +9348,8 @@
     "number": "364",
     "brand": "Irisbus",
     "model": "Citelis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -9363,7 +9363,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9384,7 +9384,7 @@
     "history": {
       "date": "2009-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9397,8 +9397,8 @@
     "number": "365",
     "brand": "Irisbus",
     "model": "Citelis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -9412,7 +9412,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9433,7 +9433,7 @@
     "history": {
       "date": "2009-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9507,7 +9507,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9528,7 +9528,7 @@
     "history": {
       "date": "2024-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9602,7 +9602,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9623,7 +9623,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9651,7 +9651,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9672,7 +9672,7 @@
     "history": {
       "date": "2024-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9700,7 +9700,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9721,7 +9721,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9795,7 +9795,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9816,7 +9816,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9844,7 +9844,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9865,7 +9865,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9893,7 +9893,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -9914,7 +9914,7 @@
     "history": {
       "date": "2021-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -9988,7 +9988,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10009,7 +10009,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10083,7 +10083,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10104,7 +10104,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10132,7 +10132,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10153,7 +10153,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10181,7 +10181,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10202,7 +10202,7 @@
     "history": {
       "date": "2019-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10230,7 +10230,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10251,7 +10251,7 @@
     "history": {
       "date": "2019-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10279,7 +10279,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10300,7 +10300,7 @@
     "history": {
       "date": "2009-01-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10328,7 +10328,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10349,7 +10349,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10377,7 +10377,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10398,7 +10398,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10426,7 +10426,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10447,7 +10447,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10475,7 +10475,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10496,7 +10496,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10524,7 +10524,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10545,7 +10545,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10573,7 +10573,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10594,7 +10594,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10607,8 +10607,8 @@
     "number": "361",
     "brand": "Irisbus",
     "model": "Citelis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -10622,7 +10622,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10643,7 +10643,7 @@
     "history": {
       "date": "2009-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10656,8 +10656,8 @@
     "number": "362",
     "brand": "Irisbus",
     "model": "Citelis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -10671,7 +10671,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10692,7 +10692,7 @@
     "history": {
       "date": "2009-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10720,7 +10720,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10741,7 +10741,7 @@
     "history": {
       "date": "2019-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10769,7 +10769,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10790,7 +10790,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10849,8 +10849,8 @@
     "number": "6203",
     "brand": "Scania",
     "model": "Citywide LFA II GNV",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -10864,7 +10864,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10885,7 +10885,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10898,8 +10898,8 @@
     "number": "373",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -10913,7 +10913,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10934,7 +10934,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10962,7 +10962,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -10983,7 +10983,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -10996,8 +10996,8 @@
     "number": "379",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -11011,7 +11011,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11032,7 +11032,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11060,7 +11060,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11081,7 +11081,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11094,8 +11094,8 @@
     "number": "374",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -11109,7 +11109,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11130,7 +11130,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11143,8 +11143,8 @@
     "number": "6201",
     "brand": "Scania",
     "model": "Citywide LFA II GNV",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -11158,7 +11158,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11179,7 +11179,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11192,8 +11192,8 @@
     "number": "375",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -11207,7 +11207,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11228,7 +11228,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11256,7 +11256,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11277,7 +11277,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11305,7 +11305,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11326,7 +11326,7 @@
     "history": {
       "date": "2023-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11354,7 +11354,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11375,7 +11375,7 @@
     "history": {
       "date": "2018-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11403,7 +11403,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11424,7 +11424,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11441,7 +11441,7 @@
     "gabarit": "Bus Standard (12 m)",
     "network": "LiA (Le Havre)",
     "operator": "Transdev Le Havre",
-    "depot": "DÃ©pÃ´t LiA Le Havre",
+    "depot": "Dépôt LiA Le Havre",
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GL-501-LH",
@@ -11452,7 +11452,7 @@
     "capacity": "105 passagers",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "LiA Bleu OcÃ©an & Blanc",
+    "livery": "LiA Bleu Océan & Blanc",
     "lines": [
       "Ligne 1",
       "Ligne 2",
@@ -11468,7 +11468,7 @@
     "history": {
       "date": "2021-11-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau LiA Le Havre MÃ©tropole"
+      "event": "Mise en service réseau LiA Le Havre Métropole"
     },
     "notes": "Matériel roulant Le Havre Seine Métropole.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11530,8 +11530,8 @@
     "number": "456",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -11545,7 +11545,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11566,7 +11566,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11640,7 +11640,7 @@
     "capacity": "63 places assises",
     "doors": 2,
     "length": "13.00 m",
-    "livery": "Nomad RÃ©gion Normandie (Bleu & Rouge)",
+    "livery": "Nomad Région Normandie (Bleu & Rouge)",
     "lines": [
       "Ligne 101",
       "Ligne 102",
@@ -11658,7 +11658,7 @@
     "history": {
       "date": "2019-09-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau Nomad Car RÃ©gion Normandie"
+      "event": "Mise en service réseau Nomad Car Région Normandie"
     },
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11671,8 +11671,8 @@
     "number": "457",
     "brand": "Mercedes-Benz",
     "model": "Citaro G C2",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -11686,7 +11686,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11707,7 +11707,7 @@
     "history": {
       "date": "2017-11-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11735,7 +11735,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11756,7 +11756,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11784,7 +11784,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11805,7 +11805,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11833,7 +11833,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11854,7 +11854,7 @@
     "history": {
       "date": "2010-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -11959,8 +11959,8 @@
     "number": "386",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -11974,7 +11974,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -11995,7 +11995,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12023,7 +12023,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12044,7 +12044,7 @@
     "history": {
       "date": "2021-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12072,7 +12072,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12093,7 +12093,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12121,7 +12121,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12142,7 +12142,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12170,7 +12170,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12191,7 +12191,7 @@
     "history": {
       "date": "2022-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12219,7 +12219,7 @@
     "capacity": "22 passagers (10 assis)",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12240,7 +12240,7 @@
     "history": {
       "date": "2019-10-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12268,7 +12268,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12289,7 +12289,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12317,7 +12317,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12338,7 +12338,7 @@
     "history": {
       "date": "2006-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12366,7 +12366,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12387,7 +12387,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12400,8 +12400,8 @@
     "number": "388",
     "brand": "Irisbus",
     "model": "Crealis 18",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -12415,7 +12415,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12436,7 +12436,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12464,7 +12464,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12485,7 +12485,7 @@
     "history": {
       "date": "2022-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12502,7 +12502,7 @@
     "gabarit": "Bus Standard (12 m)",
     "network": "Astuce (Rouen)",
     "operator": "Transdev Rouen",
-    "depot": "Deux-RiviÃ¨res (Rouen)",
+    "depot": "Deux-Rivières (Rouen)",
     "energy": "Électrique",
     "status": "Actuel",
     "plate": "FP-880-WZ",
@@ -12513,7 +12513,7 @@
     "capacity": "150 passagers",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Astuce TEOR & MÃ©tro",
+    "livery": "Astuce TEOR & Métro",
     "lines": [
       "T1",
       "T2",
@@ -12530,7 +12530,7 @@
     "history": {
       "date": "2020-09-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau Astuce Rouen Normandie"
+      "event": "Mise en service réseau Astuce Rouen Normandie"
     },
     "notes": "Matériel roulant Métropole Rouen Normandie.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12604,7 +12604,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12625,7 +12625,7 @@
     "history": {
       "date": "2016-04-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12699,7 +12699,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12720,7 +12720,7 @@
     "history": {
       "date": "2014-03-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12748,7 +12748,7 @@
     "capacity": "60 passagers",
     "doors": 2,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12769,7 +12769,7 @@
     "history": {
       "date": "2014-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12797,7 +12797,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12818,7 +12818,7 @@
     "history": {
       "date": "2019-08-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12846,7 +12846,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12867,7 +12867,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12880,8 +12880,8 @@
     "number": "330",
     "brand": "Heuliez Bus",
     "model": "GX 427",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "Autocars Delcourt",
     "depot": "Calvados - Cagny",
@@ -12895,7 +12895,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12916,7 +12916,7 @@
     "history": {
       "date": "2010-05-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12929,8 +12929,8 @@
     "number": "332",
     "brand": "Heuliez Bus",
     "model": "GX 427",
-    "type": "Bus ArticulÃ© (18m)",
-    "gabarit": "Bus ArticulÃ© (18 m)",
+    "type": "Bus Articulé (18m)",
+    "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
@@ -12944,7 +12944,7 @@
     "capacity": "155 passagers (44 assis)",
     "doors": 4,
     "length": "18.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -12965,7 +12965,7 @@
     "history": {
       "date": "2010-06-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -12993,7 +12993,7 @@
     "capacity": "63 places assises",
     "doors": 2,
     "length": "13.00 m",
-    "livery": "Nomad RÃ©gion Normandie (Bleu & Rouge)",
+    "livery": "Nomad Région Normandie (Bleu & Rouge)",
     "lines": [
       "Ligne 101",
       "Ligne 102",
@@ -13011,7 +13011,7 @@
     "history": {
       "date": "2020-01-01",
       "type": "commissioning",
-      "event": "Mise en service rÃ©seau Nomad Car RÃ©gion Normandie"
+      "event": "Mise en service réseau Nomad Car Région Normandie"
     },
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",
@@ -13039,7 +13039,7 @@
     "capacity": "105 passagers (29 assis)",
     "doors": 3,
     "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Ã‰meraude)",
+    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
     "lines": [
       "Liane 1",
       "Liane 2",
@@ -13060,7 +13060,7 @@
     "history": {
       "date": "2024-09-01",
       "type": "commissioning",
-      "event": "Mise en service sur le rÃ©seau Twisto (Caen la mer)"
+      "event": "Mise en service sur le réseau Twisto (Caen la mer)"
     },
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-22T10:29:04.092114+00:00",

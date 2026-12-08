@@ -29,11 +29,26 @@ let tempVehicleHistory = [];
 let tempVehicleLineAssignments = []; // [{ lines, period, status: 'current'|'past' }]
 let tempVehiclePastOperators = [];   // [{ operator, depot, period }]
 let tempVehicleCurrentOpPeriod = '';
-let tempVehicleExtraPhotos = [];     // [{ url, author, line, date }]
-let tempMainPhotoMeta = { line: '', date: '' };
+let tempVehicleExtraPhotos = [];     // [{ url, author, line, date, network, info }]
+let tempMainPhotoMeta = { line: '', date: '', network: '', info: '' };
 let tempVehicleEngine = '';
 let tempVehicleGearbox = '';
+let tempVehicleBattery = '';
 let tempVehicleVin = '';
+let tempVehicleAltNumbers = [];      // [{ number, label }]
+let tempVehiclePassengerInfo = { siv: '', girouettes: [] }; // { siv, girouettes: [{ position, label, style }] }
+let tempVehicleReformInfo = { date: '', note: '' };
+let tempPhotoEditMeta = { network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '' };
+let tempNewsMeta = {
+  color: '#059669',
+  subtitle: '',
+  tags: '',
+  externalUrl: '',
+  featured: false,
+  extraImages: [],
+  editedAt: null,
+  editedBy: ''
+};
 let tempLineStops = [];
 let tempLinePastOperators = [];      // [{ operator, period }]
 let tempLineRollingStock = [];       // ['Iveco Urbanway 12 GNV', ...]
@@ -154,6 +169,34 @@ function getDefaultPresets() {
       "ZF EcoLife", "ZF EcoLife 2", "Voith DIWA.6", "Voith DIWA.5", "Voith DIWA NXT",
       "Allison T280R", "Allison T375R", "Mercedes GO 250-8", "Boîte automatique",
       "Transmission directe électrique", "Manuelle 6 rapports"
+    ],
+    batteries: [
+      "LFP 350 kWh", "Lithium-Ion NMC 422 kWh", "Forsee Power ZEN 400 kWh",
+      "Bolloré LMP 441 kWh", "Lithium-Ion 385 kWh", "Supercondensateurs",
+      "Hybride Mild (48V)", "Captage 750V (Sans batterie)"
+    ],
+    networks: [
+      "Twisto", "Astuce (Rouen)", "LiA (Le Havre)", "Nomad Car (Normandie)",
+      "Fil Bleu (Tours)", "Cap Cotentin", "Astro (Lisieux)", "Mantois"
+    ],
+    energies: [
+      "Gaz Naturel (BioGNV)", "Électrique batterie", "Électrique caténaire (750V)",
+      "Électrique", "Hydrogène", "Hybride (Diesel-Élec)",
+      "Diesel (Euro VI)", "Diesel (Euro V)", "Diesel (Euro IV)", "Diesel (Euro III)", "Diesel"
+    ],
+    girouettes: [
+      "Hanover LED Polychromes Oranges", "Hanover LED Polychromes Blanches",
+      "Hanover LED Oranges", "Hanover LED Blanches",
+      "AESYS LED Blanches", "AESYS LED Oranges", "Duhamel LED Couleur",
+      "Girouette à pastilles (Flip-Dot)", "Film / Bandeau"
+    ],
+    sivs: [
+      "Écran LCD", "Écran TFT double", "Écrans TFT SAEIV dynamiques",
+      "Bandeau LED", "Annonces sonores & visuelles", "Aucun"
+    ],
+    vehicleTypes: [
+      "Bus Standard (12m)", "Bus Articulé (18m)", "Bus Standard", "Bus Articulé",
+      "Midibus", "Minibus", "Minibus / Navette", "Tramway", "Autocar", "Autocar Interurbain"
     ]
   };
 }
@@ -191,13 +234,83 @@ function addPresetItem(category, value) {
   }
 }
 
+let editingPresetTarget = null; // { category, index }
+
+function renderAdminModalPreservingPresetsScroll(focusEditInput = false) {
+  const scrollBox = document.getElementById('presets-scroll-container');
+  const prevScroll = scrollBox ? scrollBox.scrollTop : 0;
+  renderAdminModalContent();
+  const nextBox = document.getElementById('presets-scroll-container');
+  if (nextBox) nextBox.scrollTop = prevScroll;
+  if (focusEditInput) {
+    const inp = document.getElementById('edit-preset-input');
+    if (inp) {
+      inp.focus();
+      inp.select();
+    }
+  }
+}
+
 function deletePresetItem(category, item) {
   const presets = getPresets();
   if (presets[category]) {
     presets[category] = presets[category].filter(i => i !== item);
     savePresets(presets);
     showToast(`"${item}" supprimé.`);
-    renderAdminModalContent();
+    renderAdminModalPreservingPresetsScroll();
+  }
+}
+
+function deletePresetByIndex(category, index) {
+  const presets = getPresets();
+  if (!Array.isArray(presets[category]) || index < 0 || index >= presets[category].length) return;
+  const removed = presets[category][index];
+  presets[category].splice(index, 1);
+  if (editingPresetTarget && editingPresetTarget.category === category) {
+    editingPresetTarget = null;
+  }
+  savePresets(presets);
+  showToast(`"${removed}" supprimé.`);
+  renderAdminModalPreservingPresetsScroll();
+}
+
+function startEditPreset(category, index) {
+  editingPresetTarget = { category, index };
+  renderAdminModalPreservingPresetsScroll(true);
+}
+
+function cancelEditPreset() {
+  editingPresetTarget = null;
+  renderAdminModalPreservingPresetsScroll();
+}
+
+function saveEditPreset(category, index) {
+  const inp = document.getElementById('edit-preset-input');
+  if (!inp) return;
+  const newVal = inp.value.trim();
+  if (!newVal) {
+    showToast('La valeur ne peut pas être vide.');
+    inp.focus();
+    return;
+  }
+  const presets = getPresets();
+  if (!Array.isArray(presets[category]) || index < 0 || index >= presets[category].length) return;
+  const oldVal = presets[category][index];
+  presets[category][index] = newVal;
+  presets[category] = Array.from(new Set(presets[category])).sort();
+  editingPresetTarget = null;
+  savePresets(presets);
+  showToast(oldVal === newVal ? 'Aucune modification.' : `"${oldVal}" modifié en "${newVal}" !`);
+  renderAdminModalPreservingPresetsScroll();
+}
+
+function handleEditPresetKeydown(e, category, index) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    saveEditPreset(category, index);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    cancelEditPreset();
   }
 }
 
@@ -844,26 +957,39 @@ function getAdminTabContentHtml(presets, accounts) {
    TAB 1: VEHICLES & FLEET MANAGEMENT (LISTE & FORMULAIRE COMPLET A à Z)
    ========================================================================= */
 
-function parseLineAssignmentToObj(entry) {
-  if (!entry) return { lines: '', period: '', status: 'current' };
+function parseLineAssignmentToObj(entry, metaItem = null) {
+  if (!entry) {
+    return { lines: '', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false };
+  }
   if (typeof entry === 'object') {
     return {
       lines: entry.lines || '',
       period: entry.period || '',
-      status: entry.status === 'past' ? 'past' : 'current'
+      status: entry.status === 'past' ? 'past' : 'current',
+      network: entry.network || (metaItem && metaItem.network) || '',
+      customBg: entry.customBg || (metaItem && metaItem.customBg) || '',
+      customText: entry.customText || (metaItem && metaItem.customText) || '#FFFFFF',
+      shape: entry.shape || (metaItem && metaItem.shape) || 'square',
+      logoUrl: entry.logoUrl || (metaItem && metaItem.logoUrl) || '',
+      showCustomizer: !!(entry.customBg || entry.network || entry.logoUrl || (metaItem && (metaItem.customBg || metaItem.network || metaItem.logoUrl)))
     };
   }
   const str = String(entry).trim();
   const isPast = typeof isPastLineAssignment === 'function' ? isPastLineAssignment(str) : false;
   const parenMatch = str.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-  if (parenMatch) {
-    return {
-      lines: parenMatch[1].trim(),
-      period: parenMatch[2].trim(),
-      status: isPast ? 'past' : 'current'
-    };
-  }
-  return { lines: str, period: '', status: isPast ? 'past' : 'current' };
+  const base = parenMatch
+    ? { lines: parenMatch[1].trim(), period: parenMatch[2].trim(), status: isPast ? 'past' : 'current' }
+    : { lines: str, period: '', status: isPast ? 'past' : 'current' };
+  const m = metaItem || {};
+  return {
+    ...base,
+    network: m.network || '',
+    customBg: m.customBg || '',
+    customText: m.customText || '#FFFFFF',
+    shape: m.shape || 'square',
+    logoUrl: m.logoUrl || '',
+    showCustomizer: !!(m.customBg || m.network || m.logoUrl)
+  };
 }
 
 function loadVehicleForEdit(id) {
@@ -879,30 +1005,72 @@ function loadVehicleForEdit(id) {
     const mainMeta = rawHistory.find(h => h.type === 'photo_main_meta');
     tempMainPhotoMeta = {
       line: mainMeta ? (mainMeta.line || '') : '',
-      date: mainMeta ? (mainMeta.date || '') : ''
+      date: mainMeta ? (mainMeta.date || '') : '',
+      network: mainMeta ? (mainMeta.network || '') : '',
+      info: mainMeta ? (mainMeta.info || '') : ''
     };
     const engineMeta = rawHistory.find(h => h.type === 'engine_spec');
     tempVehicleEngine = target.engine || target.motorType || (engineMeta ? engineMeta.engine || '' : '');
     const gearboxMeta = rawHistory.find(h => h.type === 'gearbox_spec');
     tempVehicleGearbox = target.gearbox || target.transmission || (gearboxMeta ? gearboxMeta.gearbox || '' : '');
+    const batteryMeta = rawHistory.find(h => h.type === 'battery_spec');
+    tempVehicleBattery = target.battery || target.batteryType || target.batteryCapacity || (batteryMeta ? batteryMeta.battery || '' : '');
     const vinMeta = rawHistory.find(h => h.type === 'vin_spec');
     tempVehicleVin = target.chassis || target.vin || (vinMeta ? vinMeta.vin || '' : '');
+    const altMeta = rawHistory.find(h => h.type === 'alt_numbers');
+    tempVehicleAltNumbers = Array.isArray(target.altNumbers)
+      ? target.altNumbers.map(a => ({ number: a.number || '', label: a.label || '' }))
+      : (altMeta && Array.isArray(altMeta.numbers) ? altMeta.numbers.map(a => ({ number: a.number || '', label: a.label || '' })) : []);
+    const pInfoMeta = rawHistory.find(h => h.type === 'passenger_info');
+    const rawPInfo = (target.passengerInfo && typeof target.passengerInfo === 'object') ? target.passengerInfo : (pInfoMeta || {});
+    tempVehiclePassengerInfo = {
+      siv: rawPInfo.siv || '',
+      girouettes: Array.isArray(rawPInfo.girouettes)
+        ? rawPInfo.girouettes.map(g => ({ position: g.position || 'Girouette frontale', label: g.label || '', style: g.style || '' }))
+        : []
+    };
+    const statusChangeMeta = rawHistory.find(h => h.type === 'status_change');
+    tempVehicleReformInfo = {
+      date: target.reformDate || (statusChangeMeta ? statusChangeMeta.date || '' : ''),
+      note: target.reformNote || (statusChangeMeta ? statusChangeMeta.note || '' : '')
+    };
     tempVehicleExtraPhotos = rawHistory
       .filter(h => h.type === 'photo_gallery' && h.url)
-      .map(h => ({ url: h.url || '', author: h.author || '', line: h.line || '', date: h.date || '' }));
-    tempVehicleHistory = rawHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'gearbox_spec' && h.type !== 'vin_spec' && h.type !== 'last_modified');
-    tempVehicleLineAssignments = (target.lines || []).map(parseLineAssignmentToObj);
+      .map(h => ({
+        url: h.url || '',
+        author: h.author || '',
+        line: h.line || '',
+        date: h.date || '',
+        network: h.network || '',
+        info: h.info || ''
+      }));
+    const hiddenMetaTypes = new Set([
+      'operator_current', 'operator_past', 'photo_gallery', 'photo_main_meta',
+      'engine_spec', 'gearbox_spec', 'battery_spec', 'vin_spec', 'last_modified',
+      'alt_numbers', 'passenger_info', 'line_assignments_meta', 'status_change'
+    ]);
+    tempVehicleHistory = rawHistory.filter(h => h && !hiddenMetaTypes.has(h.type));
+    const assignMetaEntry = rawHistory.find(h => h.type === 'line_assignments_meta' && Array.isArray(h.items));
+    const assignMetaItems = assignMetaEntry ? assignMetaEntry.items : [];
+    tempVehicleLineAssignments = (target.lines || []).map((entry, idx) => {
+      const m = assignMetaItems.find(x => x && (x.raw === entry || (typeof entry === 'string' && x.lines && entry.startsWith(x.lines)))) || assignMetaItems[idx] || null;
+      return parseLineAssignmentToObj(entry, m);
+    });
   } else {
     tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
     tempVehicleHistory = [{ date: new Date().toISOString().split('T')[0], event: 'Mise en service.' }];
-    tempVehicleLineAssignments = [{ lines: 'L1', period: '', status: 'current' }];
+    tempVehicleLineAssignments = [{ lines: 'L1', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false }];
     tempVehiclePastOperators = [];
     tempVehicleCurrentOpPeriod = '';
     tempVehicleExtraPhotos = [];
-    tempMainPhotoMeta = { line: '', date: '' };
+    tempMainPhotoMeta = { line: '', date: '', network: '', info: '' };
     tempVehicleEngine = '';
     tempVehicleGearbox = '';
+    tempVehicleBattery = '';
     tempVehicleVin = '';
+    tempVehicleAltNumbers = [];
+    tempVehiclePassengerInfo = { siv: '', girouettes: [] };
+    tempVehicleReformInfo = { date: '', note: '' };
   }
 }
 
@@ -957,19 +1125,27 @@ function getVehicleListHtml() {
 }
 
 function renderAdminVehicleRow(v) {
+  const isActif = typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(v.status) : (v.status === 'Actuel');
+  const statusLbl = typeof formatVehicleStatusLabel === 'function' ? formatVehicleStatusLabel(v.status) : (v.status || 'En Service');
+  const altNums = typeof getVehicleAltNumbers === 'function' ? getVehicleAltNumbers(v) : [];
   return `
     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
       <td class="py-2.5 px-3 font-bold font-mono text-slate-900 dark:text-white flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full ${v.status === 'Actuel' ? 'bg-emerald-500' : 'bg-red-500'}"></span>
-        ${v.number}
+        <span class="w-2 h-2 rounded-full ${isActif ? 'bg-emerald-500' : 'bg-red-500'}"></span>
+        <span>${v.number}</span>
+        ${altNums.length > 0 ? `<span class="text-[10px] text-slate-400 font-normal">(${altNums.map(a => a.number).join(', ')})</span>` : ''}
       </td>
       <td class="py-2.5 px-3 font-semibold text-emerald-600 dark:text-emerald-400">${v.network || 'Twisto'}</td>
       <td class="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">${v.model}</td>
-      <td class="py-2.5 px-3 font-mono">${v.plate || v.registration || '-'}</td>
-      <td class="py-2.5 px-3">${v.energy || '-'}</td>
-      <td class="py-2.5 px-3">
-        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${v.status === 'Actuel' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'}">
-          ${v.status || 'Actuel'}
+      <td class="py-2.5 px-3 font-mono whitespace-nowrap">${v.plate || v.registration || '-'}</td>
+      <td class="py-2.5 px-3 whitespace-nowrap">
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${typeof getVehicleEnergyBadgeClass === 'function' ? getVehicleEnergyBadgeClass(v.energy) : ''}">
+          ${v.energy || '-'}
+        </span>
+      </td>
+      <td class="py-2.5 px-3 whitespace-nowrap">
+        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap ${isActif ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'}">
+          ${statusLbl}
         </span>
       </td>
       <td class="py-2.5 px-3 text-right">
@@ -991,13 +1167,16 @@ function filterAdminFleetList(q) {
   const tbody = document.getElementById('adm-fleet-table-body');
   if (!tbody) return;
 
-  const matches = fleetData.filter(v => 
-    v.number.toLowerCase().includes(query) ||
-    v.model.toLowerCase().includes(query) ||
-    (v.network && v.network.toLowerCase().includes(query)) ||
-    (v.registration && v.registration.toLowerCase().includes(query)) ||
-    (v.plate && v.plate.toLowerCase().includes(query))
-  ).slice(0, 50);
+  const matches = fleetData.filter(v => {
+    const alts = typeof getVehicleAltNumbers === 'function' ? getVehicleAltNumbers(v) : [];
+    const matchAlt = alts.some(a => a.number.toLowerCase().includes(query));
+    return v.number.toLowerCase().includes(query) ||
+      matchAlt ||
+      v.model.toLowerCase().includes(query) ||
+      (v.network && v.network.toLowerCase().includes(query)) ||
+      (v.registration && v.registration.toLowerCase().includes(query)) ||
+      (v.plate && v.plate.toLowerCase().includes(query));
+  }).slice(0, 50);
 
   tbody.innerHTML = matches.map(v => renderAdminVehicleRow(v)).join('');
   lucide.createIcons();
@@ -1007,14 +1186,18 @@ function startNewVehicleForm() {
   editingVehicleId = null;
   tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
   tempVehicleHistory = [{ date: new Date().toISOString().split('T')[0], event: 'Mise en service.' }];
-  tempVehicleLineAssignments = [{ lines: 'L1', period: '', status: 'current' }];
+  tempVehicleLineAssignments = [{ lines: 'L1', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false }];
   tempVehiclePastOperators = [];
   tempVehicleCurrentOpPeriod = '';
   tempVehicleExtraPhotos = [];
-  tempMainPhotoMeta = { line: '', date: '' };
+  tempMainPhotoMeta = { line: '', date: '', network: '', info: '' };
   tempVehicleEngine = '';
   tempVehicleGearbox = '';
+  tempVehicleBattery = '';
   tempVehicleVin = '';
+  tempVehicleAltNumbers = [];
+  tempVehiclePassengerInfo = { siv: '', girouettes: [] };
+  tempVehicleReformInfo = { date: '', note: '' };
   vehicleAdminSubView = 'form';
   renderAdminModalContent();
 }
@@ -1062,6 +1245,11 @@ function getVehicleFormHtml(editId = null, presets = null) {
       </div>
 
       <!-- 1. IDENTITÉ & EXPLOITANT -->
+      ${(() => {
+        const isFormActif = !v || (typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(v.status) : v.status === 'Actuel');
+        const curStatusVal = v ? (v.status || 'Actuel') : 'Actuel';
+        const curNetworkVal = v ? (v.network || 'Twisto') : 'Twisto';
+        return `
       <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
         <h4 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
           <i data-lucide="tag" class="w-4 h-4 text-emerald-600"></i> 1. Identité & Exploitation
@@ -1070,47 +1258,74 @@ function getVehicleFormHtml(editId = null, presets = null) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Réseau de transport *</label>
-            <select id="adm-network" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-600 dark:text-emerald-400">
-              <option value="Twisto" ${v && v.network && v.network.includes('Twisto') ? 'selected' : ''}>Twisto (Caen la mer)</option>
-              <option value="Astuce (Rouen)" ${v && v.network && v.network.includes('Astuce') ? 'selected' : ''}>Astuce (Rouen Normandie)</option>
-              <option value="LiA (Le Havre)" ${v && v.network && v.network.includes('LiA') ? 'selected' : ''}>LiA (Le Havre Métropole)</option>
-              <option value="Nomad Car (Normandie)" ${v && v.network && v.network.includes('Nomad') ? 'selected' : ''}>Nomad Car (Région Normandie)</option>
-            </select>
+            <input type="text" id="adm-network" list="presets-networks-list" required value="${escapeMagAttr(curNetworkVal)}" placeholder="ex: Twisto, Astuce, Fil Bleu..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold text-emerald-600 dark:text-emerald-400" />
+            <datalist id="presets-networks-list">
+              ${(presets.networks || []).map(net => `<option value="${escapeMagAttr(net)}"></option>`).join('')}
+            </datalist>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Numéro de Parc *</label>
-            <input type="text" id="adm-number" required value="${v ? v.number : ''}" placeholder="ex: 5290 ou 1025" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono font-bold" />
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Numéro de Parc principal *</label>
+            <input type="text" id="adm-number" required value="${v ? escapeMagAttr(v.number) : ''}" placeholder="ex: 5290 ou 206" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono font-bold" />
           </div>
 
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Statut *</label>
-            <select id="adm-status" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold">
-              <option value="Actuel" ${v && v.status === 'Actuel' ? 'selected' : ''}>Actuel (En service actif)</option>
-              <option value="Réformé" ${v && v.status === 'Réformé' ? 'selected' : ''}>Réformé (Hors service)</option>
-              <option value="Cédé" ${v && v.status === 'Cédé' ? 'selected' : ''}>Cédé / Vendu à un tiers</option>
-              <option value="Préservé" ${v && v.status === 'Préservé' ? 'selected' : ''}>Préservé (Collection)</option>
+            <select id="adm-status" onchange="handleVehicleStatusChange(this.value)" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold">
+              <option value="Actuel" ${isFormActif ? 'selected' : ''}>En Service (Actif)</option>
+              <option value="Réformé" ${curStatusVal === 'Réformé' ? 'selected' : ''}>Réformé (Hors service)</option>
+              <option value="Cédé" ${curStatusVal === 'Cédé' ? 'selected' : ''}>Cédé / Vendu à un tiers</option>
+              <option value="Préservé" ${curStatusVal === 'Préservé' ? 'selected' : ''}>Préservé (Collection)</option>
             </select>
+          </div>
+        </div>
+
+        <!-- Autres numéros de parc (optionnel) -->
+        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Autres numéros de parc (si le véhicule a plusieurs numéros)</span>
+            <button type="button" onclick="addAltNumberRow()" class="px-2.5 py-1 bg-white dark:bg-slate-900 hover:bg-emerald-50 text-emerald-700 dark:text-emerald-300 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold transition">+ Ajouter un N° de parc</button>
+          </div>
+          <div id="adm-alt-numbers-container" class="space-y-2">
+            ${renderAltNumbersRowsHtml()}
+          </div>
+        </div>
+
+        <!-- Info réforme / hors service -->
+        <div id="adm-reform-box" class="${isFormActif ? 'hidden' : ''} p-3 bg-red-50/80 dark:bg-red-950/30 rounded-xl border border-red-200 dark:border-red-900/60 space-y-2.5">
+          <div class="flex items-center gap-2 text-xs font-bold text-red-700 dark:text-red-300">
+            <i data-lucide="archive" class="w-4 h-4"></i>
+            <span>Véhicule hors service : les champs "actuels" ci-dessous deviennent facultatifs et l'événement sera affiché dans l'historique.</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-red-700 dark:text-red-300 mb-1">Date de réforme / retrait</label>
+              <input type="date" id="adm-reform-date" value="${escapeMagAttr(tempVehicleReformInfo.date || '')}" class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 rounded-lg outline-none focus:ring-2 focus:ring-red-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-bold text-red-700 dark:text-red-300 mb-1">Précision / Motif (optionnel)</label>
+              <input type="text" id="adm-reform-note" value="${escapeMagAttr(tempVehicleReformInfo.note || '')}" placeholder="ex: Retiré suite à l'arrivée des Urbanway GNV, ferraillé..." class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 rounded-lg outline-none focus:ring-2 focus:ring-red-500" />
+            </div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Exploitant actuel *</label>
-            <input type="text" id="adm-operator" list="presets-operators-list" required value="${v ? v.operator || '' : 'Keolis Caen la mer'}" placeholder="Sélectionnez ou tapez l'exploitant" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
+            <label id="adm-operator-label" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">${isFormActif ? 'Exploitant actuel *' : 'Dernier exploitant (optionnel)'}</label>
+            <input type="text" id="adm-operator" list="presets-operators-list" ${isFormActif ? 'required' : ''} value="${v ? escapeMagAttr(v.operator || '') : 'Keolis Caen la mer'}" placeholder="Sélectionnez ou tapez l'exploitant" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
             <datalist id="presets-operators-list">
-              ${presets.operators.map(o => `<option value="${o}"></option>`).join('')}
+              ${presets.operators.map(o => `<option value="${escapeMagAttr(o)}"></option>`).join('')}
             </datalist>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Dépôt actuel</label>
-            <input type="text" id="adm-depot" value="${v ? v.depot || '' : 'Dépôt d\'Hérouville Sphère'}" placeholder="ex: Dépôt d'Hérouville Sphère" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <label id="adm-depot-label" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">${isFormActif ? 'Dépôt actuel' : 'Dernier dépôt (optionnel)'}</label>
+            <input type="text" id="adm-depot" value="${v ? escapeMagAttr(v.depot || '') : 'Dépôt d\'Hérouville Sphère'}" placeholder="${isFormActif ? 'ex: Dépôt d\'Hérouville Sphère' : 'Facultatif si réformé'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Période (exploitant actuel)</label>
-            <input type="text" id="adm-operator-period" value="${tempVehicleCurrentOpPeriod || ''}" placeholder="ex: Depuis Avril 2026" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <label id="adm-operator-period-label" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">${isFormActif ? 'Période (exploitant actuel)' : 'Période (dernier exploitant)'}</label>
+            <input type="text" id="adm-operator-period" value="${escapeMagAttr(tempVehicleCurrentOpPeriod || '')}" placeholder="ex: Depuis Avril 2026" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
         </div>
 
@@ -1125,6 +1340,8 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
         </div>
       </div>
+        `;
+      })()}
 
       <!-- 2. FICHE TECHNIQUE & MOTORISATION -->
       <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
@@ -1150,28 +1367,29 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Type de matériel</label>
-            <select id="adm-type" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold">
-              <option value="Bus Standard" ${v && v.type === 'Bus Standard' ? 'selected' : ''}>Bus Standard (12m)</option>
-              <option value="Bus Articulé" ${v && v.type === 'Bus Articulé' ? 'selected' : ''}>Bus Articulé (18m)</option>
-              <option value="Tramway" ${v && v.type === 'Tramway' ? 'selected' : ''}>Tramway (33m)</option>
-              <option value="Minibus" ${v && v.type && v.type.includes('Minibus') ? 'selected' : ''}>Minibus / Navette</option>
-              <option value="Autocar" ${v && v.type === 'Autocar' ? 'selected' : ''}>Autocar Interurbain</option>
-            </select>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Type de matériel (choix ou saisie libre)</label>
+            <input type="text" id="adm-type" list="presets-types-list" value="${escapeMagAttr(v ? (v.type || 'Bus Standard (12m)') : 'Bus Standard (12m)')}" placeholder="ex: Bus Standard (12m), Bus Articulé (18m), Minibus..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
+            <datalist id="presets-types-list">
+              ${(presets.vehicleTypes || []).map(vt => `<option value="${escapeMagAttr(vt)}"></option>`).join('')}
+            </datalist>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Énergie / Motorisation</label>
-            <select id="adm-energy" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold">
-              <option value="Gaz Naturel (BioGNV)" ${v && v.energy && /gnv|gaz/i.test(v.energy) ? 'selected' : ''}>Gaz Naturel (BioGNV)</option>
-              <option value="Électrique (750V)" ${v && v.energy && /électrique|electrique/i.test(v.energy) ? 'selected' : ''}>Électrique (750V / Batterie)</option>
-              <option value="Hybride (Diesel-Élec)" ${v && v.energy && /hybride/i.test(v.energy) ? 'selected' : ''}>Hybride (Diesel-Élec)</option>
-              <option value="Diesel (Euro VI)" ${v && v.energy && /\beuro\s*vi\b/i.test(v.energy) ? 'selected' : ''}>Diesel (Euro VI)</option>
-              <option value="Diesel (Euro V)" ${v && v.energy && /\beuro\s*(v|iv)\b/i.test(v.energy) ? 'selected' : ''}>Diesel (Euro V / IV)</option>
-              <option value="Diesel" ${v && v.energy && /^diesel$/i.test(v.energy.trim()) ? 'selected' : ''}>Diesel</option>
-            </select>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Énergie / Motorisation (choix ou saisie libre)</label>
+            <input type="text" id="adm-energy" list="presets-energies-list" value="${v ? escapeMagAttr(v.energy || 'Gaz Naturel (BioGNV)') : 'Gaz Naturel (BioGNV)'}" placeholder="ex: Diesel Euro V, Électrique batterie, Caténaire..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
+            <datalist id="presets-energies-list">
+              ${(presets.energies || []).map(en => `<option value="${escapeMagAttr(en)}"></option>`).join('')}
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Batterie (optionnel)</label>
+            <input type="text" id="adm-battery" list="presets-batteries-list" value="${(tempVehicleBattery || '').replace(/"/g, '&quot;')}" placeholder="ex: LFP 350 kWh, Forsee Power..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
+            <datalist id="presets-batteries-list">
+              ${(presets.batteries || []).map(bat => `<option value="${bat}"></option>`).join('')}
+            </datalist>
           </div>
 
           <div>
@@ -1182,7 +1400,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
             </datalist>
           </div>
 
-          <div>
+          <div class="lg:col-span-2">
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Boîte de vitesses</label>
             <input type="text" id="adm-gearbox" list="presets-gearboxes-list" value="${(tempVehicleGearbox || '').replace(/"/g, '&quot;')}" placeholder="ex: ZF EcoLife, Voith DIWA.6..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
             <datalist id="presets-gearboxes-list">
@@ -1273,6 +1491,39 @@ function getVehicleFormHtml(editId = null, presets = null) {
             </span>
           `).join('')}
         </div>
+
+        <!-- Informations Voyageurs : SIV & Girouettes -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h5 class="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <i data-lucide="monitor" class="w-4 h-4 text-emerald-600"></i> Informations voyageurs (SIV &amp; Girouettes)
+              </h5>
+              <p class="text-[11px] text-slate-400">Configurez le SIV et plusieurs types de girouettes (LED orange, blanche, polychrome, à pastilles...).</p>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="applyDefaultGirouetteSet('orange')" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition">+ Pack LED Orange</button>
+              <button type="button" onclick="applyDefaultGirouetteSet('white')" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold transition">+ Pack LED Blanche</button>
+              <button type="button" onclick="addGirouetteRow()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition">+ Ajouter une girouette</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+            <label class="sm:col-span-3 text-xs font-bold text-slate-600 dark:text-slate-300">SIV (Affichage intérieur)</label>
+            <input type="text" id="adm-siv" list="presets-sivs-list" value="${escapeMagAttr(tempVehiclePassengerInfo.siv || '')}" oninput="tempVehiclePassengerInfo.siv = this.value" placeholder="ex: Écran LCD, Écrans TFT, Bandeau LED..." class="sm:col-span-9 px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+            <datalist id="presets-sivs-list">
+              ${(presets.sivs || []).map(s => `<option value="${escapeMagAttr(s)}"></option>`).join('')}
+            </datalist>
+          </div>
+
+          <datalist id="presets-girouettes-list">
+            ${(presets.girouettes || []).map(g => `<option value="${escapeMagAttr(g)}"></option>`).join('')}
+          </datalist>
+
+          <div id="adm-girouettes-container" class="space-y-2">
+            ${renderGirouettesRowsHtml()}
+          </div>
+        </div>
       </div>
 
       <!-- 4. HISTORIQUE CHRONOLOGIQUE -->
@@ -1355,31 +1606,43 @@ function getVehicleFormHtml(editId = null, presets = null) {
           const rawMainUrl = v ? (v.photo || (v.photos && v.photos[0] ? v.photos[0].url : '') || '') : '';
           const cleanMainUrl = rawMainUrl && !rawMainUrl.includes('no-photo-bus-tram.jpg') ? rawMainUrl : '';
           return `
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-              <div class="sm:col-span-5">
-                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Photo principale (optionnelle — URL, PC ou vide)</label>
-                <div class="flex gap-1.5 items-center">
-                  <input type="text" id="adm-photo" value="${cleanMainUrl.replace(/"/g, '&quot;')}" oninput="previewPhoto('adm-photo-preview', this.value)" placeholder="Laisser vide = aucune photo" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
-                  <label class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Importer une image depuis votre PC">
-                    <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i> PC
-                    <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'main')" />
-                  </label>
-                  <div id="adm-photo-preview" class="w-10 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
-                    ${cleanMainUrl ? `<img src="${cleanMainUrl}" class="w-full h-full object-cover" />` : '<i data-lucide="image-off" class="w-4 h-4"></i>'}
+            <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div class="sm:col-span-5">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Photo principale (optionnelle — URL, PC ou vide)</label>
+                  <div class="flex gap-1.5 items-center">
+                    <input type="text" id="adm-photo" value="${cleanMainUrl.replace(/"/g, '&quot;')}" oninput="previewPhoto('adm-photo-preview', this.value)" placeholder="Laisser vide = aucune photo" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <label class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Importer une image depuis votre PC">
+                      <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i> PC
+                      <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'main')" />
+                    </label>
+                    <div id="adm-photo-preview" class="w-10 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
+                      ${cleanMainUrl ? `<img src="${cleanMainUrl}" class="w-full h-full object-cover" />` : '<i data-lucide="image-off" class="w-4 h-4"></i>'}
+                    </div>
                   </div>
                 </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">&copy; Photographe</label>
+                  <input type="text" id="adm-author" value="${v ? escapeMagAttr(v.photoAuthor || (v.photos && v.photos[0] ? v.photos[0].author : '') || 'Alexs_14') : 'Alexs_14'}" placeholder="ex: Alexs_14" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ligne (logo auto)</label>
+                  <input type="text" id="adm-photo-line" value="${escapeMagAttr(tempMainPhotoMeta.line || '')}" placeholder="ex: 1, T1, 12" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date</label>
+                  <input type="date" id="adm-photo-date" value="${escapeMagAttr(tempMainPhotoMeta.date || '')}" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                </div>
               </div>
-              <div class="sm:col-span-3">
-                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">&copy; Photographe</label>
-                <input type="text" id="adm-author" value="${v ? v.photoAuthor || (v.photos && v.photos[0] ? v.photos[0].author : '') || 'Alexs_14' : 'Alexs_14'}" placeholder="ex: Alexs_14" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ligne</label>
-                <input type="text" id="adm-photo-line" value="${(tempMainPhotoMeta.line || '').replace(/"/g, '&quot;')}" placeholder="ex: Ligne 12" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date</label>
-                <input type="date" id="adm-photo-date" value="${(tempMainPhotoMeta.date || '').replace(/"/g, '&quot;')}" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div class="sm:col-span-4">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Réseau sur la photo (optionnel)</label>
+                  <input type="text" id="adm-photo-network" list="presets-networks-list" value="${escapeMagAttr(tempMainPhotoMeta.network || '')}" placeholder="Par défaut : réseau du véhicule" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                </div>
+                <div class="sm:col-span-8">
+                  <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Infos complémentaires sur la photo (lieu, girouette, contexte...)</label>
+                  <input type="text" id="adm-photo-info" value="${escapeMagAttr(tempMainPhotoMeta.info || '')}" placeholder="ex: Vu à Caen Théâtre sur la Liane 1, girouette spéciale..." class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                </div>
               </div>
             </div>
           `;
@@ -1507,23 +1770,223 @@ function refreshVehicleFormHistory() {
   }
 }
 
-function renderLineAssignmentsRowsHtml() {
-  if (!tempVehicleLineAssignments || tempVehicleLineAssignments.length === 0) {
-    return `<p class="text-[11px] text-slate-400 italic">Aucune affectation renseignée. Cliquez sur "+ Ajouter une affectation".</p>`;
+function handleVehicleStatusChange(newStatus) {
+  const isActif = typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(newStatus) : (newStatus === 'Actuel');
+  const reformBox = document.getElementById('adm-reform-box');
+  const opInput = document.getElementById('adm-operator');
+  const opLabel = document.getElementById('adm-operator-label');
+  const depotInput = document.getElementById('adm-depot');
+  const depotLabel = document.getElementById('adm-depot-label');
+  const opPerLabel = document.getElementById('adm-operator-period-label');
+  if (reformBox) reformBox.classList.toggle('hidden', isActif);
+  if (opInput) opInput.required = isActif;
+  if (opLabel) opLabel.textContent = isActif ? 'Exploitant actuel *' : 'Dernier exploitant (optionnel)';
+  if (depotLabel) depotLabel.textContent = isActif ? 'Dépôt actuel' : 'Dernier dépôt (optionnel)';
+  if (depotInput && !isActif && depotInput.value === "Dépôt d'Hérouville Sphère") {
+    depotInput.placeholder = 'Facultatif si réformé';
   }
-  return tempVehicleLineAssignments.map((item, idx) => `
-    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 bg-white dark:bg-slate-900 rounded-xl border ${item.status === 'past' ? 'border-red-200 dark:border-red-900/60' : 'border-emerald-200 dark:border-emerald-900/60'}">
-      <input type="text" value="${(item.lines || '').replace(/"/g, '&quot;')}" oninput="updateLineAssignmentField(${idx}, 'lines', this.value)" placeholder="Lignes (ex: NVCV, 21)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-      <input type="text" value="${(item.period || '').replace(/"/g, '&quot;')}" oninput="updateLineAssignmentField(${idx}, 'period', this.value)" placeholder="Période (ex: Depuis Avril 2026)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-      <select onchange="updateLineAssignmentField(${idx}, 'status', this.value); refreshLineAssignmentsRows();" class="sm:col-span-3 px-2 py-1.5 text-xs font-bold rounded-lg border outline-none ${item.status === 'past' ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}">
-        <option value="current" ${item.status !== 'past' ? 'selected' : ''}>Actuelle (Vert)</option>
-        <option value="past" ${item.status === 'past' ? 'selected' : ''}>Ancienne (Rouge)</option>
-      </select>
-      <button type="button" onclick="removeLineAssignmentRow(${idx})" class="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
+  if (opPerLabel) opPerLabel.textContent = isActif ? 'Période (exploitant actuel)' : 'Période (dernier exploitant)';
+}
+
+function renderAltNumbersRowsHtml() {
+  if (!tempVehicleAltNumbers || tempVehicleAltNumbers.length === 0) {
+    return `<p class="text-[11px] text-slate-400 italic">Aucun numéro secondaire. Utile si le véhicule possède plusieurs numéros de parc (ex: 71, ex-1042...).</p>`;
+  }
+  return tempVehicleAltNumbers.map((item, idx) => `
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+      <input type="text" value="${escapeMagAttr(item.number || '')}" oninput="updateAltNumberField(${idx}, 'number', this.value)" placeholder="Autre N° de parc (ex: 71)" class="sm:col-span-5 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-mono font-bold" />
+      <input type="text" value="${escapeMagAttr(item.label || '')}" oninput="updateAltNumberField(${idx}, 'label', this.value)" placeholder="Précision / Réseau (ex: Ancien n°, Affrété...)" class="sm:col-span-6 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+      <button type="button" onclick="removeAltNumberRow(${idx})" class="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
       </button>
     </div>
   `).join('');
+}
+
+function refreshAltNumbersRows() {
+  const c = document.getElementById('adm-alt-numbers-container');
+  if (c) {
+    c.innerHTML = renderAltNumbersRowsHtml();
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [c] });
+  }
+}
+
+function addAltNumberRow() {
+  tempVehicleAltNumbers.push({ number: '', label: '' });
+  refreshAltNumbersRows();
+}
+
+function removeAltNumberRow(idx) {
+  tempVehicleAltNumbers.splice(idx, 1);
+  refreshAltNumbersRows();
+}
+
+function updateAltNumberField(idx, field, value) {
+  if (tempVehicleAltNumbers[idx]) tempVehicleAltNumbers[idx][field] = value;
+}
+
+function renderGirouettesRowsHtml() {
+  const list = (tempVehiclePassengerInfo && Array.isArray(tempVehiclePassengerInfo.girouettes))
+    ? tempVehiclePassengerInfo.girouettes
+    : [];
+  if (list.length === 0) {
+    return `<p class="text-[11px] text-slate-400 italic">Aucune girouette configurée. Cliquez sur "+ Ajouter une girouette" ou choisissez un pack rapide.</p>`;
+  }
+  const styles = [
+    { val: '', label: 'Auto (selon texte)' },
+    { val: 'orange', label: 'LED Orange' },
+    { val: 'white', label: 'LED Blanche' },
+    { val: 'polychrome-orange', label: 'LED Polychrome + Orange' },
+    { val: 'polychrome-white', label: 'LED Polychrome + Blanc' },
+    { val: 'pastille', label: 'Pastilles (Flip-Dot)' },
+    { val: 'film', label: 'Film / Bandeau' },
+    { val: 'lcd', label: 'Écran LCD / TFT' }
+  ];
+  return list.map((g, idx) => `
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+      <input type="text" value="${escapeMagAttr(g.position || '')}" oninput="updateGirouetteField(${idx}, 'position', this.value)" placeholder="Position (ex: Girouette frontale)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold" />
+      <input type="text" list="presets-girouettes-list" value="${escapeMagAttr(g.label || '')}" oninput="updateGirouetteField(${idx}, 'label', this.value)" placeholder="Type (ex: Hanover LED Oranges, À pastilles...)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+      <select onchange="updateGirouetteField(${idx}, 'style', this.value); refreshGirouettesRows();" class="sm:col-span-3 px-2 py-1.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
+        ${styles.map(s => `<option value="${s.val}" ${(g.style || '') === s.val ? 'selected' : ''}>${s.label}</option>`).join('')}
+      </select>
+      <button type="button" onclick="removeGirouetteRow(${idx})" class="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  `).join('');
+}
+
+function refreshGirouettesRows() {
+  const c = document.getElementById('adm-girouettes-container');
+  if (c) {
+    c.innerHTML = renderGirouettesRowsHtml();
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [c] });
+  }
+}
+
+function addGirouetteRow(position = 'Girouette frontale', label = '', style = '') {
+  if (!tempVehiclePassengerInfo) tempVehiclePassengerInfo = { siv: '', girouettes: [] };
+  if (!Array.isArray(tempVehiclePassengerInfo.girouettes)) tempVehiclePassengerInfo.girouettes = [];
+  const defaults = ['Girouette frontale', 'Girouette latérale', 'Girouette arrière', 'Girouette intérieure'];
+  const nextPos = position || defaults[tempVehiclePassengerInfo.girouettes.length % defaults.length];
+  tempVehiclePassengerInfo.girouettes.push({ position: nextPos, label, style });
+  refreshGirouettesRows();
+}
+
+function removeGirouetteRow(idx) {
+  if (tempVehiclePassengerInfo && Array.isArray(tempVehiclePassengerInfo.girouettes)) {
+    tempVehiclePassengerInfo.girouettes.splice(idx, 1);
+    refreshGirouettesRows();
+  }
+}
+
+function updateGirouetteField(idx, field, value) {
+  if (tempVehiclePassengerInfo && tempVehiclePassengerInfo.girouettes && tempVehiclePassengerInfo.girouettes[idx]) {
+    tempVehiclePassengerInfo.girouettes[idx][field] = value;
+  }
+}
+
+function applyDefaultGirouetteSet(kind) {
+  if (!tempVehiclePassengerInfo) tempVehiclePassengerInfo = { siv: '', girouettes: [] };
+  if (kind === 'orange') {
+    if (!tempVehiclePassengerInfo.siv) tempVehiclePassengerInfo.siv = 'Écran LCD';
+    tempVehiclePassengerInfo.girouettes = [
+      { position: 'Girouette frontale', label: 'Hanover LED Polychromes Oranges', style: 'polychrome-orange' },
+      { position: 'Girouette latérale', label: 'Hanover LED Oranges', style: 'orange' },
+      { position: 'Girouette arrière', label: 'Hanover LED Oranges', style: 'orange' }
+    ];
+  } else {
+    if (!tempVehiclePassengerInfo.siv) tempVehiclePassengerInfo.siv = 'Écran TFT';
+    tempVehiclePassengerInfo.girouettes = [
+      { position: 'Girouette frontale', label: 'Hanover LED Blanches', style: 'white' },
+      { position: 'Girouette latérale', label: 'Hanover LED Blanches', style: 'white' },
+      { position: 'Girouette arrière', label: 'Hanover LED Blanches', style: 'white' }
+    ];
+  }
+  const sivEl = document.getElementById('adm-siv');
+  if (sivEl) sivEl.value = tempVehiclePassengerInfo.siv;
+  refreshGirouettesRows();
+}
+
+function renderLineAssignmentsRowsHtml() {
+  if (!tempVehicleLineAssignments || tempVehicleLineAssignments.length === 0) {
+    return `<p class="text-[11px] text-slate-400 italic">Aucune affectation renseignée. Cliquez sur "+ Ajouter une affectation".</p>`;
+  }
+  return tempVehicleLineAssignments.map((item, idx) => {
+    const bgVal = item.customBg || '#00875A';
+    const txtVal = item.customText || '#FFFFFF';
+    const shape = item.shape || 'square';
+    const previewLabel = (item.lines || 'L1').split(/[,/]+/)[0].trim().replace(/^(Liane|Ligne)\s+/i, '') || '1';
+    const shapeCls = shape === 'pill' ? 'rounded-full px-3' : (shape === 'circle' ? 'rounded-full w-7 h-7 p-0' : 'rounded-lg px-2.5');
+    return `
+    <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border ${item.status === 'past' ? 'border-red-200 dark:border-red-900/60' : 'border-emerald-200 dark:border-emerald-900/60'} space-y-2">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+        <input type="text" value="${escapeMagAttr(item.lines || '')}" oninput="updateLineAssignmentField(${idx}, 'lines', this.value)" placeholder="Lignes (ex: C1, F1, 21)" class="sm:col-span-3 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-bold" />
+        <input type="text" list="presets-networks-list" value="${escapeMagAttr(item.network || '')}" oninput="updateLineAssignmentField(${idx}, 'network', this.value)" placeholder="Réseau (optionnel: Astuce...)" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <input type="text" value="${escapeMagAttr(item.period || '')}" oninput="updateLineAssignmentField(${idx}, 'period', this.value)" placeholder="Période (ex: Depuis Avril 2026)" class="sm:col-span-3 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <select onchange="updateLineAssignmentField(${idx}, 'status', this.value); refreshLineAssignmentsRows();" class="sm:col-span-2 px-2 py-1.5 text-xs font-bold rounded-lg border outline-none ${item.status === 'past' ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800' : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'}">
+          <option value="current" ${item.status !== 'past' ? 'selected' : ''}>Actuelle (Vert)</option>
+          <option value="past" ${item.status === 'past' ? 'selected' : ''}>Ancienne (Rouge)</option>
+        </select>
+        <div class="sm:col-span-2 flex items-center justify-end gap-1">
+          <button type="button" onclick="toggleLineAssignmentCustomizer(${idx})" class="px-2 py-1.5 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${item.showCustomizer ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-emerald-50'}" title="Personnaliser le logo de la ligne">
+            <i data-lucide="palette" class="w-3.5 h-3.5"></i> Logo
+          </button>
+          <button type="button" onclick="removeLineAssignmentRow(${idx})" class="p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+      ${item.showCustomizer ? `
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-[11px]">
+          <div class="sm:col-span-3 flex items-center gap-2">
+            <span class="font-bold text-slate-500">Fond :</span>
+            <input type="color" value="${escapeMagAttr(bgVal)}" oninput="updateLineAssignmentField(${idx}, 'customBg', this.value); refreshLineAssignmentsRows();" class="w-7 h-7 rounded border border-slate-300 cursor-pointer p-0 bg-transparent" />
+            <span class="font-bold text-slate-500">Texte :</span>
+            <select onchange="updateLineAssignmentField(${idx}, 'customText', this.value); refreshLineAssignmentsRows();" class="px-1.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded outline-none">
+              <option value="#FFFFFF" ${txtVal.toUpperCase() === '#FFFFFF' ? 'selected' : ''}>Blanc</option>
+              <option value="#0F172A" ${txtVal.toUpperCase() !== '#FFFFFF' ? 'selected' : ''}>Noir</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 flex items-center gap-1.5">
+            <span class="font-bold text-slate-500">Forme :</span>
+            <select onchange="updateLineAssignmentField(${idx}, 'shape', this.value); refreshLineAssignmentsRows();" class="flex-1 px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded outline-none">
+              <option value="square" ${shape === 'square' ? 'selected' : ''}>Carré arrondi</option>
+              <option value="pill" ${shape === 'pill' ? 'selected' : ''}>Pilule</option>
+              <option value="circle" ${shape === 'circle' ? 'selected' : ''}>Rond</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4 flex items-center gap-1">
+            <input type="text" value="${escapeMagAttr(item.logoUrl || '')}" oninput="updateLineAssignmentField(${idx}, 'logoUrl', this.value)" placeholder="Logo image (URL ou PC, opt.)" class="flex-1 min-w-0 px-2 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded outline-none" />
+            <label class="px-2 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 border border-slate-200 dark:border-slate-700 rounded font-bold cursor-pointer whitespace-nowrap" title="Importer un logo depuis le PC">
+              PC
+              <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'line-logo', ${idx})" />
+            </label>
+          </div>
+          <div class="sm:col-span-2 flex items-center justify-end gap-1.5">
+            <span class="py-1 ${shapeCls} text-xs font-black inline-flex items-center justify-center min-w-[28px] shadow-sm" style="background:${bgVal};color:${txtVal};">${item.logoUrl ? `<img src="${escapeMagAttr(item.logoUrl)}" class="h-4 w-auto object-contain mr-1" />` : ''}${escapeMagAttr(previewLabel)}</span>
+            <button type="button" onclick="resetLineAssignmentLogo(${idx})" class="text-[10px] text-slate-400 hover:text-red-500 underline" title="Réinitialiser le logo">Reset</button>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+  }).join('');
+}
+
+function toggleLineAssignmentCustomizer(idx) {
+  if (!tempVehicleLineAssignments[idx]) return;
+  tempVehicleLineAssignments[idx].showCustomizer = !tempVehicleLineAssignments[idx].showCustomizer;
+  refreshLineAssignmentsRows();
+}
+
+function resetLineAssignmentLogo(idx) {
+  if (!tempVehicleLineAssignments[idx]) return;
+  tempVehicleLineAssignments[idx].customBg = '';
+  tempVehicleLineAssignments[idx].customText = '#FFFFFF';
+  tempVehicleLineAssignments[idx].shape = 'square';
+  tempVehicleLineAssignments[idx].logoUrl = '';
+  refreshLineAssignmentsRows();
 }
 
 function refreshLineAssignmentsRows() {
@@ -1535,7 +1998,7 @@ function refreshLineAssignmentsRows() {
 }
 
 function addLineAssignmentRow() {
-  tempVehicleLineAssignments.push({ lines: '', period: '', status: 'current' });
+  tempVehicleLineAssignments.push({ lines: '', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false });
   refreshLineAssignmentsRows();
 }
 
@@ -1633,6 +2096,16 @@ async function handleLocalPhotoUpload(inputEl, target, index = 0) {
       const galInput = document.getElementById('adm-photo-url');
       if (galInput) galInput.value = dataUrl;
       previewPhoto('adm-photo-live-preview', dataUrl);
+    } else if (target === 'news') {
+      const newsInput = document.getElementById('adm-art-img');
+      if (newsInput) newsInput.value = dataUrl;
+      previewPhoto('adm-art-img-preview', dataUrl);
+    } else if (target === 'news-extra' && Array.isArray(tempNewsMeta.extraImages) && tempNewsMeta.extraImages[index] !== undefined) {
+      tempNewsMeta.extraImages[index] = dataUrl;
+      refreshMagExtraImagesList();
+    } else if (target === 'line-logo' && tempVehicleLineAssignments[index]) {
+      tempVehicleLineAssignments[index].logoUrl = dataUrl;
+      refreshLineAssignmentsRows();
     }
   } catch (err) {
     console.error('Erreur import image:', err);
@@ -1647,6 +2120,10 @@ function clearVehicleMainPhoto() {
   if (lineInput) lineInput.value = '';
   const dateInput = document.getElementById('adm-photo-date');
   if (dateInput) dateInput.value = '';
+  const netInput = document.getElementById('adm-photo-network');
+  if (netInput) netInput.value = '';
+  const infoInput = document.getElementById('adm-photo-info');
+  if (infoInput) infoInput.value = '';
   const preview = document.getElementById('adm-photo-preview');
   if (preview) {
     preview.innerHTML = `<i data-lucide="image-off" class="w-4 h-4 text-slate-400"></i>`;
@@ -1663,6 +2140,8 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
       url: vehicle.photo,
       author: vehicle.photoAuthor || 'Alexs_14',
       line: (mainMeta && mainMeta.line) || '',
+      network: (mainMeta && mainMeta.network) || vehicle.network || 'Twisto',
+      info: (mainMeta && mainMeta.info) || '',
       date: (mainMeta && mainMeta.date) || vehicle.serviceDate || new Date().toISOString().split('T')[0]
     });
   }
@@ -1672,6 +2151,8 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
         url: p.url.trim(),
         author: (p.author || vehicle.photoAuthor || 'Alexs_14').trim(),
         line: (p.line || '').trim(),
+        network: (p.network || vehicle.network || 'Twisto').trim(),
+        info: (p.info || '').trim(),
         date: (p.date || vehicle.serviceDate || new Date().toISOString().split('T')[0]).trim()
       });
     }
@@ -1682,13 +2163,24 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
   let addedCount = 0;
   photosToSync.forEach((item, idx) => {
     const title = `${vehicle.model} • N°${vehicle.number}`;
-    const location = `${item.line ? item.line + ' • ' : ''}${vehicle.network || 'Twisto'}`;
+    const baseLocation = `${item.line ? item.line + ' • ' : ''}${item.network || vehicle.network || 'Twisto'}`;
+    const packedLocation = typeof serializeGalleryLocationMeta === 'function'
+      ? serializeGalleryLocationMeta({
+          location: baseLocation,
+          network: item.network || vehicle.network || '',
+          line: item.line || '',
+          info: item.info || ''
+        })
+      : baseLocation;
     const existing = galleryData.find(g => g.url === item.url);
     if (existing) {
       let changed = false;
       if (title && existing.title !== title) { existing.title = title; changed = true; }
       if (item.author && existing.author !== item.author) { existing.author = item.author; changed = true; }
-      if (location && existing.location !== location) { existing.location = location; changed = true; }
+      if (packedLocation && existing.location !== packedLocation) { existing.location = packedLocation; changed = true; }
+      if (item.network) existing.network = item.network;
+      if (item.line) existing.line = item.line;
+      if (item.info) existing.info = item.info;
       if (item.date && existing.date !== item.date) { existing.date = item.date; changed = true; }
       if (changed && typeof saveGalleryToSupabase === 'function') {
         saveGalleryToSupabase(existing);
@@ -1698,7 +2190,10 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
         id: `photo-veh-${String(vehicle.id || vehicle.number).replace(/[^a-zA-Z0-9_-]/g, '')}-${Date.now()}-${idx}`,
         title,
         author: item.author || 'Alexs_14',
-        location,
+        location: packedLocation,
+        network: item.network || vehicle.network || '',
+        line: item.line || '',
+        info: item.info || '',
         date: item.date || new Date().toISOString().split('T')[0],
         url: item.url
       };
@@ -1720,21 +2215,27 @@ function renderExtraPhotosRowsHtml() {
     return `<p class="text-[11px] text-slate-400 italic">Aucune photo supplémentaire. Cliquez sur "+ Ajouter une photo".</p>`;
   }
   return tempVehicleExtraPhotos.map((p, idx) => `
-    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-      <div class="sm:col-span-5 flex items-center gap-1.5">
-        <input type="text" value="${(p.url || '').replace(/"/g, '&quot;')}" oninput="updateExtraPhotoField(${idx}, 'url', this.value)" placeholder="URL ou importer PC" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-        <label class="px-2 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Importer depuis votre PC">
-          <i data-lucide="upload" class="w-3 h-3 text-emerald-600"></i> PC
-          <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'extra', ${idx})" />
-        </label>
-        ${p.url ? `<img src="${p.url}" class="w-9 h-7 rounded object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0" />` : ''}
+    <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+        <div class="sm:col-span-5 flex items-center gap-1.5">
+          <input type="text" value="${escapeMagAttr(p.url || '')}" oninput="updateExtraPhotoField(${idx}, 'url', this.value)" placeholder="URL ou importer PC" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+          <label class="px-2 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Importer depuis votre PC">
+            <i data-lucide="upload" class="w-3 h-3 text-emerald-600"></i> PC
+            <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'extra', ${idx})" />
+          </label>
+          ${p.url ? `<img src="${p.url}" class="w-9 h-7 rounded object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0" />` : ''}
+        </div>
+        <input type="text" value="${escapeMagAttr(p.author || '')}" oninput="updateExtraPhotoField(${idx}, 'author', this.value)" placeholder="© Photographe" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <input type="text" value="${escapeMagAttr(p.line || '')}" oninput="updateExtraPhotoField(${idx}, 'line', this.value)" placeholder="Ligne (ex: 1)" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <input type="date" value="${escapeMagAttr(p.date || '')}" oninput="updateExtraPhotoField(${idx}, 'date', this.value)" class="sm:col-span-2 px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <button type="button" onclick="removeExtraPhotoRow(${idx})" class="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
-      <input type="text" value="${(p.author || '').replace(/"/g, '&quot;')}" oninput="updateExtraPhotoField(${idx}, 'author', this.value)" placeholder="© Photographe" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-      <input type="text" value="${(p.line || '').replace(/"/g, '&quot;')}" oninput="updateExtraPhotoField(${idx}, 'line', this.value)" placeholder="Ligne (ex: 12)" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-      <input type="date" value="${(p.date || '').replace(/"/g, '&quot;')}" oninput="updateExtraPhotoField(${idx}, 'date', this.value)" class="sm:col-span-2 px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-      <button type="button" onclick="removeExtraPhotoRow(${idx})" class="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
-        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-      </button>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <input type="text" list="presets-networks-list" value="${escapeMagAttr(p.network || '')}" oninput="updateExtraPhotoField(${idx}, 'network', this.value)" placeholder="Réseau (optionnel)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <input type="text" value="${escapeMagAttr(p.info || '')}" oninput="updateExtraPhotoField(${idx}, 'info', this.value)" placeholder="Infos complémentaires sur la photo (lieu, girouette...)" class="sm:col-span-8 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+      </div>
     </div>
   `).join('');
 }
@@ -1748,7 +2249,7 @@ function refreshExtraPhotosRows() {
 }
 
 function addExtraPhotoRow() {
-  tempVehicleExtraPhotos.push({ url: '', author: 'Alexs_14', line: '', date: '' });
+  tempVehicleExtraPhotos.push({ url: '', author: 'Alexs_14', line: '', date: '', network: '', info: '' });
   refreshExtraPhotosRows();
 }
 
@@ -1767,19 +2268,25 @@ function handleSaveVehicle(e, editId) {
   e.preventDefault();
   if (!requireAdminPermission('vehicle')) return;
 
-  const network = document.getElementById('adm-network').value;
+  const network = document.getElementById('adm-network').value.trim() || 'Twisto';
   const num = document.getElementById('adm-number').value.trim();
   const brand = document.getElementById('adm-brand').value.trim();
   const modelOnly = document.getElementById('adm-model').value.trim();
+  const status = document.getElementById('adm-status').value;
+  const isActif = typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(status) : (status === 'Actuel');
   const operator = document.getElementById('adm-operator').value.trim();
-  const depot = document.getElementById('adm-depot').value.trim() || 'Dépôt d\'Hérouville Sphère';
+  const depotRaw = document.getElementById('adm-depot').value.trim();
+  const depot = depotRaw || '';
   const operatorPeriodEl = document.getElementById('adm-operator-period');
   const operatorPeriod = operatorPeriodEl ? operatorPeriodEl.value.trim() : '';
-  const type = document.getElementById('adm-type').value;
-  const energy = document.getElementById('adm-energy').value;
+  const reformDate = (document.getElementById('adm-reform-date')?.value || '').trim();
+  const reformNote = (document.getElementById('adm-reform-note')?.value || '').trim();
+  const type = (document.getElementById('adm-type')?.value || '').trim() || 'Bus Standard (12m)';
+  const energy = (document.getElementById('adm-energy')?.value || '').trim() || 'Diesel';
   const engine = (document.getElementById('adm-engine')?.value || '').trim();
   const gearbox = (document.getElementById('adm-gearbox')?.value || '').trim();
-  const status = document.getElementById('adm-status').value;
+  const battery = (document.getElementById('adm-battery')?.value || '').trim();
+  const siv = (document.getElementById('adm-siv')?.value || '').trim();
   const livery = document.getElementById('adm-livery').value.trim() || `${network} 2026`;
   const reg = document.getElementById('adm-registration').value.trim();
   const length = document.getElementById('adm-length').value.trim() || '12 mètres';
@@ -1794,37 +2301,108 @@ function handleSaveVehicle(e, editId) {
   const notes = document.getElementById('adm-notes').value.trim();
   const shouldSyncGallery = document.getElementById('adm-photo-sync-gallery')?.checked !== false;
 
+  if (network) addPresetItem('networks', network);
+  if (type) addPresetItem('vehicleTypes', type);
+  if (energy) addPresetItem('energies', energy);
   if (brand) addPresetItem('brands', brand);
   if (modelOnly) addPresetItem('models', modelOnly);
   if (operator) addPresetItem('operators', operator);
   if (engine) addPresetItem('engines', engine);
   if (gearbox) addPresetItem('gearboxes', gearbox);
+  if (battery) addPresetItem('batteries', battery);
+  if (siv) addPresetItem('sivs', siv);
+
+  const cleanAltNumbers = (tempVehicleAltNumbers || [])
+    .map(a => ({ number: String((a && a.number) || '').trim(), label: String((a && a.label) || '').trim() }))
+    .filter(a => a.number.length > 0);
+
+  const cleanGirouettes = ((tempVehiclePassengerInfo && tempVehiclePassengerInfo.girouettes) || [])
+    .map(g => ({
+      position: String((g && g.position) || 'Girouette').trim(),
+      label: String((g && g.label) || '').trim(),
+      style: String((g && g.style) || '').trim()
+    }))
+    .filter(g => g.label.length > 0);
+  cleanGirouettes.forEach(g => addPresetItem('girouettes', g.label));
 
   const fullModelName = brand && !modelOnly.startsWith(brand) ? `${brand} ${modelOnly}` : modelOnly;
-  const lines = (tempVehicleLineAssignments || [])
-    .filter(item => item && item.lines && item.lines.trim().length > 0)
-    .map(item => {
-      const l = item.lines.trim();
-      const p = (item.period || '').trim();
-      if (item.status === 'past') {
-        if (p) {
-          const hasEndMarker = /[-–→]|\bau\b|ancien/i.test(p);
-          return hasEndMarker ? `${l} (${p})` : `${l} (${p} - Ancien)`;
-        }
-        return `${l} (Ancien)`;
+  const validAssignments = (tempVehicleLineAssignments || [])
+    .filter(item => item && item.lines && item.lines.trim().length > 0);
+  const lines = validAssignments.map(item => {
+    const l = item.lines.trim();
+    const p = (item.period || '').trim();
+    if (item.status === 'past') {
+      if (p) {
+        const hasEndMarker = /[-–→]|\bau\b|ancien/i.test(p);
+        return hasEndMarker ? `${l} (${p})` : `${l} (${p} - Ancien)`;
       }
-      return p ? `${l} (${p})` : l;
-    });
+      return `${l} (Ancien)`;
+    }
+    return p ? `${l} (${p})` : l;
+  });
 
+  const assignmentMetaItems = validAssignments
+    .map((item, i) => ({
+      raw: lines[i],
+      lines: item.lines.trim(),
+      network: (item.network || '').trim(),
+      customBg: item.customBg || '',
+      customText: item.customText || '#FFFFFF',
+      shape: item.shape || 'square',
+      logoUrl: (item.logoUrl || '').trim()
+    }))
+    .filter(m => m.network || m.customBg || m.logoUrl || (m.shape && m.shape !== 'square'));
+
+  const hiddenMetaTypes = new Set([
+    'operator_current', 'operator_past', 'photo_gallery', 'photo_main_meta',
+    'engine_spec', 'gearbox_spec', 'battery_spec', 'vin_spec', 'last_modified',
+    'alt_numbers', 'passenger_info', 'line_assignments_meta', 'status_change'
+  ]);
   const editIso = new Date().toISOString();
   const baseHistory = tempVehicleHistory.length > 0
-    ? tempVehicleHistory.filter(h => h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'gearbox_spec' && h.type !== 'vin_spec' && h.type !== 'last_modified')
+    ? tempVehicleHistory.filter(h => h && !hiddenMetaTypes.has(h.type))
     : [{ date: serviceDate, event: `Mise en service sur le réseau ${network}.` }];
 
   baseHistory.push({
     type: 'last_modified',
     at: editIso
   });
+
+  if (cleanAltNumbers.length > 0) {
+    baseHistory.push({
+      type: 'alt_numbers',
+      numbers: cleanAltNumbers
+    });
+  }
+
+  if (siv || cleanGirouettes.length > 0) {
+    baseHistory.push({
+      type: 'passenger_info',
+      siv: siv,
+      girouettes: cleanGirouettes
+    });
+  }
+
+  if (assignmentMetaItems.length > 0) {
+    baseHistory.push({
+      type: 'line_assignments_meta',
+      items: assignmentMetaItems
+    });
+  }
+
+  if (!isActif) {
+    let statusEv = `Véhicule ${status.toLowerCase()} (retiré du service actif).`;
+    if (status === 'Cédé') statusEv = `Véhicule cédé / vendu à un tiers.`;
+    else if (status === 'Préservé') statusEv = `Véhicule préservé (collection).`;
+    if (reformNote) statusEv += ` ${reformNote}`;
+    baseHistory.push({
+      type: 'status_change',
+      status: status,
+      date: reformDate || '',
+      note: reformNote,
+      event: statusEv
+    });
+  }
 
   if (engine) {
     baseHistory.push({
@@ -1840,6 +2418,13 @@ function handleSaveVehicle(e, editId) {
     });
   }
 
+  if (battery) {
+    baseHistory.push({
+      type: 'battery_spec',
+      battery: battery
+    });
+  }
+
   if (vin) {
     baseHistory.push({
       type: 'vin_spec',
@@ -1847,28 +2432,30 @@ function handleSaveVehicle(e, editId) {
     });
   }
 
-  const mainPhotoLineEl = document.getElementById('adm-photo-line');
-  const mainPhotoDateEl = document.getElementById('adm-photo-date');
-  const mainPhotoLine = mainPhotoLineEl ? mainPhotoLineEl.value.trim() : '';
-  const mainPhotoDate = mainPhotoDateEl ? mainPhotoDateEl.value.trim() : '';
-  if (photo && (mainPhotoLine || mainPhotoDate)) {
+  const mainPhotoLine = (document.getElementById('adm-photo-line')?.value || '').trim();
+  const mainPhotoDate = (document.getElementById('adm-photo-date')?.value || '').trim();
+  const mainPhotoNetwork = (document.getElementById('adm-photo-network')?.value || '').trim();
+  const mainPhotoInfo = (document.getElementById('adm-photo-info')?.value || '').trim();
+  if (photo && (mainPhotoLine || mainPhotoDate || mainPhotoNetwork || mainPhotoInfo)) {
     baseHistory.push({
       type: 'photo_main_meta',
       date: mainPhotoDate || serviceDate,
       line: mainPhotoLine,
+      network: mainPhotoNetwork,
+      info: mainPhotoInfo,
       author: author,
       event: `Photo principale${mainPhotoLine ? ` (${mainPhotoLine})` : ''}`
     });
   }
 
-  if (operatorPeriod) {
+  if (operatorPeriod && (operator || depot)) {
     baseHistory.push({
       type: 'operator_current',
       date: serviceDate,
       operator,
       depot,
       period: operatorPeriod,
-      event: `Exploitant actuel : ${operator} (${depot}) — ${operatorPeriod}`
+      event: `${isActif ? 'Exploitant actuel' : 'Dernier exploitant'} : ${operator}${depot ? ` (${depot})` : ''} — ${operatorPeriod}`
     });
   }
 
@@ -1894,12 +2481,15 @@ function handleSaveVehicle(e, editId) {
         url: p.url.trim(),
         author: (p.author || author || 'Spotteur').trim(),
         line: (p.line || '').trim(),
+        network: (p.network || '').trim(),
+        info: (p.info || '').trim(),
         event: `Photo ajoutée (${(p.author || author || 'Spotteur').trim()})`
       });
     });
 
   const updatedVehicleData = {
     number: num,
+    altNumbers: cleanAltNumbers,
     brand: brand,
     model: fullModelName,
     type: type,
@@ -1907,6 +2497,10 @@ function handleSaveVehicle(e, editId) {
     energy: energy,
     engine: engine,
     gearbox: gearbox,
+    battery: battery,
+    passengerInfo: (siv || cleanGirouettes.length > 0) ? { siv, girouettes: cleanGirouettes } : undefined,
+    reformDate: !isActif ? reformDate : '',
+    reformNote: !isActif ? reformNote : '',
     status: status,
     livery: livery,
     registration: reg,
@@ -1965,7 +2559,7 @@ function handleSaveVehicle(e, editId) {
   if (shouldSyncGallery && savedVehicleObj) {
     const addedPhotos = syncVehiclePhotosToGallery(
       savedVehicleObj,
-      { line: mainPhotoLine, date: mainPhotoDate },
+      { line: mainPhotoLine, date: mainPhotoDate, network: mainPhotoNetwork, info: mainPhotoInfo },
       tempVehicleExtraPhotos
     );
     if (addedPhotos > 0) {
@@ -1975,6 +2569,7 @@ function handleSaveVehicle(e, editId) {
 
   updateFleetStats();
   updateNetworkCardCounts();
+  if (typeof populateDynamicNetworkFilters === 'function') populateDynamicNetworkFilters();
   renderFleet();
   vehicleAdminSubView = 'list';
   renderAdminModalContent();
@@ -2630,60 +3225,136 @@ function handleDeleteLine(lineId) {
    TAB 3: PHOTO GALLERY MANAGEMENT
    ========================================================================= */
 
+function startEditGalleryPhoto(id) {
+  if (!requireAdminPermission('photo')) return;
+  const rawPhoto = (galleryData || []).find(p => p && p.id === id);
+  if (!rawPhoto) return;
+  const photo = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawPhoto) : rawPhoto;
+  editingPhotoId = id;
+  tempPhotoEditMeta = {
+    network: photo.network || '',
+    line: photo.line || '',
+    lineBg: photo.lineBg || '',
+    lineText: photo.lineText || '#FFFFFF',
+    info: photo.info || ''
+  };
+  renderAdminModalContent();
+  const body = document.getElementById('admin-form-container');
+  if (body) body.scrollTop = 0;
+}
+
+function cancelEditGalleryPhoto() {
+  editingPhotoId = null;
+  tempPhotoEditMeta = { network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '' };
+  renderAdminModalContent();
+}
+
 function getPhotoTabContentHtml() {
-  const photos = galleryData;
+  const photos = galleryData || [];
+  const presets = getPresets();
+  const rawEdit = editingPhotoId ? photos.find(p => p && p.id === editingPhotoId) : null;
+  const editPhoto = rawEdit ? (typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawEdit) : rawEdit) : null;
+  const curTitle = editPhoto ? (editPhoto.title || '') : '';
+  const curAuthor = editPhoto ? (editPhoto.author || 'Alexs_14') : (getAdminUsername() || 'Alexs_14');
+  const curLoc = editPhoto ? (editPhoto.displayLocation || editPhoto.location || '') : '';
+  const curDate = editPhoto ? (editPhoto.date || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0];
+  const curUrl = editPhoto ? (editPhoto.url || '') : '';
+  const curNet = editPhoto ? (editPhoto.network || '') : (tempPhotoEditMeta.network || '');
+  const curLine = editPhoto ? (editPhoto.line || '') : (tempPhotoEditMeta.line || '');
+  const curLineBg = editPhoto ? (editPhoto.lineBg || '') : (tempPhotoEditMeta.lineBg || '');
+  const curLineText = editPhoto ? (editPhoto.lineText || '#FFFFFF') : (tempPhotoEditMeta.lineText || '#FFFFFF');
+  const curInfo = editPhoto ? (editPhoto.info || '') : (tempPhotoEditMeta.info || '');
+  const curShowLine = editPhoto ? !!editPhoto.showLineInGallery : false;
+
   return `
     <div class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
-      
+      <datalist id="presets-networks-list">
+        ${(presets.networks || []).map(net => `<option value="${escapeMagAttr(net)}"></option>`).join('')}
+      </datalist>
+
       <!-- Add / Edit Photo Form Box -->
-      <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border ${editPhoto ? 'border-amber-400 dark:border-amber-600' : 'border-slate-200 dark:border-slate-700'} space-y-3">
         <h4 class="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
-          <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i> ${editingPhotoId ? 'Modifier la Photo de la Galerie' : 'Ajouter une Nouvelle Photo à la Galerie'}
+          <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i> ${editPhoto ? `Modifier la Photo : "${escapeMagAttr(editPhoto.title)}"` : 'Ajouter une Nouvelle Photo à la Galerie'}
         </h4>
 
-        <form id="adm-photo-form" onsubmit="handleSaveGalleryPhoto(event, '${editingPhotoId || ''}')" class="space-y-3">
+        <form id="adm-photo-form" onsubmit="handleSaveGalleryPhoto(event, '${editPhoto ? escapeMagAttr(editPhoto.id) : ''}')" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Titre de la photo *</label>
-              <input type="text" id="adm-photo-title" required placeholder="ex: Citadis 302 n°1001 à Hérouville" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="text" id="adm-photo-title" required value="${escapeMagAttr(curTitle)}" placeholder="ex: Citadis 302 n°1001 à Hérouville" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Auteur / Spotteur *</label>
-              <input type="text" id="adm-photo-author" required value="Alexs_14" placeholder="ex: Alexs_14, Alexis, Nolhanbj" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Auteur / Spotteur (&copy; affiché sur la photo) *</label>
+              <input type="text" id="adm-photo-author" required value="${escapeMagAttr(curAuthor)}" placeholder="ex: Alexs_14, Alexis, Nolhanbj" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Lieu de prise de vue</label>
-              <input type="text" id="adm-photo-loc" placeholder="ex: Gare de Caen, Hôtel de Ville..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="text" id="adm-photo-loc" value="${escapeMagAttr(curLoc)}" placeholder="ex: Gare de Caen, Hôtel de Ville..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date du cliché</label>
-              <input type="date" id="adm-photo-date" value="${new Date().toISOString().split('T')[0]}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="date" id="adm-photo-date" value="${escapeMagAttr(curDate)}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Réseau (optionnel)</label>
+              <input type="text" id="adm-photo-network" list="presets-networks-list" value="${escapeMagAttr(curNet)}" placeholder="ex: Twisto, Astuce, LiA..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ligne associée (logo auto ex: 1, T1)</label>
+              <input type="text" id="adm-photo-line-gal" value="${escapeMagAttr(curLine)}" placeholder="ex: 1, T1, C1..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-bold" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Couleur logo ligne (optionnel)</label>
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="adm-photo-line-custom" ${curLineBg ? 'checked' : ''} onchange="document.getElementById('adm-photo-line-bg').disabled = !this.checked; document.getElementById('adm-photo-line-text').disabled = !this.checked;" class="w-3.5 h-3.5 accent-emerald-600" />
+                  Perso
+                </label>
+                <input type="color" id="adm-photo-line-bg" value="${escapeMagAttr(curLineBg || '#00875A')}" ${curLineBg ? '' : 'disabled'} class="w-8 h-8 rounded border border-slate-300 cursor-pointer p-0 bg-transparent disabled:opacity-40" />
+                <select id="adm-photo-line-text" ${curLineBg ? '' : 'disabled'} class="flex-1 px-2 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg outline-none disabled:opacity-40">
+                  <option value="#FFFFFF" ${curLineText.toUpperCase() === '#FFFFFF' ? 'selected' : ''}>Blanc</option>
+                  <option value="#0F172A" ${curLineText.toUpperCase() !== '#FFFFFF' ? 'selected' : ''}>Noir</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none mb-2">
+              <input type="checkbox" id="adm-photo-show-line" ${curShowLine ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-600" />
+              <span>Afficher le logo de la ligne sur la photo dans la Galerie (optionnel)</span>
+            </label>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Infos complémentaires sur la photo (optionnel)</label>
+            <textarea id="adm-photo-info" rows="2" placeholder="Détails sur le véhicule, la livrée, la girouette, le service ou les conditions de prise de vue..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">${escapeMagAttr(curInfo)}</textarea>
           </div>
 
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">URL de l'image ou importer PC *</label>
             <div class="flex gap-2 items-center">
-              <input type="text" id="adm-photo-url" required oninput="previewPhoto('adm-photo-live-preview', this.value)" placeholder="https://... ou assets/img/photo.jpg" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="text" id="adm-photo-url" required value="${escapeMagAttr(curUrl)}" oninput="previewPhoto('adm-photo-live-preview', this.value)" placeholder="https://... ou assets/img/photo.jpg" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
               <label class="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 whitespace-nowrap" title="Importer depuis votre PC">
                 <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i> PC
                 <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'gallery')" />
               </label>
               <div id="adm-photo-live-preview" class="w-14 h-10 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
-                <i data-lucide="image" class="w-5 h-5"></i>
+                ${curUrl ? `<img src="${escapeMagAttr(curUrl)}" class="w-full h-full object-cover" />` : '<i data-lucide="image" class="w-5 h-5"></i>'}
               </div>
             </div>
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
-            ${editingPhotoId ? `
-              <button type="button" onclick="editingPhotoId = null; renderAdminModalContent();" class="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700">Annuler</button>
+            ${editPhoto ? `
+              <button type="button" onclick="cancelEditGalleryPhoto()" class="px-3 py-1.5 text-xs text-slate-500 hover:text-slate-700 font-semibold">Annuler</button>
             ` : ''}
             <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
-              <i data-lucide="image-plus" class="w-4 h-4"></i> ${editingPhotoId ? 'Enregistrer la photo' : 'Publier dans la Galerie'}
+              <i data-lucide="${editPhoto ? 'save' : 'image-plus'}" class="w-4 h-4"></i> ${editPhoto ? 'Enregistrer les modifications' : 'Publier dans la Galerie'}
             </button>
           </div>
         </form>
@@ -2693,24 +3364,38 @@ function getPhotoTabContentHtml() {
       <div class="space-y-3">
         <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Photos publiées dans la Galerie (${photos.length})</h5>
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          ${photos.map(p => `
-            <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-2 group">
+          ${photos.map(rawP => {
+            const p = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawP) : rawP;
+            const locText = p.displayLocation || p.location || 'Normandie';
+            const lineBadge = (p.line && typeof resolvePhotoLineBadgeHtml === 'function')
+              ? resolvePhotoLineBadgeHtml(p.line, p.network || '', p.lineBg || '', p.lineText || '#FFFFFF')
+              : (p.line ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">${escapeMagAttr(p.line)}</span>` : '');
+            return `
+            <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border ${editingPhotoId === p.id ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200 dark:border-slate-700'} flex flex-col justify-between space-y-2 group">
               <div class="relative h-28 rounded-lg overflow-hidden bg-slate-900">
-                <img src="${p.url}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=400&q=80'" />
-                <span class="absolute bottom-1 right-1 px-1.5 py-0.5 bg-black/60 text-[10px] text-white rounded">Par ${p.author}</span>
+                <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=400&q=80'" />
+                ${lineBadge ? `<div class="absolute top-1.5 left-1.5 flex items-center gap-1">${lineBadge}</div>` : ''}
+                ${p.author ? `<span class="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/65 text-[10px] text-white rounded font-semibold">&copy; ${escapeMagAttr(p.author)}</span>` : ''}
               </div>
               <div>
-                <h6 class="font-bold text-xs text-slate-900 dark:text-white leading-tight truncate">${p.title}</h6>
-                <p class="text-[10px] text-slate-400 truncate">${p.location || 'Normandie'}</p>
+                <h6 class="font-bold text-xs text-slate-900 dark:text-white leading-tight truncate">${escapeMagAttr(p.title)}</h6>
+                <p class="text-[10px] text-slate-400 truncate">${p.network ? escapeMagAttr(p.network) + ' • ' : ''}${escapeMagAttr(locText)}</p>
+                ${p.info ? `<p class="text-[10px] text-slate-500 dark:text-slate-300 truncate mt-0.5">${escapeMagAttr(p.info)}</p>` : ''}
               </div>
               <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700 text-xs">
                 <span class="text-[10px] text-slate-400 font-mono">${p.date || ''}</span>
-                <button type="button" onclick="handleDeleteGalleryPhoto('${p.id}')" class="text-red-500 hover:text-red-700 p-1 transition" title="Supprimer">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="startEditGalleryPhoto('${escapeMagAttr(p.id)}')" class="px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded text-[11px] font-bold transition" title="Modifier">
+                    Modifier
+                  </button>
+                  <button type="button" onclick="handleDeleteGalleryPhoto('${escapeMagAttr(p.id)}')" class="text-red-500 hover:text-red-700 p-1 transition" title="Supprimer">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>
       </div>
 
@@ -2726,19 +3411,41 @@ function handleSaveGalleryPhoto(e, editId) {
   const loc = document.getElementById('adm-photo-loc').value.trim();
   const date = document.getElementById('adm-photo-date').value;
   const url = document.getElementById('adm-photo-url').value.trim();
+  const network = (document.getElementById('adm-photo-network')?.value || '').trim();
+  const line = (document.getElementById('adm-photo-line-gal')?.value || '').trim();
+  const useCustomColor = !!document.getElementById('adm-photo-line-custom')?.checked;
+  const lineBg = useCustomColor ? (document.getElementById('adm-photo-line-bg')?.value || '') : '';
+  const lineText = useCustomColor ? (document.getElementById('adm-photo-line-text')?.value || '#FFFFFF') : '#FFFFFF';
+  const info = (document.getElementById('adm-photo-info')?.value || '').trim();
+  const showLineInGallery = !!document.getElementById('adm-photo-show-line')?.checked;
+
+  if (network) addPresetItem('networks', network);
+
+  const packedLocation = typeof serializeGalleryLocationMeta === 'function'
+    ? serializeGalleryLocationMeta({ location: loc, network, line, lineBg, lineText, info, showLineInGallery })
+    : loc;
 
   const photoObj = {
     id: editId || `photo-${Date.now()}`,
     title: title,
     author: author,
-    location: loc,
+    location: packedLocation,
+    displayLocation: loc,
+    network: network,
+    line: line,
+    lineBg: lineBg,
+    lineText: lineText,
+    info: info,
+    showLineInGallery: showLineInGallery,
     date: date,
-    url: url
+    url: url,
+    updated_at: new Date().toISOString()
   };
 
   if (editId) {
     const idx = galleryData.findIndex(p => p.id === editId);
     if (idx !== -1) galleryData[idx] = photoObj;
+    else galleryData.unshift(photoObj);
   } else {
     galleryData.unshift(photoObj);
   }
@@ -2749,8 +3456,9 @@ function handleSaveGalleryPhoto(e, editId) {
   }
   if (typeof renderGallery === 'function') renderGallery();
   editingPhotoId = null;
+  tempPhotoEditMeta = { network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '' };
   renderAdminModalContent();
-  showToast("Photo enregistrée dans la galerie !");
+  showToast(editId ? "Photo modifiée avec succès !" : "Photo enregistrée dans la galerie !");
 }
 
 function handleDeleteGalleryPhoto(id) {
@@ -2771,8 +3479,118 @@ function handleDeleteGalleryPhoto(id) {
    TAB 4: NEWS & MOVEMENTS MANAGEMENT
    ========================================================================= */
 
+function getFilteredRealNews() {
+  return (newsData || []).filter(n => {
+    if (typeof isChatInternalNewsRow === 'function') return !isChatInternalNewsRow(n);
+    return n && n.category !== '__team_chat__' && n.category !== '__admin_config__' && !String(n.id || '').startsWith('chatmsg-') && !String(n.id || '').startsWith('__admin_');
+  });
+}
+
+function escapeMagAttr(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function resetTempNewsMeta() {
+  tempNewsMeta = {
+    color: '#059669',
+    subtitle: '',
+    tags: '',
+    externalUrl: '',
+    featured: false,
+    extraImages: [],
+    editedAt: null,
+    editedBy: ''
+  };
+}
+
+function startEditNewsArticle(id) {
+  if (!requireAdminPermission('news')) return;
+  const article = (newsData || []).find(n => n && n.id === id);
+  if (!article) return;
+  editingNewsId = id;
+  const meta = typeof getNewsArticleMeta === 'function'
+    ? getNewsArticleMeta(article)
+    : (typeof parseNewsMetaFromBadgeColor === 'function' ? parseNewsMetaFromBadgeColor(article.badgeColor) : {});
+  tempNewsMeta = {
+    color: meta.color || '#059669',
+    subtitle: meta.subtitle || '',
+    tags: Array.isArray(meta.tags) ? meta.tags.join(', ') : '',
+    externalUrl: meta.externalUrl || '',
+    featured: !!meta.featured,
+    extraImages: Array.isArray(meta.extraImages) ? [...meta.extraImages] : [],
+    editedAt: meta.editedAt || null,
+    editedBy: meta.editedBy || ''
+  };
+  renderAdminModalContent();
+  const scrollWrap = document.querySelector('#admin-form-container > div');
+  if (scrollWrap) scrollWrap.scrollTop = 0;
+}
+
+function cancelEditNewsArticle() {
+  editingNewsId = null;
+  resetTempNewsMeta();
+  renderAdminModalContent();
+}
+
+function addMagExtraImageRow() {
+  if (!Array.isArray(tempNewsMeta.extraImages)) tempNewsMeta.extraImages = [];
+  tempNewsMeta.extraImages.push('');
+  refreshMagExtraImagesList();
+}
+
+function updateMagExtraImageUrl(idx, val) {
+  if (!Array.isArray(tempNewsMeta.extraImages)) tempNewsMeta.extraImages = [];
+  tempNewsMeta.extraImages[idx] = val.trim();
+  const prev = document.getElementById(`adm-art-extra-prev-${idx}`);
+  if (prev) {
+    prev.innerHTML = val.trim()
+      ? `<img src="${escapeMagAttr(val.trim())}" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+      : '<i data-lucide="image" class="w-3.5 h-3.5 text-slate-400"></i>';
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [prev] });
+  }
+}
+
+function removeMagExtraImageRow(idx) {
+  if (!Array.isArray(tempNewsMeta.extraImages)) return;
+  tempNewsMeta.extraImages.splice(idx, 1);
+  refreshMagExtraImagesList();
+}
+
+function renderMagExtraImagesHtml() {
+  const imgs = Array.isArray(tempNewsMeta.extraImages) ? tempNewsMeta.extraImages : [];
+  if (imgs.length === 0) {
+    return `<p class="text-[11px] text-slate-400 italic">Aucune image complémentaire ajoutée (optionnel).</p>`;
+  }
+  return imgs.map((url, idx) => `
+    <div class="flex items-center gap-2">
+      <div id="adm-art-extra-prev-${idx}" class="w-10 h-8 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center">
+        ${url ? `<img src="${escapeMagAttr(url)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />` : '<i data-lucide="image" class="w-3.5 h-3.5 text-slate-400"></i>'}
+      </div>
+      <input type="text" value="${escapeMagAttr(url)}" oninput="updateMagExtraImageUrl(${idx}, this.value)" placeholder="URL photo complémentaire..." class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+      <label class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold cursor-pointer flex items-center gap-1 whitespace-nowrap" title="Importer depuis le PC">
+        <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i> PC
+        <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'news-extra', ${idx})" />
+      </label>
+      <button type="button" onclick="removeMagExtraImageRow(${idx})" class="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition" title="Retirer">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  `).join('');
+}
+
+function refreshMagExtraImagesList() {
+  const box = document.getElementById('adm-art-extra-imgs-container');
+  if (!box) return;
+  box.innerHTML = renderMagExtraImagesHtml();
+  if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [box] });
+}
+
 function getNewsTabContentHtml() {
-  const realNews = (newsData || []).filter(n => n && n.category !== '__team_chat__' && !String(n.id || '').startsWith('chatmsg-'));
+  const realNews = getFilteredRealNews();
   return `
     <div class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
       
@@ -2793,60 +3611,144 @@ function getNewsTabContentHtml() {
 }
 
 function getMagArticlesAdminHtml() {
-  const realNews = (newsData || []).filter(n => n && n.category !== '__team_chat__' && !String(n.id || '').startsWith('chatmsg-'));
+  const realNews = getFilteredRealNews();
+  const editArt = editingNewsId ? realNews.find(a => a.id === editingNewsId) : null;
+  const defaultImg = 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80';
+  const curImg = editArt ? (editArt.image || defaultImg) : defaultImg;
+  const curAuthor = editArt ? (editArt.author || getAdminUsername()) : (getAdminUsername() || 'Nolhanbj');
+  const curDate = editArt ? (editArt.date || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0];
+  const curMeta = editArt
+    ? (typeof getNewsArticleMeta === 'function' ? getNewsArticleMeta(editArt) : tempNewsMeta)
+    : tempNewsMeta;
+  const curColor = curMeta.color || tempNewsMeta.color || '#059669';
+  const curSub = editArt ? (curMeta.subtitle || '') : (tempNewsMeta.subtitle || '');
+  const curTags = editArt ? (Array.isArray(curMeta.tags) ? curMeta.tags.join(', ') : '') : (tempNewsMeta.tags || '');
+  const curLink = editArt ? (curMeta.externalUrl || '') : (tempNewsMeta.externalUrl || '');
+  const curFeatured = editArt ? !!curMeta.featured : !!tempNewsMeta.featured;
+
+  const badgeColors = [
+    { hex: '#059669', label: 'Vert Émeraude' },
+    { hex: '#2563eb', label: 'Bleu Info' },
+    { hex: '#d97706', label: 'Ambre Alerte' },
+    { hex: '#7c3aed', label: 'Violet Projet' },
+    { hex: '#dc2626', label: 'Rouge Urgent' },
+    { hex: '#475569', label: 'Ardoise' }
+  ];
+
   return `
     <div class="space-y-4">
       <!-- Article Form -->
-      <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
-        <h4 class="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
-          <i data-lucide="newspaper" class="w-4 h-4 text-emerald-600"></i> ${editingNewsId ? 'Modifier l\'Article' : 'Publier un Nouvel Article'}
-        </h4>
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border ${editArt ? 'border-amber-400 dark:border-amber-600' : 'border-slate-200 dark:border-slate-700'} space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h4 class="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="newspaper" class="w-4 h-4 text-emerald-600"></i> ${editArt ? `Modifier l'Article / Vlog : "${escapeMagAttr(editArt.title)}"` : 'Publier un Nouvel Article / Vlog'}
+          </h4>
+          ${editArt ? `
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300/60">
+              Mode édition — sera mentionné comme modifié
+            </span>
+          ` : ''}
+        </div>
 
-        <form id="adm-news-form" onsubmit="handleSaveNewsArticle(event, '${editingNewsId || ''}')" class="space-y-3">
+        <form id="adm-news-form" onsubmit="handleSaveNewsArticle(event, '${editArt ? escapeMagAttr(editArt.id) : ''}')" class="space-y-3">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Titre de l'article *</label>
-              <input type="text" id="adm-art-title" required placeholder="ex: Transition BioGNV sur le réseau Twisto" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+              <input type="text" id="adm-art-title" required value="${editArt ? escapeMagAttr(editArt.title) : ''}" placeholder="ex: Transition BioGNV sur le réseau Twisto" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Catégorie *</label>
-              <input type="text" id="adm-art-cat" required value="Flotte & Écologie" placeholder="ex: Infrastructures, Écologie..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="text" id="adm-art-cat" required value="${editArt ? escapeMagAttr(editArt.category || 'Flotte & Écologie') : 'Flotte & Écologie'}" placeholder="ex: Infrastructures, Vlog, Écologie..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Badge d'en-tête</label>
-              <input type="text" id="adm-art-badge" value="Actualité" placeholder="ex: Projet Phare, Horaires..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="text" id="adm-art-badge" value="${editArt ? escapeMagAttr(editArt.badge || 'Actualité') : 'Actualité'}" placeholder="ex: Projet Phare, Vlog..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Couleur du badge</label>
+              <select id="adm-art-badge-color" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold">
+                ${badgeColors.map(c => `<option value="${c.hex}" ${curColor.toLowerCase() === c.hex ? 'selected' : ''}>${c.label}</option>`).join('')}
+              </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Auteur de l'article *</label>
-              <input type="text" id="adm-art-author" required value="Nolhanbj" placeholder="ex: Nolhanbj, Alexs_14..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="text" id="adm-art-author" required value="${escapeMagAttr(curAuthor)}" placeholder="ex: Nolhanbj, Alexs_14..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date de publication</label>
-              <input type="date" id="adm-art-date" value="${new Date().toISOString().split('T')[0]}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="date" id="adm-art-date" value="${escapeMagAttr(curDate)}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Sous-titre / Accroche (optionnel)</label>
+              <input type="text" id="adm-art-subtitle" value="${escapeMagAttr(curSub)}" placeholder="ex: Reportage terrain & retour en images" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mots-clés / Tags (séparés par virgules)</label>
+              <input type="text" id="adm-art-tags" value="${escapeMagAttr(curTags)}" placeholder="ex: Twisto, Tramway, Vlog, BioGNV" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">URL de l'image d'illustration *</label>
-            <input type="text" id="adm-art-img" required value="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80" placeholder="https://..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Image d'illustration * (URL ou import depuis le PC)</label>
+            <div class="flex items-center gap-2">
+              <input type="text" id="adm-art-img" required value="${escapeMagAttr(curImg)}" oninput="previewPhoto('adm-art-img-preview', this.value)" placeholder="https://... ou importer depuis le PC" class="flex-1 min-w-0 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              <label class="px-3 py-2 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 whitespace-nowrap shadow-sm" title="Ajouter une image depuis votre PC">
+                <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i> Depuis PC
+                <input type="file" accept="image/*" class="hidden" onchange="handleLocalPhotoUpload(this, 'news')" />
+              </label>
+              <div id="adm-art-img-preview" class="w-14 h-10 rounded-lg bg-slate-200 dark:bg-slate-800 overflow-hidden flex-shrink-0 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
+                ${curImg ? `<img src="${escapeMagAttr(curImg)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />` : '<i data-lucide="image" class="w-4 h-4"></i>'}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Lien externe / Vidéo associée (optionnel)</label>
+              <input type="url" id="adm-art-link" value="${escapeMagAttr(curLink)}" placeholder="https://youtube.com/... ou article source" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <label class="flex items-center gap-2 px-3 py-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="adm-art-featured" ${curFeatured ? 'checked' : ''} class="w-4 h-4 rounded accent-amber-500" />
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">★ Mettre à la une (épingler en haut du MAG)</span>
+            </label>
+          </div>
+
+          <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Photos complémentaires de l'article / vlog</span>
+              <button type="button" onclick="addMagExtraImageRow()" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded-lg text-[11px] font-bold flex items-center gap-1 transition">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> + Ajouter une photo
+              </button>
+            </div>
+            <div id="adm-art-extra-imgs-container" class="space-y-2">
+              ${renderMagExtraImagesHtml()}
+            </div>
           </div>
 
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Résumé / Chapeau *</label>
-            <textarea id="adm-art-summary" rows="2" required placeholder="Court résumé visible sur la carte..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <textarea id="adm-art-summary" rows="2" required placeholder="Court résumé visible sur la carte..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">${editArt ? escapeMagAttr(editArt.summary || '') : ''}</textarea>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Contenu complet de l'article *</label>
-            <textarea id="adm-art-content" rows="4" required placeholder="Texte complet de l'article..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Contenu complet de l'article / vlog *</label>
+            <textarea id="adm-art-content" rows="4" required placeholder="Texte complet de l'article..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">${editArt ? escapeMagAttr(editArt.content || '') : ''}</textarea>
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
+            ${editArt ? `
+              <button type="button" onclick="cancelEditNewsArticle()" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">
+                Annuler
+              </button>
+            ` : ''}
             <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i> ${editingNewsId ? 'Enregistrer l\'article' : 'Publier l\'article'}
+              <i data-lucide="${editArt ? 'save' : 'plus-circle'}" class="w-4 h-4"></i> ${editArt ? 'Enregistrer les modifications' : 'Publier l\'article'}
             </button>
           </div>
         </form>
@@ -2856,20 +3758,33 @@ function getMagArticlesAdminHtml() {
       <div class="space-y-3">
         <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Articles existants (${realNews.length})</h5>
         <div class="space-y-2">
-          ${realNews.map(a => `
-            <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 text-xs">
-              <div class="flex items-center gap-3">
-                <img src="${a.image}" class="w-12 h-10 rounded-lg object-cover flex-shrink-0" />
-                <div>
-                  <h6 class="font-bold text-slate-900 dark:text-white">${a.title}</h6>
-                  <p class="text-[10px] text-slate-400">${formatDate(a.date)} • Par ${a.author}</p>
+          ${realNews.map(a => {
+            const m = typeof getNewsArticleMeta === 'function' ? getNewsArticleMeta(a) : {};
+            const editedStamp = m.editedAt && typeof formatEditedStamp === 'function' ? formatEditedStamp(m.editedAt) : '';
+            return `
+              <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border ${editingNewsId === a.id ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-3 min-w-0">
+                  <img src="${escapeMagAttr(a.image || defaultImg)}" class="w-12 h-10 rounded-lg object-cover flex-shrink-0 bg-slate-900" onerror="this.style.opacity='0.3'" />
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <h6 class="font-bold text-slate-900 dark:text-white truncate">${escapeMagAttr(a.title)}</h6>
+                      ${m.featured ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[9px] font-extrabold">★ À la une</span>` : ''}
+                      ${editedStamp ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[9px] font-bold">Modifié le ${editedStamp}</span>` : ''}
+                    </div>
+                    <p class="text-[10px] text-slate-400 truncate">${formatDate(a.date)} • Par ${escapeMagAttr(a.author)}${m.subtitle ? ' • ' + escapeMagAttr(m.subtitle) : ''}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  <button type="button" onclick="startEditNewsArticle('${a.id}')" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold flex items-center gap-1 transition" title="Modifier cet article / vlog">
+                    <i data-lucide="edit-2" class="w-3 h-3"></i> Modifier
+                  </button>
+                  <button type="button" onclick="handleDeleteNewsArticle('${a.id}')" class="text-red-500 hover:text-red-700 p-1.5" title="Supprimer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
                 </div>
               </div>
-              <button type="button" onclick="handleDeleteNewsArticle('${a.id}')" class="text-red-500 hover:text-red-700 p-1" title="Supprimer">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
       </div>
     </div>
@@ -2882,27 +3797,63 @@ function handleSaveNewsArticle(e, editId) {
   const title = document.getElementById('adm-art-title').value.trim();
   const cat = document.getElementById('adm-art-cat').value.trim();
   const badge = document.getElementById('adm-art-badge').value.trim();
+  const badgeColorVal = document.getElementById('adm-art-badge-color')?.value || '#059669';
+  const subtitle = (document.getElementById('adm-art-subtitle')?.value || '').trim();
+  const tagsRaw = (document.getElementById('adm-art-tags')?.value || '').trim();
+  const externalUrl = (document.getElementById('adm-art-link')?.value || '').trim();
+  const featured = !!document.getElementById('adm-art-featured')?.checked;
   const author = document.getElementById('adm-art-author').value.trim();
   const date = document.getElementById('adm-art-date').value;
   const img = document.getElementById('adm-art-img').value.trim();
   const summary = document.getElementById('adm-art-summary').value.trim();
   const content = document.getElementById('adm-art-content').value.trim();
 
+  const tags = tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [];
+  const extraImages = (Array.isArray(tempNewsMeta.extraImages) ? tempNewsMeta.extraImages : [])
+    .map(u => String(u || '').trim())
+    .filter(Boolean);
+
+  const isEditing = !!editId;
+  const nowIso = new Date().toISOString();
+  const existing = isEditing ? newsData.find(n => n.id === editId) : null;
+  const prevMeta = existing && typeof getNewsArticleMeta === 'function' ? getNewsArticleMeta(existing) : {};
+
+  const editedAt = isEditing ? nowIso : (prevMeta.editedAt || null);
+  const editedBy = isEditing ? (getAdminUsername() || author || 'Admin') : (prevMeta.editedBy || '');
+
+  const metaObj = {
+    color: badgeColorVal,
+    subtitle,
+    tags,
+    externalUrl,
+    featured,
+    extraImages,
+    editedAt,
+    editedBy
+  };
+
+  const serializedBadgeColor = typeof serializeNewsMetaForBadgeColor === 'function'
+    ? serializeNewsMetaForBadgeColor(metaObj)
+    : badgeColorVal;
+
   const article = {
     id: editId || `news-${Date.now()}`,
     title: title,
     category: cat,
     badge: badge,
+    badgeColor: serializedBadgeColor,
     author: author,
     date: date,
     image: img,
     summary: summary,
-    content: content
+    content: content,
+    updated_at: nowIso
   };
 
-  if (editId) {
+  if (isEditing) {
     const idx = newsData.findIndex(n => n.id === editId);
     if (idx !== -1) newsData[idx] = article;
+    else newsData.unshift(article);
   } else {
     newsData.unshift(article);
   }
@@ -2913,8 +3864,9 @@ function handleSaveNewsArticle(e, editId) {
   }
   if (typeof renderNews === 'function') renderNews();
   editingNewsId = null;
+  resetTempNewsMeta();
   renderAdminModalContent();
-  showToast("Article enregistré avec succès !");
+  showToast(isEditing ? "Article modifié avec succès (mention ajoutée) !" : "Article publié avec succès !");
 }
 
 function handleDeleteNewsArticle(id) {
@@ -3618,112 +4570,69 @@ function handleDeleteAdminUser(id) {
    TAB 6: PRESETS (MARQUES, MODÈLES, EXPLOITANTS)
    ========================================================================= */
 
-function getPresetsTabContentHtml(presets) {
+function renderPresetCategorySection(cfg, presets, isFirst = false) {
+  const items = Array.isArray(presets[cfg.category]) ? presets[cfg.category] : [];
   return `
-    <div class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
+    <div class="space-y-3 ${isFirst ? '' : 'pt-4 border-t border-slate-200 dark:border-slate-700'}">
+      <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">${cfg.title} (${items.length})</h5>
+      <div class="flex gap-2">
+        <input type="text" id="${cfg.inputId}" placeholder="${escapeMagAttr(cfg.placeholder)}" onkeydown="if(event.key==='Enter'){event.preventDefault();handleAddPreset('${cfg.category}','${cfg.inputId}');}" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button type="button" onclick="handleAddPreset('${cfg.category}', '${cfg.inputId}')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+        ${items.map((item, idx) => {
+          const isEditing = editingPresetTarget && editingPresetTarget.category === cfg.category && editingPresetTarget.index === idx;
+          if (isEditing) {
+            return `
+              <span class="inline-flex items-center gap-1 px-2 py-1 bg-emerald-50 dark:bg-emerald-950/60 rounded-lg border border-emerald-400 dark:border-emerald-700">
+                <input type="text" id="edit-preset-input" value="${escapeMagAttr(item)}" onkeydown="handleEditPresetKeydown(event, '${cfg.category}', ${idx})" class="w-44 px-2 py-0.5 text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-emerald-300 dark:border-emerald-700 rounded outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" onclick="saveEditPreset('${cfg.category}', ${idx})" title="Enregistrer" class="text-emerald-600 hover:text-emerald-700 p-0.5 transition"><i data-lucide="check" class="w-3.5 h-3.5"></i></button>
+                <button type="button" onclick="cancelEditPreset()" title="Annuler" class="text-slate-400 hover:text-red-500 p-0.5 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+              </span>
+            `;
+          }
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
+              <span>${escapeMagAttr(item)}</span>
+              <button type="button" onclick="startEditPreset('${cfg.category}', ${idx})" title="Modifier" class="text-slate-400 hover:text-emerald-600 transition"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+              <button type="button" onclick="deletePresetByIndex('${cfg.category}', ${idx})" title="Supprimer" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
+            </span>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function getPresetsTabContentHtml(presets) {
+  const sections = [
+    { category: 'brands', inputId: 'new-brand-input', title: '1. Marques / Constructeurs', placeholder: 'Ajouter une marque (ex: Solaris, Scania...)' },
+    { category: 'models', inputId: 'new-model-input', title: '2. Modèles de Véhicules', placeholder: 'Ajouter un modèle (ex: GX 137, Citaro C2...)' },
+    { category: 'operators', inputId: 'new-operator-input', title: '3. Exploitants / Transporteurs', placeholder: 'Ajouter un transporteur...' },
+    { category: 'vehicleTypes', inputId: 'new-vehicle-type-input', title: '4. Types de matériel', placeholder: 'Ajouter un type (ex: Midibus, Navette électrique...)' },
+    { category: 'engines', inputId: 'new-engine-input', title: '5. Types de moteurs', placeholder: 'Ajouter un moteur (ex: Cursor 8, 1.5 dCi...)' },
+    { category: 'gearboxes', inputId: 'new-gearbox-input', title: '6. Boîtes de vitesses', placeholder: 'Ajouter une boîte (ex: ZF EcoLife, Voith DIWA.6...)' },
+    { category: 'batteries', inputId: 'new-battery-input', title: '7. Batteries', placeholder: 'Ajouter une batterie (ex: LFP 350 kWh, Forsee Power...)' },
+    { category: 'networks', inputId: 'new-network-input', title: '8. Réseaux de transport', placeholder: 'Ajouter un réseau (ex: Fil Bleu, Cap Cotentin...)' },
+    { category: 'energies', inputId: 'new-energy-input', title: '9. Énergies & Normes Euro', placeholder: 'Ajouter une énergie (ex: Diesel Euro V, Électrique batterie...)' },
+    { category: 'girouettes', inputId: 'new-girouette-input', title: '10. Types de girouettes', placeholder: 'Ajouter un type (ex: Hanover LED Blanches, À pastilles...)' },
+    { category: 'sivs', inputId: 'new-siv-input', title: '11. SIV (Affichage intérieur)', placeholder: 'Ajouter un SIV (ex: Écran TFT double, Bandeau LED...)' }
+  ];
+
+  return `
+    <div id="presets-scroll-container" class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
       <div class="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
         <h4 class="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2 mb-1">
-          <i data-lucide="tag" class="w-4 h-4 text-emerald-600"></i> Gestion des Marques, Modèles & Exploitants Pré-enregistrés
+          <i data-lucide="tag" class="w-4 h-4 text-emerald-600"></i> Gestion des Pré-enregistrés (Marques, Modèles, Types &amp; Exploitants)
         </h4>
         <p class="text-xs text-slate-500">
-          Personnalisez les listes déroulantes de suggestions pour faciliter la saisie rapide des véhicules.
+          Ajoutez, modifiez (icône crayon) ou supprimez les suggestions pré-enregistrées des formulaires de véhicules.
         </p>
       </div>
 
-      <!-- Section 1: Marques -->
-      <div class="space-y-3">
-        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Marques / Constructeurs (${presets.brands.length})</h5>
-        <div class="flex gap-2">
-          <input type="text" id="new-brand-input" placeholder="Ajouter une marque (ex: Solaris, Scania...)" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button type="button" onclick="handleAddPreset('brands', 'new-brand-input')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
-          </button>
-        </div>
-        <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-          ${presets.brands.map(b => `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
-              ${b}
-              <button type="button" onclick="deletePresetItem('brands', '${b}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
-            </span>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- Section 2: Modèles -->
-      <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Modèles de Véhicules (${presets.models.length})</h5>
-        <div class="flex gap-2">
-          <input type="text" id="new-model-input" placeholder="Ajouter un modèle (ex: GX 137, Citaro C2...)" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button type="button" onclick="handleAddPreset('models', 'new-model-input')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
-          </button>
-        </div>
-        <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-          ${presets.models.map(m => `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
-              ${m}
-              <button type="button" onclick="deletePresetItem('models', '${m}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
-            </span>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- Section 3: Exploitants -->
-      <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Exploitants / Transporteurs (${presets.operators.length})</h5>
-        <div class="flex gap-2">
-          <input type="text" id="new-operator-input" placeholder="Ajouter un transporteur..." class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button type="button" onclick="handleAddPreset('operators', 'new-operator-input')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
-          </button>
-        </div>
-        <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-          ${presets.operators.map(o => `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
-              ${o}
-              <button type="button" onclick="deletePresetItem('operators', '${o}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
-            </span>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- Section 4: Types de moteurs -->
-      <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">4. Types de moteurs (${(presets.engines || []).length})</h5>
-        <div class="flex gap-2">
-          <input type="text" id="new-engine-input" placeholder="Ajouter un moteur (ex: Cursor 8, 1.5 dCi...)" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button type="button" onclick="handleAddPreset('engines', 'new-engine-input')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
-          </button>
-        </div>
-        <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-          ${(presets.engines || []).map(eng => `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
-              ${eng}
-              <button type="button" onclick="deletePresetItem('engines', '${eng}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
-            </span>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- Section 5: Boîtes de vitesses -->
-      <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">5. Boîtes de vitesses (${(presets.gearboxes || []).length})</h5>
-        <div class="flex gap-2">
-          <input type="text" id="new-gearbox-input" placeholder="Ajouter une boîte (ex: ZF EcoLife, Voith DIWA.6...)" class="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button type="button" onclick="handleAddPreset('gearboxes', 'new-gearbox-input')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
-            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter
-          </button>
-        </div>
-        <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-          ${(presets.gearboxes || []).map(gbx => `
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700">
-              ${gbx}
-              <button type="button" onclick="deletePresetItem('gearboxes', '${gbx.replace(/'/g, "\\'")}')" class="text-slate-400 hover:text-red-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
-            </span>
-          `).join('')}
-        </div>
-      </div>
+      ${sections.map((cfg, idx) => renderPresetCategorySection(cfg, presets, idx === 0)).join('')}
     </div>
   `;
 }
@@ -3734,7 +4643,7 @@ function handleAddPreset(category, inputId) {
   const val = input.value.trim();
   if (val) {
     addPresetItem(category, val);
-    renderAdminModalContent();
+    renderAdminModalPreservingPresetsScroll();
   }
 }
 

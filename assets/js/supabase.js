@@ -24,6 +24,51 @@ function getSupabase() {
 // Exposer globalement
 window.getSupabase = getSupabase;
 
+const _WIN1252_REVERSE = {
+  0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
+  0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
+  0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+  0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+  0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C,
+  0x017E: 0x9E, 0x0178: 0x9F
+};
+const _UTF8_STRICT_DECODER = (typeof TextDecoder !== 'undefined') ? new TextDecoder('utf-8', { fatal: true }) : null;
+
+function fixMojibakeString(str) {
+  if (typeof str !== 'string' || !str || !/[\u00C2\u00C3\u00E2\u00F0]/.test(str) || !_UTF8_STRICT_DECODER) {
+    return str;
+  }
+  const cpClass = '[\\u0080-\\u00BF\\u20AC\\u201A\\u0192\\u201E\\u2026\\u2020\\u2021\\u02C6\\u2030\\u0160\\u2039\\u0152\\u017D\\u2018\\u2019\\u201C\\u201D\\u2022\\u2013\\u2014\\u02DC\\u2122\\u0161\\u203A\\u0153\\u017E\\u0178]';
+  const re = new RegExp(`(?:\\u00C3${cpClass}|\\u00C2${cpClass}|\\u00E2${cpClass}{2}|\\u00F0${cpClass}{3})+`, 'g');
+  return str.replace(re, (seg) => {
+    try {
+      const bytes = new Uint8Array(seg.length);
+      for (let i = 0; i < seg.length; i++) {
+        const code = seg.charCodeAt(i);
+        if (code <= 0xFF) bytes[i] = code;
+        else if (_WIN1252_REVERSE[code] !== undefined) bytes[i] = _WIN1252_REVERSE[code];
+        else return seg;
+      }
+      return _UTF8_STRICT_DECODER.decode(bytes);
+    } catch (e) {
+      return seg;
+    }
+  });
+}
+
+function sanitizeObjectMojibake(val) {
+  if (typeof val === 'string') return fixMojibakeString(val);
+  if (Array.isArray(val)) return val.map(sanitizeObjectMojibake);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const k of Object.keys(val)) {
+      out[k] = sanitizeObjectMojibake(val[k]);
+    }
+    return out;
+  }
+  return val;
+}
+
 /* =========================================================================
    1. CHARGEMENT DES DONNÉES (FETCH AVEC RETOUR EN CAS DE SUCCÈS)
    ========================================================================= */
@@ -40,7 +85,7 @@ async function fetchFleetFromSupabase() {
       console.warn('[Supabase] fetchFleet error:', error.message);
       return null;
     }
-    return data;
+    return Array.isArray(data) ? data.map(sanitizeObjectMojibake) : data;
   } catch (err) {
     console.warn('[Supabase] fetchFleet exception:', err);
     return null;
@@ -59,7 +104,7 @@ async function fetchLinesFromSupabase() {
       console.warn('[Supabase] fetchLines error:', error.message);
       return null;
     }
-    return data;
+    return Array.isArray(data) ? data.map(sanitizeObjectMojibake) : data;
   } catch (err) {
     console.warn('[Supabase] fetchLines exception:', err);
     return null;
@@ -79,7 +124,7 @@ async function fetchNewsFromSupabase() {
       return null;
     }
     return Array.isArray(data)
-      ? data.filter(n => n && n.category !== '__admin_config__' && !String(n.id || '').startsWith('__admin_'))
+      ? data.filter(n => n && n.category !== '__admin_config__' && !String(n.id || '').startsWith('__admin_')).map(sanitizeObjectMojibake)
       : data;
   } catch (err) {
     console.warn('[Supabase] fetchNews exception:', err);
@@ -99,11 +144,96 @@ async function fetchMovementsFromSupabase() {
       console.warn('[Supabase] fetchMovements error:', error.message);
       return null;
     }
-    return data;
+    return Array.isArray(data) ? data.map(sanitizeObjectMojibake) : data;
   } catch (err) {
     console.warn('[Supabase] fetchMovements exception:', err);
     return null;
   }
+}
+
+function parseGalleryLocationMeta(rawLocation) {
+  const def = { location: '', network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '', showLineInGallery: false };
+  if (!rawLocation) return def;
+  const s = String(rawLocation).trim();
+  if (s.startsWith('{')) {
+    try {
+      const p = JSON.parse(s);
+      if (p && typeof p === 'object') {
+        return {
+          location: p.loc !== undefined ? String(p.loc || '') : String(p.location || ''),
+          network: String(p.net || p.network || ''),
+          line: String(p.ln || p.line || ''),
+          lineBg: String(p.bg || p.lineBg || ''),
+          lineText: String(p.fg || p.lineText || '#FFFFFF'),
+          info: String(p.inf || p.info || ''),
+          showLineInGallery: !!(p.sl || p.showLineInGallery)
+        };
+      }
+    } catch (e) {}
+  }
+  return { ...def, location: s };
+}
+
+function serializeGalleryLocationMeta(meta) {
+  if (!meta || typeof meta !== 'object') return '';
+  const loc = String(meta.location || '').trim();
+  const net = String(meta.network || '').trim();
+  const ln = String(meta.line || '').trim();
+  const bg = String(meta.lineBg || '').trim();
+  const fg = String(meta.lineText || '#FFFFFF').trim();
+  const inf = String(meta.info || '').trim();
+  const sl = !!meta.showLineInGallery;
+  if (!net && !ln && !bg && !inf && !sl) return loc;
+  const compact = {};
+  if (loc) compact.loc = loc;
+  if (net) compact.net = net;
+  if (ln) compact.ln = ln;
+  if (bg) compact.bg = bg;
+  if (bg && fg && fg !== '#FFFFFF') compact.fg = fg;
+  if (inf) compact.inf = inf;
+  if (sl) compact.sl = 1;
+  return JSON.stringify(compact);
+}
+
+function hydrateGalleryPhoto(p) {
+  if (!p || typeof p !== 'object') return p;
+  const clean = sanitizeObjectMojibake(p);
+  const parsed = parseGalleryLocationMeta(clean.location);
+  return {
+    ...clean,
+    location: clean.displayLocation !== undefined ? clean.displayLocation : parsed.location,
+    displayLocation: parsed.location,
+    network: clean.network !== undefined ? clean.network : parsed.network,
+    line: clean.line !== undefined ? clean.line : parsed.line,
+    lineBg: clean.lineBg !== undefined ? clean.lineBg : parsed.lineBg,
+    lineText: clean.lineText !== undefined ? clean.lineText : parsed.lineText,
+    info: clean.info !== undefined ? clean.info : parsed.info,
+    showLineInGallery: clean.showLineInGallery !== undefined ? !!clean.showLineInGallery : parsed.showLineInGallery
+  };
+}
+
+function sanitizeGalleryForSupabase(p) {
+  if (!p) return null;
+  const parsed = parseGalleryLocationMeta(p.location);
+  const locText = p.displayLocation !== undefined ? p.displayLocation : (String(p.location || '').trim().startsWith('{') ? parsed.location : (p.location || ''));
+  const packedLocation = serializeGalleryLocationMeta({
+    location: locText,
+    network: p.network !== undefined ? p.network : parsed.network,
+    line: p.line !== undefined ? p.line : parsed.line,
+    lineBg: p.lineBg !== undefined ? p.lineBg : parsed.lineBg,
+    lineText: p.lineText !== undefined ? p.lineText : parsed.lineText,
+    info: p.info !== undefined ? p.info : parsed.info,
+    showLineInGallery: p.showLineInGallery !== undefined ? !!p.showLineInGallery : parsed.showLineInGallery
+  });
+  return {
+    id: String(p.id || `photo-${Date.now()}`),
+    title: String(p.title || 'Photo TC Normandie'),
+    author: p.author || null,
+    location: packedLocation || null,
+    url: p.url || null,
+    date: p.date || null,
+    updated_at: p.updated_at || p.updatedAt || new Date().toISOString()
+  };
 }
 
 async function fetchGalleryFromSupabase() {
@@ -118,7 +248,7 @@ async function fetchGalleryFromSupabase() {
       console.warn('[Supabase] fetchGallery error:', error.message);
       return null;
     }
-    return data;
+    return Array.isArray(data) ? data.map(hydrateGalleryPhoto) : data;
   } catch (err) {
     console.warn('[Supabase] fetchGallery exception:', err);
     return null;
@@ -266,11 +396,96 @@ async function deleteLineFromSupabase(lineId) {
   }
 }
 
+function parseNewsMetaFromBadgeColor(raw) {
+  const def = {
+    color: '#059669',
+    subtitle: '',
+    tags: [],
+    externalUrl: '',
+    featured: false,
+    extraImages: [],
+    editedAt: null,
+    editedBy: ''
+  };
+  if (!raw) return def;
+  const s = String(raw).trim();
+  if (s.startsWith('{')) {
+    try {
+      const p = JSON.parse(s);
+      if (p && typeof p === 'object') {
+        return {
+          color: p.c || p.color || '#059669',
+          subtitle: p.s || p.subtitle || '',
+          tags: Array.isArray(p.t || p.tags) ? (p.t || p.tags).filter(Boolean) : [],
+          externalUrl: p.u || p.externalUrl || '',
+          featured: !!(p.f || p.featured),
+          extraImages: Array.isArray(p.g || p.extraImages) ? (p.g || p.extraImages).filter(Boolean) : [],
+          editedAt: p.ea || p.editedAt || null,
+          editedBy: p.eb || p.editedBy || ''
+        };
+      }
+    } catch (e) {}
+  }
+  return { ...def, color: s || '#059669' };
+}
+
+function serializeNewsMetaForBadgeColor(meta) {
+  if (!meta || typeof meta !== 'object') return '#059669';
+  const color = meta.color || '#059669';
+  const hasRich = !!(
+    meta.subtitle ||
+    (Array.isArray(meta.tags) && meta.tags.length > 0) ||
+    meta.externalUrl ||
+    meta.featured ||
+    (Array.isArray(meta.extraImages) && meta.extraImages.length > 0) ||
+    meta.editedAt ||
+    meta.editedBy
+  );
+  if (!hasRich) return color;
+  const compact = { c: color };
+  if (meta.subtitle) compact.s = meta.subtitle;
+  if (Array.isArray(meta.tags) && meta.tags.length > 0) compact.t = meta.tags;
+  if (meta.externalUrl) compact.u = meta.externalUrl;
+  if (meta.featured) compact.f = 1;
+  if (Array.isArray(meta.extraImages) && meta.extraImages.length > 0) compact.g = meta.extraImages;
+  if (meta.editedAt) compact.ea = meta.editedAt;
+  if (meta.editedBy) compact.eb = meta.editedBy;
+  return JSON.stringify(compact);
+}
+
+function sanitizeNewsForSupabase(n) {
+  if (!n) return null;
+  const parsedMeta = parseNewsMetaFromBadgeColor(n.badgeColor);
+  const mergedMeta = {
+    color: n.color || parsedMeta.color || '#059669',
+    subtitle: n.subtitle !== undefined ? n.subtitle : parsedMeta.subtitle,
+    tags: Array.isArray(n.tags) ? n.tags : parsedMeta.tags,
+    externalUrl: n.externalUrl !== undefined ? n.externalUrl : parsedMeta.externalUrl,
+    featured: n.featured !== undefined ? !!n.featured : parsedMeta.featured,
+    extraImages: Array.isArray(n.extraImages) ? n.extraImages : parsedMeta.extraImages,
+    editedAt: n.editedAt !== undefined ? n.editedAt : parsedMeta.editedAt,
+    editedBy: n.editedBy !== undefined ? n.editedBy : parsedMeta.editedBy
+  };
+  return {
+    id: String(n.id || `news-${Date.now()}`),
+    title: String(n.title || 'Article TC Normandie'),
+    date: n.date || null,
+    category: n.category || null,
+    badge: n.badge || null,
+    badgeColor: serializeNewsMetaForBadgeColor(mergedMeta),
+    author: n.author || null,
+    summary: n.summary || null,
+    content: n.content || null,
+    image: n.image || null,
+    updated_at: n.updated_at || n.updatedAt || new Date().toISOString()
+  };
+}
+
 async function saveNewsToSupabase(newsItem) {
   const sb = getSupabase();
   if (!sb || !newsItem) return false;
   try {
-    const payload = { ...newsItem, updated_at: newsItem.updated_at || newsItem.updatedAt || new Date().toISOString() };
+    const payload = sanitizeNewsForSupabase(newsItem);
     const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveNews error:', error);
@@ -336,15 +551,7 @@ async function saveGalleryToSupabase(photo) {
   const sb = getSupabase();
   if (!sb || !photo) return false;
   try {
-    const payload = {
-      id: String(photo.id || `photo-${Date.now()}`),
-      title: String(photo.title || 'Photo TC Normandie'),
-      author: photo.author || null,
-      location: photo.location || null,
-      url: photo.url || null,
-      date: photo.date || null,
-      updated_at: photo.updated_at || photo.updatedAt || new Date().toISOString()
-    };
+    const payload = sanitizeGalleryForSupabase(photo);
     const { error } = await sb.from('gallery').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveGallery error:', error);
@@ -678,9 +885,14 @@ async function transferAllDataToSupabase(onProgress) {
   // 3. Transfert News
   if (typeof onProgress === 'function') onProgress("Transfert des actualités...", 75);
   if (typeof newsData !== 'undefined' && Array.isArray(newsData) && newsData.length > 0) {
-    const { error } = await sb.from('news').upsert(newsData, { onConflict: 'id' });
-    if (error) throw new Error("Erreur insertion news: " + error.message);
-    report.news = newsData.length;
+    const cleanNews = newsData
+      .filter(n => n && n.category !== '__team_chat__' && n.category !== '__admin_config__' && !String(n.id || '').startsWith('chatmsg-') && !String(n.id || '').startsWith('__admin_'))
+      .map(sanitizeNewsForSupabase);
+    if (cleanNews.length > 0) {
+      const { error } = await sb.from('news').upsert(cleanNews, { onConflict: 'id' });
+      if (error) throw new Error("Erreur insertion news: " + error.message);
+      report.news = cleanNews.length;
+    }
   }
 
   // 4. Transfert Mouvements
@@ -694,15 +906,7 @@ async function transferAllDataToSupabase(onProgress) {
   // 5. Transfert Galerie
   if (typeof onProgress === 'function') onProgress("Transfert de la galerie photo...", 95);
   if (typeof galleryData !== 'undefined' && Array.isArray(galleryData) && galleryData.length > 0) {
-    const cleanGallery = galleryData.map(p => ({
-      id: String(p.id || `photo-${Date.now()}`),
-      title: String(p.title || 'Photo TC Normandie'),
-      author: p.author || null,
-      location: p.location || null,
-      url: p.url || null,
-      date: p.date || null,
-      ...(p.updated_at || p.updatedAt ? { updated_at: p.updated_at || p.updatedAt } : {})
-    }));
+    const cleanGallery = galleryData.map(sanitizeGalleryForSupabase).filter(Boolean);
     const { error } = await sb.from('gallery').upsert(cleanGallery, { onConflict: 'id' });
     if (error) throw new Error("Erreur insertion galerie: " + error.message);
     report.gallery = cleanGallery.length;

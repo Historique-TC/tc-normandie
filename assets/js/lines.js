@@ -444,12 +444,17 @@ function resolvePlanStopAppearance(stop, line, options = {}) {
     isStart = false,
     isEnd = false,
     isPartialTerminus = false,
-    routeConfig = null
+    routeConfig = null,
+    axisReversed = false,
+    isVertical = false
   } = options;
   const connections = line.connections || {};
   const accessibility = line.accessibility || [];
   const customDot = (routeConfig && routeConfig.stopDotStyles && routeConfig.stopDotStyles[stop]) || 'auto';
   const stopDir = getStopDirection(stop, routeConfig);
+  const visualDir = axisReversed
+    ? (stopDir === 'reverse' ? 'forward' : (stopDir === 'forward' ? 'reverse' : 'both'))
+    : stopDir;
 
   let isMajor;
   if (customDot === 'minor') {
@@ -497,9 +502,12 @@ function resolvePlanStopAppearance(stop, line, options = {}) {
 
   const isPmr = accessibility.includes(stop);
   const stopNote = (routeConfig && routeConfig.stopNotes && routeConfig.stopNotes[stop]) || (isPartialTerminus ? '★ Terminus partiel' : '');
+  const dirArrow = isVertical
+    ? (visualDir === 'reverse' ? '▲' : '▼')
+    : (visualDir === 'reverse' ? '←' : '→');
   const oneWayLabel = stopDir === 'forward'
-    ? '→ Sens Aller seul.'
-    : (stopDir === 'reverse' ? '← Sens Retour seul.' : '');
+    ? `${dirArrow} Sens Aller seul.`
+    : (stopDir === 'reverse' ? `${dirArrow} Sens Retour seul.` : '');
 
   return {
     dotModifier,
@@ -508,7 +516,8 @@ function resolvePlanStopAppearance(stop, line, options = {}) {
     badgesHtml,
     isPmr,
     stopNote,
-    oneWayLabel
+    oneWayLabel,
+    visualDir
   };
 }
 
@@ -532,6 +541,48 @@ function isPlanStopMajor(stop, isStart, isEnd, routeConfig) {
     || stop.includes("Mémorial") || stop.includes("Pompidou");
 }
 
+function renderOneWayArchSvg(stopDir, lineColor, prevSame = false, nextSame = false) {
+  if (stopDir !== 'forward' && stopDir !== 'reverse') return '';
+  let d;
+  if (!prevSame && !nextSame) {
+    d = 'M 10 0 L 22 0 Q 30 0 30 8 L 30 20 Q 30 28 38 28 L 102 28 Q 110 28 110 20 L 110 8 Q 110 0 118 0 L 130 0';
+  } else if (!prevSame && nextSame) {
+    d = 'M 10 0 L 22 0 Q 30 0 30 8 L 30 20 Q 30 28 38 28 L 118 28';
+  } else if (prevSame && nextSame) {
+    d = 'M 22 28 L 118 28';
+  } else {
+    d = 'M 22 28 L 102 28 Q 110 28 110 20 L 110 8 Q 110 0 118 0 L 130 0';
+  }
+  const arrowChar = stopDir === 'forward' ? '→' : '←';
+  return `
+    <svg class="plan-oneway-arch-svg" viewBox="0 0 140 42" aria-hidden="true">
+      <path d="${d}" fill="none" stroke="${lineColor}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <span class="plan-oneway-dir-arrow" style="color:${lineColor};" aria-hidden="true">${arrowChar}</span>
+  `;
+}
+
+function renderOneWayVerticalArchSvg(stopDir, lineColor, prevSame = false, nextSame = false) {
+  if (stopDir !== 'forward' && stopDir !== 'reverse') return '';
+  let d;
+  if (!prevSame && !nextSame) {
+    d = 'M 19 0 L 19 8 Q 19 16 27 16 L 33 16 Q 41 16 41 24 L 41 40 Q 41 48 33 48 L 27 48 Q 19 48 19 56 L 19 64';
+  } else if (!prevSame && nextSame) {
+    d = 'M 19 0 L 19 8 Q 19 16 27 16 L 33 16 Q 41 16 41 24 L 41 64';
+  } else if (prevSame && nextSame) {
+    d = 'M 41 0 L 41 64';
+  } else {
+    d = 'M 41 0 L 41 40 Q 41 48 33 48 L 27 48 Q 19 48 19 56 L 19 64';
+  }
+  const arrowChar = stopDir === 'forward' ? '▼' : '▲';
+  return `
+    <svg class="plan-voneway-arch-svg" viewBox="0 0 48 64" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${d}" fill="none" stroke="${lineColor}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+    </svg>
+    <span class="plan-voneway-dir-arrow" style="color:${lineColor};" aria-hidden="true">${arrowChar}</span>
+  `;
+}
+
 function renderPlanStopNodeHtml(stop, line, options = {}) {
   const {
     dotModifier,
@@ -540,13 +591,21 @@ function renderPlanStopNodeHtml(stop, line, options = {}) {
     badgesHtml,
     isPmr,
     stopNote,
-    oneWayLabel
+    oneWayLabel,
+    visualDir
   } = resolvePlanStopAppearance(stop, line, options);
 
+  const stopDir = getStopDirection(stop, options.routeConfig);
+  const isOneWay = (stopDir === 'forward' || stopDir === 'reverse') && !options.isStart && !options.isEnd;
   const labelClass = labelModifier ? `naotc-stop-label ${labelModifier}` : 'naotc-stop-label';
+  const stopClass = isOneWay ? `naotc-stop is-oneway is-oneway-${stopDir}` : 'naotc-stop';
+  const archSvg = isOneWay
+    ? renderOneWayArchSvg(visualDir, line.color || '#00875A', !!options.prevSameOneWay, !!options.nextSameOneWay)
+    : '';
 
   return `
-    <div class="naotc-stop" title="${stop}${oneWayLabel ? ` (${oneWayLabel})` : ''}">
+    <div class="${stopClass}" title="${stop}${oneWayLabel ? ` (${oneWayLabel})` : ''}">
+      ${archSvg}
       <div class="naotc-connections">
         ${badgesHtml}
         ${stopNote ? `<span class="plan-stop-note-badge">${stopNote}</span>` : ""}
@@ -569,16 +628,27 @@ function renderPlanStopVerticalHtml(stop, line, options = {}) {
     badgesHtml,
     isPmr,
     stopNote,
-    oneWayLabel
-  } = resolvePlanStopAppearance(stop, line, options);
+    oneWayLabel,
+    visualDir
+  } = resolvePlanStopAppearance(stop, line, { ...options, isVertical: true });
+
+  const stopDir = getStopDirection(stop, options.routeConfig);
+  const isOneWay = (stopDir === 'forward' || stopDir === 'reverse') && !options.isStart && !options.isEnd;
+  const lineColor = line.color || '#00875A';
 
   let vstopClass = "naotc-vstop";
   if (labelModifier === 'label-terminus') vstopClass += " is-terminus";
   else if (labelModifier === 'label-major') vstopClass += " is-major";
+  if (isOneWay) vstopClass += ` is-oneway is-oneway-${stopDir}`;
+
+  const vArchSvg = isOneWay
+    ? renderOneWayVerticalArchSvg(visualDir, lineColor, !!options.prevSameOneWay, !!options.nextSameOneWay)
+    : '';
 
   return `
     <div class="${vstopClass}" title="${stop}${oneWayLabel ? ` (${oneWayLabel})` : ''}">
       <div class="naotc-vstop-dot-col">
+        ${vArchSvg}
         <div class="naotc-vstop-dot ${dotModifier}" style="${dotStyle}"></div>
       </div>
       <div class="naotc-vstop-content">
@@ -611,7 +681,7 @@ function renderPlanModeBanner(routeConfig) {
 }
 
 function renderLoopStopNodeHtml(stop, line, options = {}) {
-  const { isTerminus = false, position = 'top', routeConfig = null } = options;
+  const { isTerminus = false, position = 'top', routeConfig = null, axisReversed = false } = options;
   const {
     dotModifier,
     dotStyle,
@@ -620,7 +690,7 @@ function renderLoopStopNodeHtml(stop, line, options = {}) {
     isPmr,
     stopNote,
     oneWayLabel
-  } = resolvePlanStopAppearance(stop, line, { isStart: isTerminus, isEnd: false, routeConfig });
+  } = resolvePlanStopAppearance(stop, line, { isStart: isTerminus, isEnd: false, routeConfig, axisReversed });
 
   const labelMod = labelModifier ? ` ${labelModifier}` : '';
   const connsBlock = (badgesHtml || stopNote || oneWayLabel)
@@ -650,7 +720,7 @@ function renderLoopStopNodeHtml(stop, line, options = {}) {
   `;
 }
 
-function renderCircularLoopHorizontal(line, stops, rc) {
+function renderCircularLoopHorizontal(line, stops, rc, axisReversed = false) {
   const list = stops && stops.length > 0 ? [...stops] : [line.terminusA, line.terminusB];
   const jIdx = (rc.circularLoopStart && list.includes(rc.circularLoopStart)) ? list.indexOf(rc.circularLoopStart) : 0;
   const hasTrunk = jIdx > 0 && jIdx < list.length - 1;
@@ -672,7 +742,8 @@ function renderCircularLoopHorizontal(line, stops, rc) {
     renderLoopStopNodeHtml(s, line, {
       isTerminus: !hasTrunk && i === 0,
       position: 'top',
-      routeConfig: rc
+      routeConfig: rc,
+      axisReversed
     })
   ).join('');
 
@@ -680,7 +751,8 @@ function renderCircularLoopHorizontal(line, stops, rc) {
     renderLoopStopNodeHtml(s, line, {
       isTerminus: false,
       position: 'bottom',
-      routeConfig: rc
+      routeConfig: rc,
+      axisReversed
     })
   ).join('');
 
@@ -707,7 +779,8 @@ function renderCircularLoopHorizontal(line, stops, rc) {
       isStart: i === 0,
       isEnd: false,
       isPartialTerminus: i === trunkStops.length - 1,
-      routeConfig: rc
+      routeConfig: rc,
+      axisReversed
     })
   ).join('');
 
@@ -724,15 +797,17 @@ function renderCircularLoopHorizontal(line, stops, rc) {
 
 function renderNaotcPlan(line, stops) {
   const rc = getLineRouteConfig(line);
+  const planDir = (line && line._previewDir) || currentLineDirection[line.id] || "forward";
+  const axisReversed = (planDir === 'reverse') && rc.mode !== 'y_branch';
 
   // TWISTO-STYLE CIRCULAR LOOP HORIZONTAL RENDERING
   if (rc.mode === 'circular') {
-    return renderCircularLoopHorizontal(line, stops, rc);
+    return renderCircularLoopHorizontal(line, stops, rc, axisReversed);
   }
 
   // Y-BRANCH HORIZONTAL RENDERING
   if (rc.mode === 'y_branch' && (rc.yBranchStops1.length > 0 || rc.yBranchStops2.length > 0)) {
-    const dir = (line && line._previewDir) || currentLineDirection[line.id] || "forward";
+    const dir = planDir;
     const trunkStops = stops && stops.length > 0 ? stops : [line.terminusA];
     const b1Stops = filterStopsByDirection(rc.yBranchStops1, rc, dir, false);
     const b2Stops = filterStopsByDirection(rc.yBranchStops2, rc, dir, false);
@@ -784,11 +859,17 @@ function renderNaotcPlan(line, stops) {
     const isStart = idx === 0;
     const isEnd = idx === stops.length - 1;
     const isPartialTerminus = partialIdx !== -1 && idx === partialIdx;
+    const curDir = getStopDirection(stop, rc);
+    const prevDir = idx > 1 ? getStopDirection(stops[idx - 1], rc) : 'both';
+    const nextDir = idx < stops.length - 2 ? getStopDirection(stops[idx + 1], rc) : 'both';
     return renderPlanStopNodeHtml(stop, line, {
       isStart,
       isEnd,
       isPartialTerminus,
-      routeConfig: rc
+      routeConfig: rc,
+      axisReversed,
+      prevSameOneWay: curDir !== 'both' && prevDir === curDir,
+      nextSameOneWay: curDir !== 'both' && nextDir === curDir
     });
   }).join("");
 
@@ -815,6 +896,8 @@ function renderNaotcPlan(line, stops) {
  */
 function renderNaotcPlanVertical(line, stops) {
   const rc = getLineRouteConfig(line);
+  const planDir = (line && line._previewDir) || currentLineDirection[line.id] || "forward";
+  const axisReversed = (planDir === 'reverse') && rc.mode !== 'y_branch';
 
   if (rc.mode === 'circular') {
     const list = stops && stops.length > 0 ? [...stops] : [line.terminusA, line.terminusB];
@@ -831,17 +914,17 @@ function renderNaotcPlanVertical(line, stops) {
         ${hasTrunk ? `
           <div class="naotc-stops-vertical">
             <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
-            ${trunkStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: i === 0, isEnd: false, isPartialTerminus: i === trunkStops.length - 1, routeConfig: rc })).join('')}
+            ${trunkStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: i === 0, isEnd: false, isPartialTerminus: i === trunkStops.length - 1, routeConfig: rc, axisReversed })).join('')}
           </div>
         ` : ''}
         <div class="plan-loop-vertical-box" style="border-color: ${line.color};">
           <div class="plan-loop-vertical-col">
             <div class="text-[10px] font-extrabold uppercase tracking-wider px-2 pb-1" style="color:${line.color};">▼ Aller</div>
-            ${leftStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: !hasTrunk && i === 0, isEnd: false, routeConfig: rc })).join('')}
+            ${leftStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: !hasTrunk && i === 0, isEnd: false, routeConfig: rc, axisReversed })).join('')}
           </div>
           <div class="plan-loop-vertical-col is-return">
             <div class="text-[10px] font-extrabold uppercase tracking-wider px-2 pt-1" style="color:${line.color};">▲ Retour</div>
-            ${rightStops.map(s => renderPlanStopVerticalHtml(s, line, { isStart: false, isEnd: false, routeConfig: rc })).join('')}
+            ${rightStops.map(s => renderPlanStopVerticalHtml(s, line, { isStart: false, isEnd: false, routeConfig: rc, axisReversed })).join('')}
           </div>
         </div>
         <div class="px-4 py-2 rounded-xl border-2 border-dashed text-xs font-bold flex items-center justify-center gap-2" style="border-color:${line.color}; color:${line.color};">
@@ -856,11 +939,17 @@ function renderNaotcPlanVertical(line, stops) {
     const isStart = idx === 0;
     const isEnd = rc.mode === 'y_branch' ? false : (idx === stops.length - 1);
     const isPartialTerminus = partialIdx !== -1 && idx === partialIdx;
+    const curDir = getStopDirection(stop, rc);
+    const prevDir = idx > 1 ? getStopDirection(stops[idx - 1], rc) : 'both';
+    const nextDir = idx < stops.length - 2 ? getStopDirection(stops[idx + 1], rc) : 'both';
     return renderPlanStopVerticalHtml(stop, line, {
       isStart,
       isEnd,
       isPartialTerminus,
-      routeConfig: rc
+      routeConfig: rc,
+      axisReversed,
+      prevSameOneWay: curDir !== 'both' && prevDir === curDir,
+      nextSameOneWay: curDir !== 'both' && nextDir === curDir
     });
   }).join("");
 
@@ -975,12 +1064,19 @@ function renderLineModalBody(line) {
     : stops[stops.length - 1];
 
   const assigned = (typeof fleetData !== "undefined" ? fleetData : []).filter(v =>
-    v.lines && v.lines.some(l =>
-      l.toLowerCase() === line.id.toLowerCase() ||
-      l.toLowerCase() === line.number.toLowerCase() ||
-      l.toLowerCase() === ("ligne " + line.number).toLowerCase() ||
-      l.toLowerCase() === ("liane " + line.number).toLowerCase()
-    )
+    v.lines && v.lines.some(l => {
+      const raw = (typeof formatLineAssignmentLabel === 'function' ? formatLineAssignmentLabel(l) : String(l || '')).trim();
+      const base = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
+      const tokens = base.split(/[,/]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
+      const idLow = String(line.id || '').toLowerCase();
+      const numLow = String(line.number || '').toLowerCase();
+      return tokens.some(t =>
+        t === idLow ||
+        t === numLow ||
+        t === ('ligne ' + numLow) ||
+        t === ('liane ' + numLow)
+      );
+    })
   );
 
   const icon = isTram ? "tram-front" : "bus";
@@ -1078,7 +1174,7 @@ function renderLineModalBody(line) {
                     ${op.info ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70">${op.info}</p>` : ''}
                     ${oldStops.length > 0 ? `
                       <div class="bg-white dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                        <div class="naotc-plan-scroll">${renderNaotcPlan({ ...line, connections: {}, accessibility: [] }, oldStops)}</div>
+                        <div class="naotc-plan-scroll">${renderNaotcPlan({ ...line, connections: {}, accessibility: [], routeConfig: null, _previewDir: 'forward' }, oldStops)}</div>
                       </div>
                     ` : ''}
                   </div>

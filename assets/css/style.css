@@ -508,7 +508,7 @@ body {
   position: relative;
   width: max-content;
   min-width: max-content;
-  padding: 175px 110px 145px 0; /* Espace pour correspondances en haut et labels inclinés en bas/droite */
+  padding: 175px 110px 170px 0; /* Espace pour correspondances en haut, boucle sens unique et labels inclinés en bas/droite */
 }
 
 /* Ligne thermomètre horizontale : démarre pile au centre du 1er terminus et s'arrête pile au centre du dernier */
@@ -1381,4 +1381,146 @@ body {
   background: rgba(15, 23, 42, 0.55);
   border-color: #334155;
 }
+
+/* Twisto-style One-Way Stop Schematic Bypass (U-loop below horizontal bar / right of vertical bar) */
+.naotc-stop.is-oneway .naotc-dot-container {
+  transform: translateY(28px);
+}
+.naotc-stop.is-oneway .naotc-stop-label {
+  margin-top: 48px;
+}
+.plan-oneway-arch-svg {
+  position: absolute;
+  left: -22px;
+  top: 13px;
+  width: 140px;
+  height: 42px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.naotc-stop.is-oneway .naotc-dot {
+  z-index: 3;
+}
+.plan-oneway-dir-arrow {
+  position: absolute;
+  left: 50%;
+  top: 21px;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: 3;
+}
+.dark .plan-oneway-dir-arrow {
+  background: rgba(15, 23, 42, 0.92);
+}
+.naotc-vstop.is-oneway .naotc-vstop-dot-col {
+  align-self: stretch;
+}
+.naotc-vstop.is-oneway .naotc-vstop-dot {
+  transform: translateX(22px);
+  position: relative;
+  z-index: 3;
+}
+.naotc-vstop.is-oneway .naotc-vstop-content {
+  padding-left: 30px;
+}
+.plan-voneway-arch-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 48px;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.plan-voneway-dir-arrow {
+  position: absolute;
+  left: 30px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.92);
+  pointer-events: none;
+  z-index: 3;
+}
+.dark .plan-voneway-dir-arrow {
+  background: rgba(15, 23, 42, 0.92);
+}
+
+/* Copyright Watermark directly on photos */
+.photo-copyright-watermark {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  max-width: calc(100% - 16px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Girouette LED / Pastille Matrix Display */
+.girouette-matrix-box {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 5px 11px;
+  border-radius: 7px;
+  background-color: #050505;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 0);
+  background-size: 3px 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  border: 1.5px solid #1e293b;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.9), 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.girouette-matrix-box.is-orange,
+.girouette-matrix-box .led-text-orange {
+  color: #ff8c1a;
+  text-shadow: 0 0 6px rgba(255, 140, 26, 0.55);
+}
+.girouette-matrix-box.is-white,
+.girouette-matrix-box .led-text-white {
+  color: #f8fafc;
+  text-shadow: 0 0 6px rgba(248, 250, 252, 0.5);
+}
+.girouette-matrix-box.is-pastille {
+  background-color: #141712;
+  color: #d4e122;
+  text-shadow: 0 0 3px rgba(212, 225, 34, 0.35);
+  border-color: #2f3528;
+}
+.girouette-matrix-box .led-text-poly {
+  color: #bae6fd;
+  text-shadow: 0 0 6px rgba(125, 211, 252, 0.65);
+}
+
 

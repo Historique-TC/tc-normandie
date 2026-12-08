@@ -354,49 +354,132 @@ async function loadNews() {
   }
 }
 
+function getNewsArticleMeta(article) {
+  if (!article) {
+    return {
+      color: '#059669',
+      subtitle: '',
+      tags: [],
+      externalUrl: '',
+      featured: false,
+      extraImages: [],
+      editedAt: null,
+      editedBy: ''
+    };
+  }
+  const parsed = typeof parseNewsMetaFromBadgeColor === 'function'
+    ? parseNewsMetaFromBadgeColor(article.badgeColor)
+    : {
+      color: (article.badgeColor && !String(article.badgeColor).trim().startsWith('{')) ? article.badgeColor : '#059669',
+      subtitle: '',
+      tags: [],
+      externalUrl: '',
+      featured: false,
+      extraImages: [],
+      editedAt: null,
+      editedBy: ''
+    };
+  return {
+    color: article.color || parsed.color || '#059669',
+    subtitle: article.subtitle !== undefined ? article.subtitle : parsed.subtitle,
+    tags: Array.isArray(article.tags) ? article.tags : parsed.tags,
+    externalUrl: article.externalUrl !== undefined ? article.externalUrl : parsed.externalUrl,
+    featured: article.featured !== undefined ? !!article.featured : parsed.featured,
+    extraImages: Array.isArray(article.extraImages) ? article.extraImages : parsed.extraImages,
+    editedAt: article.editedAt || parsed.editedAt || null,
+    editedBy: article.editedBy || parsed.editedBy || ''
+  };
+}
+
+function escapeNewsHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatEditedStamp(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return String(isoStr).split('T')[0];
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
 function renderNews() {
   const container = document.getElementById('news-container');
   if (!container) return;
-  const visibleNews = (newsData || []).filter(n => !isChatInternalNewsRow(n));
+  const visibleNews = (newsData || [])
+    .filter(n => !isChatInternalNewsRow(n))
+    .slice()
+    .sort((a, b) => {
+      const fa = getNewsArticleMeta(a).featured ? 1 : 0;
+      const fb = getNewsArticleMeta(b).featured ? 1 : 0;
+      return fb - fa;
+    });
 
   if (visibleNews.length === 0) {
     container.innerHTML = `<div class="col-span-full p-8 text-center text-slate-400 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">Aucun article dans Le MAG pour le moment.</div>`;
     return;
   }
 
-  container.innerHTML = visibleNews.map(article => `
-    <article class="transit-card bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-700/80 shadow-sm flex flex-col group">
-      <div class="relative h-56 w-full overflow-hidden bg-slate-900">
-        <img src="${article.image || 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80'}" alt="${article.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
-        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
-        <span class="absolute top-4 left-4 px-3 py-1 bg-emerald-600/90 backdrop-blur-md text-white font-bold text-xs rounded-lg shadow">
-          ${article.badge || 'Info'}
-        </span>
-        <span class="absolute bottom-4 left-4 text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-          <i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${formatDate(article.date)}
-        </span>
-      </div>
-      <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
-        <div>
-          <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">${article.category || 'Actualité'}</span>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1 leading-snug group-hover:text-emerald-600 transition-colors">
-            ${article.title}
-          </h3>
-          <p class="text-xs text-slate-600 dark:text-slate-400 mt-2.5 leading-relaxed">
-            ${article.summary}
-          </p>
+  container.innerHTML = visibleNews.map(article => {
+    const meta = getNewsArticleMeta(article);
+    const editedLabel = meta.editedAt ? formatEditedStamp(meta.editedAt) : '';
+    const extraCount = Array.isArray(meta.extraImages) ? meta.extraImages.length : 0;
+    return `
+      <article class="transit-card bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border ${meta.featured ? 'border-amber-400/80 dark:border-amber-500/60 ring-2 ring-amber-400/20' : 'border-slate-200/80 dark:border-slate-700/80'} shadow-sm flex flex-col group">
+        <div class="relative h-56 w-full overflow-hidden bg-slate-900">
+          <img src="${article.image || 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80'}" alt="${escapeNewsHtml(article.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+          <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 flex-wrap">
+            <span class="px-3 py-1 backdrop-blur-md text-white font-bold text-xs rounded-lg shadow" style="background:${meta.color || '#059669'};">
+              ${escapeNewsHtml(article.badge || 'Info')}
+            </span>
+            <div class="flex items-center gap-1.5">
+              ${meta.featured ? `<span class="px-2.5 py-1 bg-amber-500 text-white font-extrabold text-[10px] rounded-lg shadow">★ À la une</span>` : ''}
+              ${extraCount > 0 ? `<span class="px-2 py-1 bg-black/60 backdrop-blur-md text-white font-bold text-[10px] rounded-lg">+${extraCount} photo${extraCount > 1 ? 's' : ''}</span>` : ''}
+            </div>
+          </div>
+          <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${formatDate(article.date)}
+            </span>
+            ${editedLabel ? `
+              <span class="px-2 py-0.5 rounded-md bg-amber-500/90 text-white text-[10px] font-bold flex items-center gap-1 shadow" title="Article modifié après publication${meta.editedBy ? ' par ' + escapeNewsHtml(meta.editedBy) : ''}">
+                <i data-lucide="pencil" class="w-2.5 h-2.5"></i> Modifié le ${editedLabel}
+              </span>
+            ` : ''}
+          </div>
         </div>
-        <div class="pt-4 border-t border-slate-100 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500">
-          <span class="flex items-center gap-1">
-            <i data-lucide="user" class="w-3.5 h-3.5"></i> Par ${article.author || 'Équipe'}
-          </span>
-          <button onclick="readArticleFull('${article.id}')" class="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 hover:underline">
-            Lire l'article <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          </button>
+        <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+          <div>
+            <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">${escapeNewsHtml(article.category || 'Actualité')}</span>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1 leading-snug group-hover:text-emerald-600 transition-colors">
+              ${escapeNewsHtml(article.title)}
+            </h3>
+            ${meta.subtitle ? `<p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">${escapeNewsHtml(meta.subtitle)}</p>` : ''}
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-2.5 leading-relaxed">
+              ${escapeNewsHtml(article.summary)}
+            </p>
+            ${Array.isArray(meta.tags) && meta.tags.length > 0 ? `
+              <div class="flex flex-wrap gap-1 mt-3">
+                ${meta.tags.slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">#${escapeNewsHtml(t)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="pt-4 border-t border-slate-100 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500">
+            <span class="flex items-center gap-1">
+              <i data-lucide="user" class="w-3.5 h-3.5"></i> Par ${escapeNewsHtml(article.author || 'Équipe')}
+            </span>
+            <button onclick="readArticleFull('${article.id}')" class="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 hover:underline">
+              Lire l'article <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
         </div>
-      </div>
-    </article>
-  `).join('');
+      </article>
+    `;
+  }).join('');
   lucide.createIcons();
 }
 
@@ -408,23 +491,55 @@ function readArticleFull(id) {
   const modalContent = document.getElementById('vehicle-modal-content');
   if (!modal || !modalContent) return;
 
+  const meta = getNewsArticleMeta(article);
+  const editedLabel = meta.editedAt ? formatEditedStamp(meta.editedAt) : '';
+
   modalContent.innerHTML = `
     <div class="relative h-64 w-full overflow-hidden bg-slate-950 rounded-t-3xl">
-      <img src="${article.image || 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80'}" alt="${article.title}" class="w-full h-full object-cover" />
+      <img src="${article.image || 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80'}" alt="${escapeNewsHtml(article.title)}" class="w-full h-full object-cover" />
       <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent"></div>
       <button onclick="closeVehicleModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 text-white hover:bg-black/80 flex items-center justify-center transition">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
       <div class="absolute bottom-6 left-6 right-6 text-white">
-        <span class="px-3 py-1 bg-emerald-600 text-xs font-bold rounded-md uppercase tracking-wider">${article.category || 'Actualité'}</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold mt-2 leading-tight">${article.title}</h2>
-        <p class="text-xs text-slate-300 mt-1">Publié le ${formatDate(article.date)} par ${article.author || 'Équipe'}</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-3 py-1 text-xs font-bold rounded-md uppercase tracking-wider" style="background:${meta.color || '#059669'};">${escapeNewsHtml(article.category || 'Actualité')}</span>
+          ${meta.featured ? `<span class="px-2.5 py-1 bg-amber-500 text-xs font-extrabold rounded-md">★ À la une</span>` : ''}
+          ${editedLabel ? `<span class="px-2.5 py-1 bg-amber-500/90 text-xs font-bold rounded-md">✏️ Modifié le ${editedLabel}${meta.editedBy ? ' par ' + escapeNewsHtml(meta.editedBy) : ''}</span>` : ''}
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold mt-2 leading-tight">${escapeNewsHtml(article.title)}</h2>
+        ${meta.subtitle ? `<p class="text-sm text-emerald-300 font-semibold mt-1">${escapeNewsHtml(meta.subtitle)}</p>` : ''}
+        <p class="text-xs text-slate-300 mt-1">
+          Publié le ${formatDate(article.date)} par ${escapeNewsHtml(article.author || 'Équipe')}${editedLabel ? ` • <strong>Modifié le ${editedLabel}</strong>` : ''}
+        </p>
       </div>
     </div>
-    <div class="p-6 sm:p-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-b-3xl space-y-4">
-      <p class="text-base font-semibold leading-relaxed text-slate-900 dark:text-white">${article.summary}</p>
-      <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">${article.content || ''}</p>
-      <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+    <div class="p-6 sm:p-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-b-3xl space-y-5 max-h-[65vh] overflow-y-auto">
+      <p class="text-base font-semibold leading-relaxed text-slate-900 dark:text-white">${escapeNewsHtml(article.summary)}</p>
+      <div class="text-sm leading-relaxed text-slate-600 dark:text-slate-300 whitespace-pre-line">${escapeNewsHtml(article.content || '')}</div>
+      ${Array.isArray(meta.extraImages) && meta.extraImages.length > 0 ? `
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Photos complémentaires (${meta.extraImages.length})</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            ${meta.extraImages.map(imgUrl => `
+              <img src="${escapeNewsHtml(imgUrl)}" alt="Photo article" onclick="openLightbox('${escapeNewsHtml(imgUrl).replace(/'/g, "\\'")}', '${escapeNewsHtml(article.title).replace(/'/g, "\\'")}')" class="w-full h-32 object-cover rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:opacity-90 transition" onerror="this.style.display='none'" />
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${Array.isArray(meta.tags) && meta.tags.length > 0 ? `
+        <div class="flex flex-wrap gap-1.5 pt-2">
+          ${meta.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">#${escapeNewsHtml(t)}</span>`).join('')}
+        </div>
+      ` : ''}
+      ${meta.externalUrl ? `
+        <div class="pt-2">
+          <a href="${escapeNewsHtml(meta.externalUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold border border-emerald-200 dark:border-emerald-800 transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i> Ouvrir le lien / la vidéo associée
+          </a>
+        </div>
+      ` : ''}
+      <div class="pt-5 border-t border-slate-100 dark:border-slate-800 flex justify-end">
         <button onclick="closeVehicleModal()" class="px-5 py-2 bg-slate-100 dark:bg-slate-800 font-bold text-xs rounded-xl hover:bg-slate-200 transition">
           Fermer
         </button>
@@ -511,7 +626,10 @@ async function loadGallery() {
     const saved = localStorage.getItem('histo14_gallery_data');
     if (saved) {
       try {
-        galleryData = JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        galleryData = Array.isArray(parsed)
+          ? parsed.map(p => typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(p) : p)
+          : getDefaultGallery();
       } catch (e) {
         console.warn("Erreur lecture galerie:", e);
         galleryData = getDefaultGallery();
@@ -526,6 +644,23 @@ async function loadGallery() {
   }
 }
 
+function openGalleryPhotoLightbox(photoId) {
+  const raw = (galleryData || []).find(p => p && p.id === photoId);
+  if (!raw) return;
+  const photo = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
+  const loc = photo.displayLocation || photo.location || '';
+  const cap = `${photo.title || ''}${loc ? ` — ${loc}` : ''}${photo.author ? ` • Photo : ${photo.author}` : ''}`;
+  openLightbox(photo.url, cap, {
+    author: photo.author || '',
+    line: photo.showLineInGallery ? (photo.line || '') : '',
+    network: photo.showLineInGallery ? (photo.network || '') : '',
+    lineBg: photo.lineBg || '',
+    lineText: photo.lineText || '#FFFFFF',
+    info: photo.info || '',
+    date: photo.date || ''
+  });
+}
+
 function renderGallery() {
   const container = document.getElementById('gallery-container');
   if (!container) return;
@@ -535,15 +670,35 @@ function renderGallery() {
     return;
   }
 
-  container.innerHTML = galleryData.map(photo => `
-    <div class="group relative rounded-2xl overflow-hidden bg-slate-900 h-64 cursor-pointer shadow-md" onclick="openLightbox('${photo.url}', '${photo.title} — ${photo.location || ''} • Photo : ${photo.author || 'Inconnu'}')">
-      <img src="${photo.url}" alt="${photo.title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80'" />
-      <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent flex flex-col justify-end p-4 text-white">
-        <span class="text-xs font-bold text-emerald-400 leading-snug drop-shadow">${photo.title}</span>
-        <p class="text-[11px] opacity-80 mt-0.5">${photo.location ? photo.location + ' • ' : ''}Photo par ${photo.author}</p>
+  const esc = (s) => typeof escapeNewsHtml === 'function' ? escapeNewsHtml(s) : String(s || '');
+
+  container.innerHTML = galleryData.map(rawPhoto => {
+    const photo = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawPhoto) : rawPhoto;
+    const loc = photo.displayLocation || photo.location || '';
+    const showLine = !!photo.showLineInGallery;
+    const lineBadge = (showLine && photo.line && typeof resolvePhotoLineBadgeHtml === 'function')
+      ? resolvePhotoLineBadgeHtml(photo.line, photo.network || '', photo.lineBg || '', photo.lineText || '#FFFFFF')
+      : '';
+    const safeId = String(photo.id || '').replace(/'/g, "\\'");
+    return `
+    <div class="group relative rounded-2xl overflow-hidden bg-slate-900 h-64 cursor-pointer shadow-md" onclick="openGalleryPhotoLightbox('${safeId}')">
+      <img src="${esc(photo.url)}" alt="${esc(photo.title)}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80'" />
+      ${(lineBadge || (showLine && photo.network)) ? `
+        <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 z-10">
+          ${lineBadge}
+          ${showLine && photo.network ? `<span class="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-white text-[10px] font-bold border border-white/20">${esc(photo.network)}</span>` : ''}
+        </div>
+      ` : ''}
+      ${photo.date ? `<span class="absolute top-3 right-3 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm text-white text-[10px] font-semibold border border-white/15 z-10">${formatDate(photo.date)}</span>` : ''}
+      <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent flex flex-col justify-end p-4 pb-8 text-white">
+        <span class="text-xs font-bold text-emerald-400 leading-snug drop-shadow">${esc(photo.title)}</span>
+        <p class="text-[11px] opacity-85 mt-0.5 truncate">${loc ? esc(loc) + ' • ' : ''}Photo : ${esc(photo.author || 'Inconnu')}</p>
+        ${photo.info ? `<p class="text-[10px] text-white/75 mt-0.5 line-clamp-1">${esc(photo.info)}</p>` : ''}
       </div>
+      ${photo.author ? `<span class="photo-copyright-watermark pointer-events-none select-none">&copy; ${esc(photo.author)}</span>` : ''}
     </div>
-  `).join('');
+  `;
+  }).join('');
   lucide.createIcons();
 }
 
@@ -615,14 +770,59 @@ function renderTeam() {
 }
 
 /* --- LIGHTBOX PHOTO VIEWER --- */
-function openLightbox(src, caption) {
+function openLightbox(src, caption, options = {}) {
   const lightbox = document.getElementById('lightbox-modal');
   const img = document.getElementById('lightbox-image');
   const cap = document.getElementById('lightbox-caption');
+  const wm = document.getElementById('lightbox-watermark');
+  const metaEl = document.getElementById('lightbox-meta');
+  const infoEl = document.getElementById('lightbox-info');
   if (!lightbox || !img) return;
 
   img.src = src;
   if (cap) cap.textContent = caption || '';
+
+  let author = options && options.author ? String(options.author).trim() : '';
+  if (!author && caption) {
+    const m = String(caption).match(/(?:Photo\s*(?:par|:)\s*|©\s*)([^•|\n]+)$/i);
+    if (m) author = m[1].trim();
+  }
+  if (wm) {
+    if (author) {
+      wm.innerHTML = `&copy; ${typeof escapeNewsHtml === 'function' ? escapeNewsHtml(author) : author}`;
+      wm.classList.remove('hidden');
+    } else {
+      wm.innerHTML = '';
+      wm.classList.add('hidden');
+    }
+  }
+
+  if (metaEl) {
+    const parts = [];
+    if (options && options.network) {
+      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-bold border border-white/15">${typeof escapeNewsHtml === 'function' ? escapeNewsHtml(options.network) : options.network}</span>`);
+    }
+    if (options && options.line && typeof resolvePhotoLineBadgeHtml === 'function') {
+      parts.push(resolvePhotoLineBadgeHtml(options.line, options.network || '', options.lineBg || '', options.lineText || '#FFFFFF'));
+    }
+    if (options && options.date) {
+      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-semibold border border-white/15">${formatDate(options.date)}</span>`);
+    }
+    metaEl.innerHTML = parts.join('');
+    metaEl.classList.toggle('hidden', parts.length === 0);
+  }
+
+  if (infoEl) {
+    const infoTxt = options && options.info ? String(options.info).trim() : '';
+    if (infoTxt) {
+      infoEl.textContent = infoTxt;
+      infoEl.classList.remove('hidden');
+    } else {
+      infoEl.textContent = '';
+      infoEl.classList.add('hidden');
+    }
+  }
+
   lightbox.classList.remove('hidden');
   document.body.classList.add('overflow-hidden');
 }

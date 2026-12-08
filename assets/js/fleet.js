@@ -44,6 +44,18 @@ function getVehicleGearbox(v) {
   return '';
 }
 
+function getVehicleBattery(v) {
+  if (!v) return '';
+  if (v.battery && String(v.battery).trim()) return String(v.battery).trim();
+  if (v.batteryType && String(v.batteryType).trim()) return String(v.batteryType).trim();
+  if (v.batteryCapacity && String(v.batteryCapacity).trim()) return String(v.batteryCapacity).trim();
+  if (Array.isArray(v.history)) {
+    const spec = v.history.find(h => h && h.type === 'battery_spec' && h.battery);
+    if (spec) return String(spec.battery).trim();
+  }
+  return '';
+}
+
 function getVehicleVin(v) {
   if (!v) return '';
   if (v.vin && String(v.vin).trim()) return String(v.vin).trim();
@@ -55,17 +67,171 @@ function getVehicleVin(v) {
   return '';
 }
 
+function getVehicleEnergyBadgeClass(energy) {
+  const e = String(energy || '').toLowerCase();
+  if (e.includes('gnv') || e.includes('gaz')) return 'badge-gnv';
+  if (e.includes('électrique') || e.includes('electrique') || e.includes('hydrogène') || e.includes('hydrogene') || e.includes('caténaire') || e.includes('catenaire') || e.includes('trolley')) return 'badge-electric';
+  if (e.includes('hybride')) return 'badge-hybrid';
+  return 'badge-diesel';
+}
+
+function isVehicleActiveStatus(status) {
+  if (!status) return true;
+  const s = String(status).trim().toLowerCase();
+  return s === 'actuel' || s === 'en service' || s === 'en service actif';
+}
+
+function formatVehicleStatusLabel(status) {
+  if (isVehicleActiveStatus(status)) return 'En Service';
+  return String(status || 'Réformé').trim();
+}
+
+function getVehicleAltNumbers(v) {
+  if (!v) return [];
+  let list = [];
+  if (Array.isArray(v.altNumbers)) list = v.altNumbers;
+  else if (Array.isArray(v.history)) {
+    const meta = v.history.find(h => h && h.type === 'alt_numbers' && Array.isArray(h.numbers));
+    if (meta) list = meta.numbers;
+  }
+  return list
+    .map(item => typeof item === 'string' ? { number: item.trim(), label: '' } : { number: String((item && item.number) || '').trim(), label: String((item && item.label) || '').trim() })
+    .filter(item => item.number.length > 0);
+}
+
+function matchesNetworkFilter(candidate, targetNetwork) {
+  const c = String(candidate || '').trim().toLowerCase();
+  const t = String(targetNetwork || '').trim().toLowerCase();
+  if (!c || !t || t === 'all') return false;
+  if (t === 'twisto') return c.includes('twisto');
+  if (t.includes('astuce')) return c.includes('astuce');
+  if (t.includes('lia')) return /\blia\b/i.test(c);
+  if (t.includes('nomad')) return c.includes('nomad');
+  if (c === t) return true;
+  const baseT = t.replace(/\s*\([^)]*\)\s*/g, '').trim();
+  const baseC = c.replace(/\s*\([^)]*\)\s*/g, '').trim();
+  return baseT.length >= 3 && (baseC === baseT || c.includes(baseT));
+}
+
+function getVehicleNetworkViewContext(v, activeNetwork = (typeof activeFilters !== 'undefined' ? activeFilters.network : 'all')) {
+  const altNums = getVehicleAltNumbers(v);
+  const net = String(activeNetwork || 'all').trim();
+  const baseActive = isVehicleActiveStatus(v && v.status);
+  const baseStatusLabel = formatVehicleStatusLabel(v && v.status);
+
+  if (!net || net === 'all' || matchesNetworkFilter(v && v.network, net)) {
+    return {
+      belongsToNetwork: true,
+      isTransferredView: false,
+      displayNumber: v ? v.number : '',
+      otherNumbers: altNums,
+      isActiveInView: baseActive,
+      displayStatusLabel: baseStatusLabel,
+      targetNetwork: v ? (v.network || 'Twisto') : 'Twisto'
+    };
+  }
+
+  const matchedAlt = altNums.find(a => a.label && matchesNetworkFilter(a.label, net));
+  const assignMeta = getVehicleLineAssignmentsMeta(v);
+  const hasPastNetAssign = assignMeta.some(m => m && m.network && matchesNetworkFilter(m.network, net));
+
+  if (!matchedAlt && !hasPastNetAssign) {
+    return {
+      belongsToNetwork: false,
+      isTransferredView: false,
+      displayNumber: v ? v.number : '',
+      otherNumbers: altNums,
+      isActiveInView: baseActive,
+      displayStatusLabel: baseStatusLabel,
+      targetNetwork: v ? (v.network || 'Twisto') : 'Twisto'
+    };
+  }
+
+  const displayNumber = matchedAlt ? matchedAlt.number : (v ? v.number : '');
+  const otherNumbers = [];
+  if (v && v.number && v.number !== displayNumber) {
+    otherNumbers.push({ number: v.number, label: v.network || 'Actuel' });
+  }
+  altNums.forEach(a => {
+    if (a !== matchedAlt && a.number !== displayNumber) otherNumbers.push(a);
+  });
+
+  return {
+    belongsToNetwork: true,
+    isTransferredView: true,
+    displayNumber,
+    otherNumbers,
+    isActiveInView: false,
+    displayStatusLabel: 'Transféré',
+    targetNetwork: v ? (v.network || '') : ''
+  };
+}
+
+function getVehiclePassengerInfo(v) {
+  const def = { siv: '', girouettes: [] };
+  if (!v) return def;
+  let raw = (v.passengerInfo && typeof v.passengerInfo === 'object') ? v.passengerInfo : null;
+  if (!raw && Array.isArray(v.history)) {
+    const meta = v.history.find(h => h && h.type === 'passenger_info');
+    if (meta) raw = meta;
+  }
+  if (!raw) return def;
+  const girouettes = Array.isArray(raw.girouettes)
+    ? raw.girouettes.filter(g => g && (g.label || g.position)).map(g => ({
+        position: String(g.position || 'Girouette').trim(),
+        label: String(g.label || '').trim(),
+        style: String(g.style || '').trim()
+      }))
+    : [];
+  return {
+    siv: String(raw.siv || '').trim(),
+    girouettes
+  };
+}
+
+function getVehicleReformInfo(v) {
+  if (!v) return { date: '', note: '' };
+  let date = v.reformDate ? String(v.reformDate).trim() : '';
+  let note = v.reformNote ? String(v.reformNote).trim() : '';
+  if (Array.isArray(v.history)) {
+    const sc = v.history.find(h => h && h.type === 'status_change');
+    if (sc) {
+      if (!date && sc.date) date = String(sc.date).trim();
+      if (!note && sc.note) note = String(sc.note).trim();
+    }
+  }
+  return { date, note };
+}
+
+function getVehicleLineAssignmentsMeta(v) {
+  if (!v || !Array.isArray(v.history)) return [];
+  const meta = v.history.find(h => h && h.type === 'line_assignments_meta' && Array.isArray(h.items));
+  return meta ? meta.items : [];
+}
+
 function hydrateVehicleTechSpecs(v) {
   if (!v || typeof v !== 'object') return v;
+  if (typeof sanitizeObjectMojibake === 'function') {
+    v = sanitizeObjectMojibake(v);
+  }
   const eng = getVehicleEngine(v);
   const gbx = getVehicleGearbox(v);
+  const bat = getVehicleBattery(v);
   const vin = getVehicleVin(v);
+  const altNums = getVehicleAltNumbers(v);
+  const pInfo = getVehiclePassengerInfo(v);
+  const refInfo = getVehicleReformInfo(v);
   if (eng && !v.engine) v.engine = eng;
   if (gbx && !v.gearbox) v.gearbox = gbx;
+  if (bat && !v.battery) v.battery = bat;
   if (vin) {
     if (!v.vin) v.vin = vin;
     if (!v.chassis) v.chassis = vin;
   }
+  if (altNums.length > 0 && !v.altNumbers) v.altNumbers = altNums;
+  if ((pInfo.siv || pInfo.girouettes.length > 0) && !v.passengerInfo) v.passengerInfo = pInfo;
+  if (refInfo.date && !v.reformDate) v.reformDate = refInfo.date;
+  if (refInfo.note && !v.reformNote) v.reformNote = refInfo.note;
   return v;
 }
 
@@ -146,8 +312,9 @@ function splitLineAssignmentParts(entry) {
   return { linesText: str, period: '' };
 }
 
-function findMatchingLineObj(token) {
+function findMatchingLineObj(token, networkHint = '') {
   if (typeof linesData === 'undefined' || !Array.isArray(linesData)) return null;
+  if (networkHint && !/twisto/i.test(networkHint)) return null;
   const clean = String(token || '').trim().toUpperCase();
   if (!clean) return null;
   const stripped = clean.replace(/^(LIGNE|LIANE|TRAM|TRAMWAY)\s+/i, '').trim();
@@ -160,34 +327,195 @@ function findMatchingLineObj(token) {
   }) || null;
 }
 
-function openLinePlanFromVehicle(token) {
-  const match = findMatchingLineObj(token);
+function openLinePlanFromVehicle(token, networkHint = '') {
+  const match = findMatchingLineObj(token, networkHint);
+  if (!match) return;
   if (typeof closeVehicleModal === 'function') closeVehicleModal();
   if (typeof switchTab === 'function') switchTab('lines');
-  if (match && typeof openLineModal === 'function') {
+  if (typeof openLineModal === 'function') {
     setTimeout(() => openLineModal(match.id), 150);
   }
 }
 
-function renderLineLogoBadgesHtml(linesText) {
+function escapeHtmlSafe(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getLineBadgeShapeClass(shape) {
+  if (shape === 'pill') return 'rounded-full px-3';
+  if (shape === 'circle') return 'rounded-full w-7 h-7 p-0';
+  return 'rounded-lg px-2.5';
+}
+
+function renderPhotoWatermarkOverlayHtml(author) {
+  const clean = String(author || '').trim();
+  if (!clean) return '';
+  return `<span class="photo-copyright-watermark pointer-events-none select-none" aria-label="Copyright ${escapeHtmlSafe(clean)}">&copy; ${escapeHtmlSafe(clean)}</span>`;
+}
+
+function resolvePhotoLineBadgeHtml(lineRef, networkHint = '', customBg = '', customText = '') {
+  const raw = String(lineRef || '').trim();
+  if (!raw) return '';
+  const tokens = raw.split(/[,/]+/).map(t => t.trim()).filter(Boolean);
+  return tokens.map(token => {
+    const match = findMatchingLineObj(token, networkHint);
+    let style;
+    if (customBg) {
+      style = { bg: customBg, text: customText || '#FFFFFF' };
+    } else if (match) {
+      style = { bg: match.color || '#00875A', text: match.textColor || '#FFFFFF' };
+    } else if (!networkHint || /twisto/i.test(networkHint)) {
+      style = (typeof getLineBadgeStyle === 'function' ? getLineBadgeStyle(token) : { bg: '#00875A', text: '#FFFFFF' });
+    } else {
+      style = { bg: '#334155', text: '#FFFFFF' };
+    }
+    const label = token.replace(/^(Liane|Ligne)\s+/i, '');
+    return `<span class="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md text-[10px] font-black shadow border border-white/25" style="background:${style.bg};color:${style.text};" title="${networkHint ? escapeHtmlSafe(networkHint) + ' • ' : ''}Ligne ${escapeHtmlSafe(token)}">${escapeHtmlSafe(label)}</span>`;
+  }).join(' ');
+}
+
+function renderLineLogoBadgesHtml(linesText, assignmentMeta = null) {
+  if (assignmentMeta && Array.isArray(assignmentMeta.customBadges) && assignmentMeta.customBadges.length > 0) {
+    return assignmentMeta.customBadges.filter(b => b && (b.label || b.logoUrl)).map(b => {
+      const label = String(b.label || '').trim();
+      const net = String(b.network || assignmentMeta.network || '').trim();
+      const match = findMatchingLineObj(label, net);
+      const bg = b.bg || (match ? (match.color || '#00875A') : '#00875A');
+      const text = b.text || (match ? (match.textColor || '#FFFFFF') : '#FFFFFF');
+      const shapeCls = getLineBadgeShapeClass(b.shape || 'square');
+      const canOpenPlan = !!match;
+      const safeToken = label.replace(/'/g, "\\'");
+      const safeNet = net.replace(/'/g, "\\'");
+      const inner = b.logoUrl
+        ? `<img src="${escapeHtmlSafe(b.logoUrl)}" alt="${escapeHtmlSafe(label)}" class="h-5 w-auto max-w-[44px] object-contain rounded" />${label ? `<span>${escapeHtmlSafe(label)}</span>` : ''}`
+        : escapeHtmlSafe(label.replace(/^(Liane|Ligne)\s+/i, ''));
+      const netTag = net ? `<span class="text-[9px] font-bold opacity-80 ml-1">${escapeHtmlSafe(net)}</span>` : '';
+      if (canOpenPlan) {
+        return `<button type="button" onclick="openLinePlanFromVehicle('${safeToken}', '${safeNet}')" class="py-1 ${shapeCls} text-xs font-black shadow-sm hover:scale-105 hover:shadow-md transition cursor-pointer inline-flex items-center justify-center min-w-[32px] gap-1" style="background:${bg};color:${text};" title="Ouvrir le plan de la ligne ${escapeHtmlSafe(label)}">${inner}</button>${netTag}`;
+      }
+      return `<span class="py-1 ${shapeCls} text-xs font-black shadow-sm inline-flex items-center justify-center min-w-[32px] gap-1" style="background:${bg};color:${text};" title="${net ? escapeHtmlSafe(net) + ' — ' : ''}Ligne ${escapeHtmlSafe(label)}">${inner}</span>${netTag}`;
+    }).join(' ');
+  }
+
   const tokens = String(linesText || '')
     .split(/[,/]+/)
     .map(t => t.trim())
     .filter(Boolean);
   if (tokens.length === 0) return '';
+  const net = assignmentMeta && assignmentMeta.network ? String(assignmentMeta.network).trim() : '';
+  const hasCustom = assignmentMeta && (assignmentMeta.customBg || assignmentMeta.shape || assignmentMeta.logoUrl);
+
   return tokens.map(token => {
-    const match = findMatchingLineObj(token);
-    const style = match
-      ? { bg: match.color || '#00875A', text: match.textColor || '#FFFFFF' }
-      : (typeof getLineBadgeStyle === 'function' ? getLineBadgeStyle(token) : { bg: '#00875A', text: '#FFFFFF' });
+    const match = findMatchingLineObj(token, net);
+    let style;
+    if (assignmentMeta && assignmentMeta.customBg) {
+      style = { bg: assignmentMeta.customBg, text: assignmentMeta.customText || '#FFFFFF' };
+    } else if (match) {
+      style = { bg: match.color || '#00875A', text: match.textColor || '#FFFFFF' };
+    } else if (!net || /twisto/i.test(net)) {
+      style = (typeof getLineBadgeStyle === 'function' ? getLineBadgeStyle(token) : { bg: '#00875A', text: '#FFFFFF' });
+    } else {
+      let hash = 0;
+      for (let i = 0; i < token.length; i++) hash = token.charCodeAt(i) + ((hash << 5) - hash);
+      style = { bg: `hsl(${Math.abs(hash) % 360}, 62%, 38%)`, text: '#FFFFFF' };
+    }
+    const shapeCls = getLineBadgeShapeClass((assignmentMeta && assignmentMeta.shape) || 'square');
     const safeToken = token.replace(/'/g, "\\'");
+    const safeNet = net.replace(/'/g, "\\'");
     const label = token.replace(/^(Liane|Ligne)\s+/i, '');
+    const inner = (hasCustom && assignmentMeta.logoUrl)
+      ? `<img src="${escapeHtmlSafe(assignmentMeta.logoUrl)}" alt="${escapeHtmlSafe(label)}" class="h-5 w-auto max-w-[44px] object-contain rounded" /><span>${escapeHtmlSafe(label)}</span>`
+      : escapeHtmlSafe(label);
+    const netTag = net ? `<span class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700/80 text-slate-700 dark:text-slate-200 text-[10px] font-bold">${escapeHtmlSafe(net)}</span>` : '';
+
+    if (match) {
+      return `
+        <button type="button" onclick="openLinePlanFromVehicle('${safeToken}', '${safeNet}')" class="py-1 ${shapeCls} text-xs font-black shadow-sm hover:scale-105 hover:shadow-md transition cursor-pointer inline-flex items-center justify-center min-w-[32px] gap-1" style="background:${style.bg};color:${style.text};" title="Ouvrir le plan de la ligne ${escapeHtmlSafe(token)}">
+          ${inner}
+        </button>${netTag}
+      `;
+    }
     return `
-      <button type="button" onclick="openLinePlanFromVehicle('${safeToken}')" class="px-2.5 py-1 rounded-lg text-xs font-black shadow-sm hover:scale-105 hover:shadow-md transition cursor-pointer inline-flex items-center justify-center min-w-[32px]" style="background:${style.bg};color:${style.text};" title="Ouvrir le plan de la ligne ${token}">
-        ${label}
-      </button>
+      <span class="py-1 ${shapeCls} text-xs font-black shadow-sm inline-flex items-center justify-center min-w-[32px] gap-1" style="background:${style.bg};color:${style.text};" title="${net ? escapeHtmlSafe(net) + ' • ' : ''}Ligne ${escapeHtmlSafe(token)}">
+        ${inner}
+      </span>${netTag}
     `;
   }).join('');
+}
+
+function getGirouetteMatrixVariant(styleHint, label) {
+  const s = `${styleHint || ''} ${label || ''}`.toLowerCase();
+  if (s.includes('pastille') || s.includes('flip')) return 'pastille';
+  if (s.includes('film') || s.includes('rouleau')) return 'film';
+  if (s.includes('lcd') || s.includes('tft')) return 'lcd';
+  if (s.includes('polychrome') || s.includes('couleur')) {
+    return (s.includes('blanc') || s.includes('white')) ? 'polychrome-white' : 'polychrome-orange';
+  }
+  if (s.includes('blanc') || s.includes('white')) return 'white';
+  return 'orange';
+}
+
+function renderGirouetteMatrixHtml(girouette) {
+  const label = String((girouette && girouette.label) || '').trim();
+  if (!label) return '';
+  const variant = getGirouetteMatrixVariant(girouette.style, label);
+  if (variant === 'lcd') {
+    return `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 text-sky-200 font-semibold text-xs border border-slate-600 shadow-inner">${escapeHtmlSafe(label)}</span>`;
+  }
+  if (variant === 'film') {
+    return `<span class="inline-flex items-center px-3 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs border-2 border-slate-400 dark:border-slate-600 tracking-wide uppercase">${escapeHtmlSafe(label)}</span>`;
+  }
+  if (variant === 'polychrome-orange' || variant === 'polychrome-white') {
+    const words = label.split(/\s+/);
+    const firstPart = words[0] || '';
+    const restPart = words.slice(1).join(' ');
+    const lead = firstPart.slice(0, Math.min(3, firstPart.length));
+    const tailLead = firstPart.slice(Math.min(3, firstPart.length));
+    const restClass = variant === 'polychrome-white' ? 'led-text-white' : 'led-text-orange';
+    return `
+      <span class="girouette-matrix-box is-polychrome">
+        <span class="led-text-poly">${escapeHtmlSafe(lead)}</span><span class="${restClass}">${escapeHtmlSafe(tailLead)}${restPart ? ' ' + escapeHtmlSafe(restPart) : ''}</span>
+      </span>
+    `;
+  }
+  const cls = variant === 'pastille' ? 'is-pastille' : (variant === 'white' ? 'is-white' : 'is-orange');
+  return `<span class="girouette-matrix-box ${cls}">${escapeHtmlSafe(label)}</span>`;
+}
+
+function renderPassengerInfoSectionHtml(vehicle) {
+  const pInfo = getVehiclePassengerInfo(vehicle);
+  const legacyGirouettes = (!pInfo.girouettes || pInfo.girouettes.length === 0)
+    ? (vehicle.features || []).filter(f => /girouette/i.test(String(f)))
+        .map(f => ({ position: 'Girouette', label: String(f), style: '' }))
+    : [];
+  const girouettes = pInfo.girouettes.length > 0 ? pInfo.girouettes : legacyGirouettes;
+  if (!pInfo.siv && girouettes.length === 0) return '';
+
+  return `
+    <div>
+      <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+        <i data-lucide="monitor" class="w-5 h-5 text-emerald-600"></i> Informations voyageurs
+      </h3>
+      <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 divide-y divide-slate-100 dark:divide-slate-800">
+        ${pInfo.siv ? `
+          <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 px-4 py-3">
+            <div class="sm:col-span-4 text-xs font-bold text-slate-500 dark:text-slate-400">SIV</div>
+            <div class="sm:col-span-8 text-sm font-bold text-slate-800 dark:text-slate-100">${escapeHtmlSafe(pInfo.siv)}</div>
+          </div>
+        ` : ''}
+        ${girouettes.map(g => `
+          <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 px-4 py-3">
+            <div class="sm:col-span-4 text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHtmlSafe(g.position || 'Girouette')}</div>
+            <div class="sm:col-span-8 flex flex-wrap items-center gap-2">${renderGirouetteMatrixHtml(g)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
 }
 
 async function initFleet() {
@@ -210,7 +538,7 @@ async function initFleet() {
     }
 
     if (!loadedFromSupabase) {
-      const FLEET_VERSION = "2026_v5_utf8fix";
+      const FLEET_VERSION = "2026_v6_utf8_fix";
       const storedVersion = localStorage.getItem('histo14_fleet_version');
       if (storedVersion !== FLEET_VERSION) {
         localStorage.removeItem('histo14_fleet_data');
@@ -220,7 +548,7 @@ async function initFleet() {
         const localFleet = localStorage.getItem('histo14_fleet_data');
         if (localFleet) {
           try {
-            fleetData = JSON.parse(localFleet);
+            fleetData = JSON.parse(localFleet).map(hydrateVehicleTechSpecs);
           } catch (e) {
             console.warn('Erreur lecture localFleet:', e);
           }
@@ -229,7 +557,8 @@ async function initFleet() {
 
       if (!fleetData || fleetData.length < 50) {
         const response = await fetch('data/fleet.json?t=' + Date.now());
-        fleetData = await response.json();
+        const rawJson = await response.json();
+        fleetData = Array.isArray(rawJson) ? rawJson.map(hydrateVehicleTechSpecs) : [];
         localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
       }
     }
@@ -237,6 +566,7 @@ async function initFleet() {
 
     updateFleetStats();
     updateNetworkCardCounts();
+    populateDynamicNetworkFilters();
     populateSeriesDropdown();
     renderFleet();
 
@@ -269,10 +599,13 @@ async function initFleet() {
 
 function updateFleetStats() {
   const total = fleetData.length;
-  const active = fleetData.filter(v => v.status === 'Actuel').length;
+  const active = fleetData.filter(v => isVehicleActiveStatus(v.status)).length;
   const reformed = fleetData.filter(v => v.status && v.status.includes('Réformé')).length;
   const trams = fleetData.filter(v => v.type && v.type.includes('Tramway')).length;
-  const greenEnergy = fleetData.filter(v => v.energy && (v.energy.includes('GNV') || v.energy.includes('Électrique') || v.energy.includes('Hybride'))).length;
+  const greenEnergy = fleetData.filter(v => {
+    const e = String(v.energy || '').toLowerCase();
+    return e.includes('gnv') || e.includes('électrique') || e.includes('electrique') || e.includes('hybride') || e.includes('hydrogène');
+  }).length;
   const greenPercent = total > 0 ? Math.round((greenEnergy / total) * 100) : 0;
 
   animateValue('stat-total', 0, total, 800);
@@ -284,10 +617,10 @@ function updateFleetStats() {
 
 function updateNetworkCardCounts() {
   const countAll = fleetData.length;
-  const countTwisto = fleetData.filter(v => v.network && v.network.includes('Twisto')).length;
-  const countAstuce = fleetData.filter(v => v.network && v.network.includes('Astuce')).length;
-  const countLia = fleetData.filter(v => v.network && v.network.includes('LiA')).length;
-  const countNomad = fleetData.filter(v => v.network && v.network.includes('Nomad')).length;
+  const countTwisto = fleetData.filter(v => getVehicleNetworkViewContext(v, 'Twisto').belongsToNetwork).length;
+  const countAstuce = fleetData.filter(v => getVehicleNetworkViewContext(v, 'Astuce (Rouen)').belongsToNetwork).length;
+  const countLia = fleetData.filter(v => getVehicleNetworkViewContext(v, 'LiA (Le Havre)').belongsToNetwork).length;
+  const countNomad = fleetData.filter(v => getVehicleNetworkViewContext(v, 'Nomad Car (Normandie)').belongsToNetwork).length;
 
   const elAll = document.getElementById('count-net-all');
   if (elAll) elAll.textContent = `${countAll} bus`;
@@ -303,6 +636,31 @@ function updateNetworkCardCounts() {
 
   const elNomad = document.getElementById('count-net-nomad');
   if (elNomad) elNomad.textContent = `${countNomad} bus`;
+}
+
+function populateDynamicNetworkFilters() {
+  const row = document.getElementById('network-filter-row');
+  if (!row) return;
+  const builtinKeys = ['twisto', 'astuce', 'lia', 'nomad'];
+  row.querySelectorAll('.dynamic-net-btn').forEach(b => b.remove());
+  const customNets = new Set();
+  (fleetData || []).forEach(v => {
+    const net = String(v && v.network ? v.network : '').trim();
+    if (!net) return;
+    const lower = net.toLowerCase();
+    if (!builtinKeys.some(k => lower.includes(k))) {
+      customNets.add(net);
+    }
+  });
+  Array.from(customNets).sort((a, b) => a.localeCompare(b, 'fr')).forEach(net => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `filter-btn net-btn dynamic-net-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold transition flex items-center gap-1${activeFilters.network === net ? ' active' : ''}`;
+    btn.dataset.value = net;
+    btn.onclick = () => selectNetworkFilter(net, btn);
+    btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-500"></span> ${escapeHtmlSafe(net)}`;
+    row.appendChild(btn);
+  });
 }
 
 function selectNetworkFilter(network, triggerElement) {
@@ -369,47 +727,67 @@ function getFilteredFleet() {
     if (activeFilters.search) {
       const q = activeFilters.search.toLowerCase().trim();
       const matchNumber = vehicle.number ? vehicle.number.toLowerCase().includes(q) : false;
+      const altNums = getVehicleAltNumbers(vehicle);
+      const matchAltNumbers = altNums.some(a => a.number.toLowerCase().includes(q) || a.label.toLowerCase().includes(q));
       const matchModel = vehicle.model ? vehicle.model.toLowerCase().includes(q) : false;
       const matchBrand = vehicle.brand ? vehicle.brand.toLowerCase().includes(q) : false;
       const matchReg = vehicle.plate ? vehicle.plate.toLowerCase().includes(q) : (vehicle.registration ? vehicle.registration.toLowerCase().includes(q) : false);
-      const matchLines = vehicle.lines ? vehicle.lines.some(l => l.toLowerCase().includes(q)) : false;
+      const matchLines = vehicle.lines ? vehicle.lines.some(l => formatLineAssignmentLabel(l).toLowerCase().includes(q)) : false;
       const matchNetwork = vehicle.network ? vehicle.network.toLowerCase().includes(q) : false;
       const matchOperator = vehicle.operator ? vehicle.operator.toLowerCase().includes(q) : false;
       const eng = getVehicleEngine(vehicle);
       const matchEngine = eng ? eng.toLowerCase().includes(q) : false;
-      if (!matchNumber && !matchModel && !matchBrand && !matchReg && !matchLines && !matchNetwork && !matchOperator && !matchEngine) {
+      if (!matchNumber && !matchAltNumbers && !matchModel && !matchBrand && !matchReg && !matchLines && !matchNetwork && !matchOperator && !matchEngine) {
         return false;
       }
     }
 
     // Network filter
-    if (activeFilters.network !== 'all') {
-      if (activeFilters.network === 'Twisto' && (!vehicle.network || !vehicle.network.includes('Twisto'))) return false;
-      if (activeFilters.network === 'Astuce (Rouen)' && (!vehicle.network || !vehicle.network.includes('Astuce'))) return false;
-      if (activeFilters.network === 'LiA (Le Havre)' && (!vehicle.network || !vehicle.network.includes('LiA'))) return false;
-      if (activeFilters.network === 'Nomad Car (Normandie)' && (!vehicle.network || !vehicle.network.includes('Nomad'))) return false;
+    const netCtx = getVehicleNetworkViewContext(vehicle, activeFilters.network);
+    if (activeFilters.network !== 'all' && !netCtx.belongsToNetwork) {
+      return false;
     }
 
     // Status filter
-    if (activeFilters.status !== 'all' && vehicle.status !== activeFilters.status) {
-      return false;
+    if (activeFilters.status !== 'all') {
+      if (activeFilters.status === 'Actuel' || activeFilters.status === 'En Service') {
+        if (!netCtx.isActiveInView) return false;
+      } else if (netCtx.isTransferredView) {
+        if (String(activeFilters.status).toLowerCase() !== 'transféré' && String(activeFilters.status).toLowerCase() !== 'cédé') {
+          return false;
+        }
+      } else if (String(activeFilters.status).toLowerCase() === 'transféré') {
+        const sLow = String(vehicle.status || '').toLowerCase();
+        const hasOtherNetAlt = getVehicleAltNumbers(vehicle).some(a =>
+          a.label && !matchesNetworkFilter(vehicle.network, a.label) &&
+          (['twisto', 'astuce', 'lia', 'nomad'].some(k => a.label.toLowerCase().includes(k)) ||
+           fleetData.some(other => other.network && other.network !== vehicle.network && matchesNetworkFilter(a.label, other.network)))
+        );
+        if (sLow !== 'transféré' && sLow !== 'cédé' && !hasOtherNetAlt) return false;
+      } else if (vehicle.status !== activeFilters.status) {
+        return false;
+      }
     }
 
     // Type filter
-    if (activeFilters.type !== 'all' && vehicle.type !== activeFilters.type) {
-      return false;
+    if (activeFilters.type !== 'all') {
+      const normType = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (!vehicle.type || !normType(vehicle.type).includes(normType(activeFilters.type))) {
+        return false;
+      }
     }
 
     // Energy filter
     if (activeFilters.energy !== 'all') {
-      if (!vehicle.energy || !vehicle.energy.toLowerCase().includes(activeFilters.energy.toLowerCase())) {
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (!vehicle.energy || !norm(vehicle.energy).includes(norm(activeFilters.energy))) {
         return false;
       }
     }
 
     // Series filter
     if (activeFilters.series !== 'all') {
-      const numInt = parseInt(String(vehicle.number).replace(/[^0-9]/g, ''), 10);
+      const numInt = parseInt(String(netCtx.displayNumber).replace(/[^0-9]/g, ''), 10);
       if (activeFilters.series === '1000' && (isNaN(numInt) || numInt < 1000 || numInt > 1099)) return false;
       if (activeFilters.series === '5200' && (isNaN(numInt) || numInt < 5200 || numInt > 5299)) return false;
       if (activeFilters.series === '6200' && (isNaN(numInt) || numInt < 6200 || numInt > 6299)) return false;
@@ -423,8 +801,10 @@ function getFilteredFleet() {
 
     return true;
   }).sort((a, b) => {
-    const numA = parseInt(String(a.number).replace(/[^0-9]/g, ''), 10) || 0;
-    const numB = parseInt(String(b.number).replace(/[^0-9]/g, ''), 10) || 0;
+    const ctxA = getVehicleNetworkViewContext(a, activeFilters.network);
+    const ctxB = getVehicleNetworkViewContext(b, activeFilters.network);
+    const numA = parseInt(String(ctxA.displayNumber).replace(/[^0-9]/g, ''), 10) || 0;
+    const numB = parseInt(String(ctxB.displayNumber).replace(/[^0-9]/g, ''), 10) || 0;
     const dateA = a.serviceDate || a.inServiceDate || '';
     const dateB = b.serviceDate || b.inServiceDate || '';
 
@@ -538,12 +918,17 @@ function toggleModelCollapse(key) {
 
 function renderVehicleNaotc(vehicles) {
   const GABARIT_LIST = [
-    { title: "Tramway", icon: "tram-front", matcher: v => v.type === 'Tramway' || (v.gabarit && v.gabarit.includes('Tramway')) },
+    { title: "Tramway", icon: "tram-front", matcher: v => (v.type && v.type.includes('Tramway')) || (v.gabarit && v.gabarit.includes('Tramway')) },
     { title: "Bus Articulés (18 m)", icon: "bus", matcher: v => (v.type && v.type.includes('Articulé')) || (v.gabarit && v.gabarit.includes('Articulé')) },
     { title: "Bus Standards (12 m)", icon: "bus", matcher: v => (v.type && v.type.includes('Standard')) || (v.gabarit && v.gabarit.includes('Standard')) },
-    { title: "Midibus & Minibus", icon: "van", matcher: v => (v.type && (v.type.includes('Mini') || v.type.includes('Midi'))) || (v.gabarit && v.gabarit.includes('Mini')) },
+    { title: "Midibus & Minibus", icon: "van", matcher: v => (v.type && (v.type.includes('Mini') || v.type.includes('Midi') || v.type.includes('Navette'))) || (v.gabarit && v.gabarit.includes('Mini')) },
     { title: "Autocars interurbains & scolaires", icon: "shield", matcher: v => (v.type && v.type.includes('Autocar')) || (v.gabarit && v.gabarit.includes('Autocar')) }
   ];
+  GABARIT_LIST.push({
+    title: "Autres matériels",
+    icon: "bus",
+    matcher: v => !GABARIT_LIST.slice(0, 5).some(g => g.matcher(v))
+  });
 
   let html = '';
 
@@ -567,10 +952,7 @@ function renderVehicleNaotc(vehicles) {
       const fullModelKey = `${gIndex}_${mIndex}`;
       const isModCollapsed = !!collapsedModels[fullModelKey];
 
-      let energyBadgeClass = 'badge-diesel';
-      if (firstV.energy && firstV.energy.includes('GNV')) energyBadgeClass = 'badge-gnv';
-      else if (firstV.energy && firstV.energy.includes('Électrique')) energyBadgeClass = 'badge-electric';
-      else if (firstV.energy && firstV.energy.includes('Hybride')) energyBadgeClass = 'badge-hybrid';
+      const energyBadgeClass = getVehicleEnergyBadgeClass(firstV.energy);
 
       return `
         <div class="naotc-model-card" id="card-mod-${fullModelKey}">
@@ -578,7 +960,7 @@ function renderVehicleNaotc(vehicles) {
             <div class="flex items-center gap-3 flex-wrap">
               <span class="naotc-model-title">${firstV.model}</span>
               <span class="naotc-model-brand">${firstV.brand || ''}</span>
-              <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full ${energyBadgeClass}">
+              <span class="px-2.5 py-0.5 text-[10px] font-bold rounded-full whitespace-nowrap ${energyBadgeClass}">
                 ${firstV.energy || 'Diesel'}
               </span>
             </div>
@@ -602,27 +984,37 @@ function renderVehicleNaotc(vehicles) {
                 </tr>
               </thead>
               <tbody>
-                ${mVehicles.map(v => `
+                ${mVehicles.map(v => {
+                  const ctx = getVehicleNetworkViewContext(v);
+                  const alts = ctx.otherNumbers;
+                  const statusClass = ctx.isTransferredView
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                    : (ctx.isActiveInView
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                      : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300');
+                  return `
                   <tr onclick="openVehicleModal('${v.id}')">
                     <td class="font-bold text-slate-900 dark:text-white">
                       <span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-mono font-bold">
-                        N° ${v.number}
+                        N° ${escapeHtmlSafe(ctx.displayNumber)}
                       </span>
+                      ${alts.length > 0 ? `<span class="ml-1 text-[10px] font-mono text-slate-500 dark:text-slate-400">(${alts.map(a => 'N° ' + escapeHtmlSafe(a.number) + (ctx.isTransferredView && a.label ? ' • ' + escapeHtmlSafe(a.label) : '')).join(', ')})</span>` : ''}
                     </td>
                     <td>${renderLicensePlate(v.plate || v.registration)}</td>
                     <td class="font-medium">${formatDate(v.serviceDate || v.inServiceDate)} <span class="text-[10px] text-slate-400">(${calculateAge(v.serviceDate || v.inServiceDate)})</span></td>
                     <td>${v.operator || '-'}</td>
                     <td>${v.depot || '-'}</td>
                     <td>
-                      <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${v.status === 'Actuel' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'}">
-                        ${v.status || 'Actuel'}
+                      <span class="px-2 py-0.5 text-[10px] font-bold rounded-full whitespace-nowrap ${statusClass}" title="${ctx.isTransferredView && ctx.targetNetwork ? `Transféré vers ${escapeHtmlSafe(ctx.targetNetwork)}` : ''}">
+                        ${escapeHtmlSafe(ctx.displayStatusLabel)}
                       </span>
                     </td>
                     <td class="text-right">
                       <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Voir fiche →</span>
                     </td>
                   </tr>
-                `).join('')}
+                `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -656,13 +1048,18 @@ function renderVehicleNaotc(vehicles) {
 
 function renderVehicleCard(v) {
   const isTram = v.type === 'Tramway';
-  const isActif = v.status === 'Actuel';
+  const ctx = getVehicleNetworkViewContext(v);
+  const isActif = ctx.isActiveInView;
+  const statusLabel = ctx.displayStatusLabel;
+  const altNums = ctx.otherNumbers;
+  const cardStatusBadgeClass = ctx.isTransferredView
+    ? 'bg-amber-500/25 text-amber-200 border border-amber-400/40'
+    : (isActif
+      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+      : 'bg-red-500/20 text-red-300 border border-red-500/30');
   
   // Badges styling
-  let energyBadgeClass = 'badge-diesel';
-  if (v.energy && v.energy.includes('GNV')) energyBadgeClass = 'badge-gnv';
-  else if (v.energy && v.energy.includes('Électrique')) energyBadgeClass = 'badge-electric';
-  else if (v.energy && v.energy.includes('Hybride')) energyBadgeClass = 'badge-hybrid';
+  const energyBadgeClass = getVehicleEnergyBadgeClass(v.energy);
 
   // Network badge color
   let networkBadgeBg = 'bg-slate-900/80 text-slate-200';
@@ -672,7 +1069,7 @@ function renderVehicleCard(v) {
   else if (v.network && v.network.includes('Nomad')) networkBadgeBg = 'bg-amber-700/90 text-white';
 
   const linesHtml = v.lines && v.lines.length > 0 
-    ? v.lines.slice(0, 4).map(line => `<span class="px-2 py-0.5 text-xs font-bold rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200">${line}</span>`).join(' ')
+    ? v.lines.slice(0, 4).map(line => `<span class="px-2 py-0.5 text-xs font-bold rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 whitespace-nowrap">${escapeHtmlSafe(formatLineAssignmentLabel(line))}</span>`).join(' ')
     : '<span class="text-xs text-slate-400">Non spécifié</span>';
 
   return `
@@ -683,13 +1080,13 @@ function renderVehicleCard(v) {
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/30"></div>
         
         <!-- Fleet Number Badge -->
-        <div class="absolute top-3 left-3 flex items-center gap-2">
+        <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
           <span class="px-3 py-1 bg-emerald-600/95 backdrop-blur-md text-white font-extrabold text-sm rounded-lg shadow-lg flex items-center gap-1.5 border border-emerald-400/30">
             <i data-lucide="${isTram ? 'tram-front' : 'bus'}" class="w-4 h-4"></i>
-            N° ${v.number}
+            N° ${escapeHtmlSafe(ctx.displayNumber)}${altNums.length > 0 ? ` <span class="text-[11px] font-bold opacity-85">/ ${altNums.map(a => escapeHtmlSafe(a.number)).join(' / ')}</span>` : ''}
           </span>
-          <span class="px-2.5 py-1 text-xs font-semibold rounded-lg backdrop-blur-md ${isActif ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}">
-            ${v.status || 'Actuel'}
+          <span class="px-2.5 py-1 text-xs font-semibold rounded-lg backdrop-blur-md whitespace-nowrap ${cardStatusBadgeClass}">
+            ${escapeHtmlSafe(statusLabel)}
           </span>
         </div>
 
@@ -722,12 +1119,12 @@ function renderVehicleCard(v) {
         <!-- Quick Specs Grid -->
         <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
           <div>
-            <span class="block text-slate-400 dark:text-slate-500 font-medium">Exploitant</span>
-            <span class="font-bold text-slate-800 dark:text-slate-200 truncate block">${v.operator || 'Keolis Caen la mer'}</span>
+            <span class="block text-slate-400 dark:text-slate-500 font-medium">${isActif ? 'Exploitant' : 'Dernier exploitant'}</span>
+            <span class="font-bold text-slate-800 dark:text-slate-200 truncate block">${v.operator || (isActif ? 'Keolis Caen la mer' : '-')}</span>
           </div>
           <div>
-            <span class="block text-slate-400 dark:text-slate-500 font-medium">Dépôt</span>
-            <span class="font-semibold text-slate-700 dark:text-slate-300 truncate block">${v.depot || 'Dépôt de Caen'}</span>
+            <span class="block text-slate-400 dark:text-slate-500 font-medium">${isActif ? 'Dépôt' : 'Dernier dépôt'}</span>
+            <span class="font-semibold text-slate-700 dark:text-slate-300 truncate block">${v.depot || (isActif ? 'Dépôt de Caen' : '-')}</span>
           </div>
         </div>
 
@@ -751,49 +1148,69 @@ function renderVehicleCard(v) {
 function renderVehicleTable(vehicles) {
   return `
     <div class="overflow-x-auto bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-      <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-        <thead class="bg-slate-50 dark:bg-slate-900/60 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700">
+      <table class="w-full text-left text-xs sm:text-[13px] text-slate-600 dark:text-slate-300">
+        <thead class="bg-slate-50 dark:bg-slate-900/60 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700">
           <tr>
-            <th class="py-3.5 px-4">N° Parc</th>
-            <th class="py-3.5 px-4">Réseau</th>
-            <th class="py-3.5 px-4">Modèle</th>
-            <th class="py-3.5 px-4">Exploitant</th>
-            <th class="py-3.5 px-4">Type</th>
-            <th class="py-3.5 px-4">Immatriculation</th>
-            <th class="py-3.5 px-4">Énergie</th>
-            <th class="py-3.5 px-4">Mise en service</th>
-            <th class="py-3.5 px-4">Statut</th>
-            <th class="py-3.5 px-4 text-right">Actions</th>
+            <th class="py-3 px-2.5 sm:px-3 whitespace-nowrap">N° Parc</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Réseau</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Modèle</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Exploitant</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Type</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Immat.</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Énergie</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Mise en service</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Statut</th>
+            <th class="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">Actions</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-          ${vehicles.map(v => `
+          ${vehicles.map(v => {
+            const ctx = getVehicleNetworkViewContext(v);
+            const alts = ctx.otherNumbers;
+            const dotClass = ctx.isTransferredView
+              ? 'bg-amber-500'
+              : (ctx.isActiveInView ? 'bg-emerald-500' : 'bg-red-500');
+            const statusClass = ctx.isTransferredView
+              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+              : (ctx.isActiveInView
+                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300');
+            const networkDisplay = ctx.isTransferredView
+              ? `<span class="text-amber-600 dark:text-amber-400" title="Ancien n° sur ${escapeHtmlSafe(activeFilters.network)}, transféré vers ${escapeHtmlSafe(ctx.targetNetwork)}">${escapeHtmlSafe(activeFilters.network)} → ${escapeHtmlSafe(ctx.targetNetwork)}</span>`
+              : escapeHtmlSafe(v.network || 'Twisto');
+            return `
             <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition cursor-pointer" onclick="openVehicleModal('${v.id}')">
-              <td class="py-3.5 px-4 font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                <div class="flex items-center gap-2 whitespace-nowrap">
-                  <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 ${v.status === 'Actuel' ? 'bg-emerald-500' : 'bg-red-500'}"></span>
-                  <span>N° ${v.number}</span>
+              <td class="py-3 px-2.5 sm:px-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                <div class="flex items-center gap-1.5 whitespace-nowrap">
+                  <span class="w-2 h-2 rounded-full flex-shrink-0 ${dotClass}"></span>
+                  <span>N° ${escapeHtmlSafe(ctx.displayNumber)}</span>
+                  ${alts.length > 0 ? `<span class="text-[10px] font-semibold text-slate-400">(${alts.map(a => 'N° ' + escapeHtmlSafe(a.number) + (ctx.isTransferredView && a.label ? ' • ' + escapeHtmlSafe(a.label) : '')).join(', ')})</span>` : ''}
                 </div>
               </td>
-              <td class="py-3.5 px-4 font-bold text-xs text-emerald-600 dark:text-emerald-400">${v.network || 'Twisto'}</td>
-              <td class="py-3.5 px-4 font-medium text-slate-800 dark:text-slate-200">${v.model}</td>
-              <td class="py-3.5 px-4 text-xs">${v.operator || '-'}</td>
-              <td class="py-3.5 px-4">${v.type || 'Bus'}</td>
-              <td class="py-3.5 px-4 font-mono text-xs">${v.registration || '-'}</td>
-              <td class="py-3.5 px-4">${v.energy || '-'}</td>
-              <td class="py-3.5 px-4 text-xs">${formatDate(v.serviceDate)}</td>
-              <td class="py-3.5 px-4">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${v.status === 'Actuel' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300'}">
-                  ${v.status || 'Actuel'}
+              <td class="py-3 px-2.5 font-bold text-xs text-emerald-600 dark:text-emerald-400">${networkDisplay}</td>
+              <td class="py-3 px-2.5 font-medium text-slate-800 dark:text-slate-200">${v.model}</td>
+              <td class="py-3 px-2.5 text-xs">${v.operator || '-'}</td>
+              <td class="py-3 px-2.5 text-xs">${v.type || 'Bus'}</td>
+              <td class="py-3 px-2.5 font-mono text-xs whitespace-nowrap">${v.registration || '-'}</td>
+              <td class="py-3 px-2.5 whitespace-nowrap align-middle">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${getVehicleEnergyBadgeClass(v.energy)}">
+                  ${v.energy || '-'}
                 </span>
               </td>
-              <td class="py-3.5 px-4 text-right">
-                <button class="px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-lg text-xs font-semibold transition">
+              <td class="py-3 px-2.5 text-xs whitespace-nowrap">${formatDate(v.serviceDate)}</td>
+              <td class="py-3 px-2.5 whitespace-nowrap">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${statusClass}" title="${ctx.isTransferredView && ctx.targetNetwork ? `Transféré vers ${escapeHtmlSafe(ctx.targetNetwork)}` : ''}">
+                  ${escapeHtmlSafe(ctx.displayStatusLabel)}
+                </span>
+              </td>
+              <td class="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">
+                <button class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-lg text-xs font-semibold transition whitespace-nowrap">
                   Voir fiche
                 </button>
               </td>
             </tr>
-          `).join('')}
+          `;
+          }).join('')}
         </tbody>
       </table>
     </div>
@@ -838,13 +1255,17 @@ function openVehicleModal(id) {
   window.history.replaceState(null, '', `?bus=${vehicle.number}`);
 
   const isTram = vehicle.type === 'Tramway';
-  const isActif = vehicle.status === 'Actuel';
+  const isActif = isVehicleActiveStatus(vehicle.status);
+  const statusLabel = formatVehicleStatusLabel(vehicle.status);
+  const altNums = getVehicleAltNumbers(vehicle);
+  const reformInfo = getVehicleReformInfo(vehicle);
+  const lineAssignmentsMeta = getVehicleLineAssignmentsMeta(vehicle);
 
   modalContent.innerHTML = `
     <!-- Modal Header with Image -->
     <div class="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-950 rounded-t-3xl">
-      <img src="${vehicle.photo || 'assets/img/no-photo-bus-tram.jpg'}" alt="${vehicle.model} n°${vehicle.number}" class="w-full h-full object-cover" onerror="this.src='assets/img/no-photo-bus-tram.jpg'" />
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-black/60"></div>
+      <img src="${vehicle.photo || 'assets/img/no-photo-bus-tram.jpg'}" alt="${vehicle.model} n°${vehicle.number}" class="w-full h-full object-cover ${hasVehiclePhoto(vehicle) ? 'cursor-pointer' : ''}" ${hasVehiclePhoto(vehicle) ? `onclick="openVehiclePhotoLightbox('${vehicle.id}', 0)"` : ''} onerror="this.src='assets/img/no-photo-bus-tram.jpg'" />
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-black/60 pointer-events-none"></div>
       
       <!-- Close Button -->
       <button onclick="closeVehicleModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 flex items-center justify-center transition z-10">
@@ -862,29 +1283,34 @@ function openVehicleModal(id) {
       </div>
 
       <!-- Header Vehicle Badges -->
-      <div class="absolute top-4 left-4 flex flex-wrap gap-2">
+      <div class="absolute top-4 left-4 right-16 flex flex-wrap gap-2">
         <span class="px-3.5 py-1.5 bg-emerald-600 text-white font-extrabold text-sm rounded-xl shadow-lg flex items-center gap-1.5">
           <i data-lucide="${isTram ? 'tram-front' : 'bus'}" class="w-4 h-4"></i>
           N° ${vehicle.number}
         </span>
+        ${altNums.map(a => `
+          <span class="px-2.5 py-1.5 bg-slate-800/85 backdrop-blur-md text-white font-bold text-xs rounded-xl border border-white/20" title="${a.label ? escapeHtmlSafe(a.label) : 'Autre numéro de parc'}">
+            N° ${escapeHtmlSafe(a.number)}${a.label ? ` <span class="opacity-75 font-normal">(${escapeHtmlSafe(a.label)})</span>` : ''}
+          </span>
+        `).join('')}
         <span class="px-3 py-1.5 text-xs font-bold rounded-xl backdrop-blur-md bg-blue-600/80 text-white border border-white/20">
           ${vehicle.network || 'Twisto'}
         </span>
         <span class="px-3 py-1.5 text-xs font-semibold rounded-xl backdrop-blur-md ${isActif ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-red-500/20 text-red-300 border border-red-500/40'}">
-          ${vehicle.status || 'Actuel'}
+          ${statusLabel}
         </span>
       </div>
 
       <!-- Photo Author attribution -->
       ${hasVehiclePhoto(vehicle) && vehicle.photoAuthor ? `
-        <div class="absolute bottom-4 right-4 text-xs text-white/70 bg-black/50 backdrop-blur-md px-2.5 py-1 rounded-md flex items-center gap-1">
-          <i data-lucide="camera" class="w-3.5 h-3.5"></i> Photo : ${vehicle.photoAuthor}
+        <div class="absolute bottom-4 right-4 text-xs text-white/90 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-md flex items-center gap-1 pointer-events-none border border-white/15">
+          <span class="font-bold">&copy;</span> ${escapeHtmlSafe(vehicle.photoAuthor)}
         </div>
       ` : ''}
 
       <!-- Bottom Title -->
-      <div class="absolute bottom-4 left-4 right-32 text-white">
-        <p class="text-xs font-semibold text-emerald-400 tracking-wider uppercase">${vehicle.type || 'Bus'} • ${vehicle.operator || 'Keolis Caen la mer'}</p>
+      <div class="absolute bottom-4 left-4 right-32 text-white pointer-events-none">
+        <p class="text-xs font-semibold text-emerald-400 tracking-wider uppercase">${vehicle.type || 'Bus'}${vehicle.operator ? ` • ${escapeHtmlSafe(vehicle.operator)}` : ''}</p>
         <h2 class="text-2xl sm:text-3xl font-extrabold drop-shadow-md leading-tight">${vehicle.model}</h2>
       </div>
     </div>
@@ -924,12 +1350,18 @@ function openVehicleModal(id) {
         </h3>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
+            <span class="text-xs text-slate-400 block mb-0.5">${altNums.length > 0 ? 'Numéros de parc' : 'Numéro de parc'}</span>
+            <span class="font-bold text-sm text-slate-800 dark:text-slate-200 font-mono">
+              N° ${vehicle.number}${altNums.length > 0 ? ' • ' + altNums.map(a => `N° ${escapeHtmlSafe(a.number)}${a.label ? ` (${escapeHtmlSafe(a.label)})` : ''}`).join(' • ') : ''}
+            </span>
+          </div>
+          <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Réseau de transport</span>
             <span class="font-bold text-sm text-emerald-600 dark:text-emerald-400">${vehicle.network || 'Twisto'}</span>
           </div>
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
-            <span class="text-xs text-slate-400 block mb-0.5">Exploitant / Transporteur</span>
-            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${vehicle.operator || 'Keolis Caen la mer'}</span>
+            <span class="text-xs text-slate-400 block mb-0.5">${isActif ? 'Exploitant / Transporteur' : 'Dernier exploitant'}</span>
+            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${vehicle.operator || (isActif ? 'Keolis Caen la mer' : '-')}</span>
           </div>
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Motorisation / Énergie</span>
@@ -953,13 +1385,28 @@ function openVehicleModal(id) {
               </div>
             ` : '';
           })()}
+          ${(() => {
+            const bat = getVehicleBattery(vehicle);
+            return bat ? `
+              <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
+                <span class="text-xs text-slate-400 block mb-0.5">Batterie</span>
+                <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${bat}</span>
+              </div>
+            ` : '';
+          })()}
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Mise en service</span>
             <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${formatDate(vehicle.serviceDate)}</span>
           </div>
+          ${!isActif && reformInfo.date ? `
+            <div class="p-3.5 bg-red-50/70 dark:bg-red-950/30 rounded-xl border border-red-200/70 dark:border-red-900/60">
+              <span class="text-xs text-red-500 dark:text-red-400 block mb-0.5">Date de ${statusLabel.toLowerCase()}</span>
+              <span class="font-bold text-sm text-red-700 dark:text-red-300">${formatDate(reformInfo.date)}</span>
+            </div>
+          ` : ''}
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
-            <span class="text-xs text-slate-400 block mb-0.5">Dépôt d'attache</span>
-            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${vehicle.depot || 'Dépôt de Caen'}</span>
+            <span class="text-xs text-slate-400 block mb-0.5">${isActif ? 'Dépôt d\'attache' : 'Dernier dépôt'}</span>
+            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${vehicle.depot || (isActif ? 'Dépôt de Caen' : '-')}</span>
           </div>
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Capacité passagers</span>
@@ -1001,9 +1448,10 @@ function openVehicleModal(id) {
           .filter(l => isPastLineAssignment(l))
           .sort((a, b) => parseFrenchPeriodSortValue(formatLineAssignmentLabel(b)) - parseFrenchPeriodSortValue(formatLineAssignmentLabel(a)));
         if (allLines.length === 0) return '';
-        const renderAssignmentCard = (entry, isPast) => {
+        const renderAssignmentCard = (entry, isPast, origIdx) => {
           const { linesText, period } = splitLineAssignmentParts(entry);
-          const badges = renderLineLogoBadgesHtml(linesText);
+          const metaObj = lineAssignmentsMeta.find(m => m && (m.lines === linesText || m.raw === entry)) || lineAssignmentsMeta[origIdx] || null;
+          const badges = renderLineLogoBadgesHtml(linesText, metaObj);
           const cardClass = isPast
             ? 'bg-red-50/80 dark:bg-red-950/40 border-red-200 dark:border-red-900/70 text-red-900 dark:text-red-200'
             : 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/70 text-emerald-900 dark:text-emerald-200';
@@ -1024,11 +1472,11 @@ function openVehicleModal(id) {
             ${currentLines.length > 0 ? `
               <div>
                 <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2.5 flex items-center gap-2">
-                  <i data-lucide="route" class="w-5 h-5 text-emerald-600"></i> Affectation actuelle
-                  <span class="text-[11px] font-medium text-slate-400">(cliquez sur une ligne pour voir son plan)</span>
+                  <i data-lucide="route" class="w-5 h-5 text-emerald-600"></i> ${isActif ? 'Affectation actuelle' : 'Dernière affectation'}
+                  <span class="text-[11px] font-medium text-slate-400">(cliquez sur une ligne Twisto pour voir son plan)</span>
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  ${currentLines.map(l => renderAssignmentCard(l, false)).join('')}
+                  ${currentLines.map(l => renderAssignmentCard(l, !isActif, allLines.indexOf(l))).join('')}
                 </div>
               </div>
             ` : ''}
@@ -1039,7 +1487,7 @@ function openVehicleModal(id) {
                   <i data-lucide="history" class="w-5 h-5 text-red-600"></i> Anciennes affectations
                 </h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  ${pastLines.map(l => renderAssignmentCard(l, true)).join('')}
+                  ${pastLines.map(l => renderAssignmentCard(l, true, allLines.indexOf(l))).join('')}
                 </div>
               </div>
             ` : ''}
@@ -1054,11 +1502,14 @@ function openVehicleModal(id) {
         const pastOps = hist
           .filter(h => h.type === 'operator_past')
           .sort((a, b) => parseFrenchPeriodSortValue(b.period || b.date) - parseFrenchPeriodSortValue(a.period || a.date));
-        const currentOpName = vehicle.operator || 'Keolis Caen la mer';
-        const currentDepot = vehicle.depot || 'Dépôt de Caen';
+        const currentOpName = vehicle.operator ? String(vehicle.operator).trim() : (isActif ? 'Keolis Caen la mer' : '');
+        const currentDepot = vehicle.depot ? String(vehicle.depot).trim() : (isActif ? 'Dépôt de Caen' : '');
         const currentPeriod = currentOpMeta && currentOpMeta.period
           ? currentOpMeta.period
-          : (vehicle.serviceDate ? `Depuis ${formatDate(vehicle.serviceDate)}` : 'Actuel');
+          : (isActif && vehicle.serviceDate ? `Depuis ${formatDate(vehicle.serviceDate)}` : '');
+
+        const showCurrentOrLastCard = isActif || !!(currentOpName || currentDepot || currentPeriod);
+        if (!showCurrentOrLastCard && pastOps.length === 0) return '';
 
         const renderOperatorCard = (opName, depotName, periodText, isPast) => {
           const cardCls = isPast
@@ -1075,30 +1526,32 @@ function openVehicleModal(id) {
               <div class="space-y-1">
                 <div class="flex items-center gap-2 font-bold text-sm ${titleCls}">
                   <i data-lucide="${isPast ? 'history' : 'check-circle-2'}" class="w-4 h-4 ${iconCls} flex-shrink-0"></i>
-                  <span>${opName}</span>
+                  <span>${escapeHtmlSafe(opName || 'Non renseigné')}</span>
                 </div>
                 ${depotName ? `
                   <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 pl-6">
                     <i data-lucide="building-2" class="w-3.5 h-3.5 ${iconCls} flex-shrink-0"></i>
-                    <span>${depotName}</span>
+                    <span>${escapeHtmlSafe(depotName)}</span>
                   </div>
                 ` : ''}
               </div>
-              ${periodText ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold self-start sm:self-center ${badgeCls}">${periodText}</span>` : ''}
+              ${periodText ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold self-start sm:self-center ${badgeCls}">${escapeHtmlSafe(periodText)}</span>` : ''}
             </div>
           `;
         };
 
         return `
           <div class="space-y-4">
-            <div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2.5 flex items-center gap-2">
-                <i data-lucide="building-2" class="w-5 h-5 text-emerald-600"></i> Exploitant actuel et Dépôt
-              </h3>
-              <div class="grid grid-cols-1 gap-2.5">
-                ${renderOperatorCard(currentOpName, currentDepot, currentPeriod, false)}
+            ${showCurrentOrLastCard ? `
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2.5 flex items-center gap-2">
+                  <i data-lucide="building-2" class="w-5 h-5 ${isActif ? 'text-emerald-600' : 'text-red-600'}"></i> ${isActif ? 'Exploitant actuel et Dépôt' : 'Dernier exploitant et Dépôt'}
+                </h3>
+                <div class="grid grid-cols-1 gap-2.5">
+                  ${renderOperatorCard(currentOpName, currentDepot, currentPeriod, !isActif)}
+                </div>
               </div>
-            </div>
+            ` : ''}
 
             ${pastOps.length > 0 ? `
               <div>
@@ -1126,13 +1579,14 @@ function openVehicleModal(id) {
             </h3>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
               ${galleryItems.map((p, idx) => `
-                <button type="button" onclick="openVehiclePhotoLightbox('${vehicle.id}', ${idx})" class="group relative aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shadow-sm hover:shadow-md transition text-left cursor-pointer">
+                <button type="button" onclick="openVehiclePhotoLightbox('${vehicle.id}', ${idx})" class="group relative aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shadow-sm hover:shadow-md transition text-left cursor-pointer" title="${p.info ? escapeHtmlSafe(p.info) : ''}">
                   <img src="${p.url}" alt="${vehicle.model} n°${vehicle.number}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
-                  ${p.line ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-white text-[10px] font-bold border border-white/20">${p.line}</span>` : ''}
+                  ${p.line ? `<div class="absolute top-2 left-2 flex items-center gap-1 z-10">${resolvePhotoLineBadgeHtml(p.line, p.network || vehicle.network, p.lineBg, p.lineText)}</div>` : ''}
                   ${p.date ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-white text-[10px] font-semibold border border-white/20">${formatDate(p.date)}</span>` : ''}
-                  <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 flex items-center justify-between text-[11px] text-white font-semibold">
-                    <span class="truncate flex items-center gap-1"><span class="font-bold">&copy;</span> ${p.author}</span>
-                    <i data-lucide="maximize-2" class="w-3.5 h-3.5 opacity-80 flex-shrink-0"></i>
+                  ${renderPhotoWatermarkOverlayHtml(p.author)}
+                  <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2 flex items-end justify-between text-[11px] text-white font-semibold pointer-events-none">
+                    <span class="truncate pl-0">${p.info ? escapeHtmlSafe(p.info) : ''}</span>
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5 opacity-80 flex-shrink-0 ml-auto"></i>
                   </div>
                 </button>
               `).join('')}
@@ -1140,6 +1594,9 @@ function openVehicleModal(id) {
           </div>
         `;
       })()}
+
+      <!-- 3a. Informations voyageurs (SIV & Girouettes) -->
+      ${renderPassengerInfoSectionHtml(vehicle)}
 
       <!-- 3. Equipment & Features (Équipements & Confort) -->
       <div>
@@ -1171,7 +1628,7 @@ function openVehicleModal(id) {
         const normalizePeriod = (p) => String(p || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
         const rawList = (vehicle.history || [])
-          .filter(h => h.type !== 'photo_gallery' && h.type !== 'photo_main_meta' && h.type !== 'engine_spec' && h.type !== 'gearbox_spec' && h.type !== 'vin_spec' && h.type !== 'last_modified');
+          .filter(h => h && !['photo_gallery', 'photo_main_meta', 'engine_spec', 'gearbox_spec', 'battery_spec', 'vin_spec', 'last_modified', 'passenger_info', 'alt_numbers', 'line_assignments_meta'].includes(h.type));
 
         const structuredOpPeriods = new Set(
           rawList
@@ -1196,16 +1653,54 @@ function openVehicleModal(id) {
             seenEvents.add(dedupKey);
             return true;
           })
-          .sort((a, b) => {
-            const pA = a.period || extractPeriod(a.event) || a.date;
-            const pB = b.period || extractPeriod(b.event) || b.date;
-            const valA = parseFrenchPeriodSortValue(pA);
-            const valB = parseFrenchPeriodSortValue(pB);
-            if (valB !== valA) return valB - valA;
-            if (a.type === 'operator_current' && b.type !== 'operator_current') return -1;
-            if (b.type === 'operator_current' && a.type !== 'operator_current') return 1;
-            return 0;
+          .map(h => {
+            if (!isActif && h.type === 'operator_current') {
+              return {
+                ...h,
+                type: 'operator_last',
+                event: String(h.event || '').replace(/^Exploitant actuel\s*:/i, 'Dernier exploitant :')
+              };
+            }
+            return h;
           });
+
+        // Garantir l'affichage de la réforme / cession / préservation dans l'historique si le statut n'est plus en service
+        if (!isActif) {
+          const hasReformEvent = timelineHistory.some(h =>
+            h.type === 'status_change' ||
+            /r[ée]form[ée]|retrait\s+du\s+service|radi[ée]|c[ée]d[ée]|vendu|pr[ée]serv[ée]/i.test(String(h.event || ''))
+          );
+          if (!hasReformEvent) {
+            const st = String(vehicle.status || 'Réformé').trim();
+            let defaultEv = `Véhicule ${st.toLowerCase()} (retiré du service actif).`;
+            if (/c[ée]d[ée]/i.test(st)) defaultEv = `Véhicule cédé / vendu à un tiers.`;
+            else if (/pr[ée]serv[ée]/i.test(st)) defaultEv = `Véhicule préservé (collection).`;
+            timelineHistory.unshift({
+              type: 'status_change',
+              status: st,
+              date: reformInfo.date || '',
+              period: reformInfo.date ? formatDate(reformInfo.date) : st,
+              event: reformInfo.note ? `${defaultEv} ${reformInfo.note}` : defaultEv
+            });
+          }
+        }
+
+        timelineHistory.sort((a, b) => {
+          const isStatusA = a.type === 'status_change' || /r[ée]form[ée]|retrait\s+du\s+service|c[ée]d[ée]|pr[ée]serv[ée]/i.test(String(a.event || ''));
+          const isStatusB = b.type === 'status_change' || /r[ée]form[ée]|retrait\s+du\s+service|c[ée]d[ée]|pr[ée]serv[ée]/i.test(String(b.event || ''));
+          const pA = a.period || extractPeriod(a.event) || a.date;
+          const pB = b.period || extractPeriod(b.event) || b.date;
+          const valA = parseFrenchPeriodSortValue(pA);
+          const valB = parseFrenchPeriodSortValue(pB);
+          if (!valA && isStatusA && valB) return -1;
+          if (!valB && isStatusB && valA) return 1;
+          if (valB !== valA) return valB - valA;
+          if (isStatusA && !isStatusB) return -1;
+          if (isStatusB && !isStatusA) return 1;
+          if (a.type === 'operator_current' && b.type !== 'operator_current') return -1;
+          if (b.type === 'operator_current' && a.type !== 'operator_current') return 1;
+          return 0;
+        });
 
         return `
           <div>
@@ -1215,16 +1710,16 @@ function openVehicleModal(id) {
             ${timelineHistory.length > 0 ? `
               <div class="relative pl-6 border-l-2 border-emerald-500/40 space-y-6 ml-2">
                 ${timelineHistory.map(h => {
-                  const isPastOp = h.type === 'operator_past';
-                  const dotCls = isPastOp ? 'bg-red-500' : 'bg-emerald-600';
-                  const dateTextCls = isPastOp ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400';
+                  const isRedDot = h.type === 'operator_past' || h.type === 'operator_last' || h.type === 'status_change' || /r[ée]form[ée]|retrait|radi[ée]/i.test(String(h.event || ''));
+                  const dotCls = isRedDot ? 'bg-red-500' : 'bg-emerald-600';
+                  const dateTextCls = isRedDot ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400';
                   const evPeriod = extractPeriod(h.event);
                   const dateLabel = h.period || evPeriod || formatDate(h.date);
                   return `
                     <div class="relative group">
                       <div class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full ${dotCls} border-2 border-white dark:border-slate-900 shadow"></div>
-                      <span class="text-xs font-bold ${dateTextCls} block">${dateLabel}</span>
-                      <p class="text-sm text-slate-700 dark:text-slate-200 mt-0.5 font-medium">${h.event}</p>
+                      <span class="text-xs font-bold ${dateTextCls} block">${escapeHtmlSafe(dateLabel)}</span>
+                      <p class="text-sm text-slate-700 dark:text-slate-200 mt-0.5 font-medium">${escapeHtmlSafe(h.event)}</p>
                     </div>
                   `;
                 }).join('')}
@@ -1271,7 +1766,11 @@ function getVehicleGalleryItems(vehicle) {
       url: vehicle.photo,
       author: vehicle.photoAuthor || (mainMeta && mainMeta.author) || 'Alexs_14',
       line: (mainMeta && mainMeta.line) || '',
-      date: (mainMeta && mainMeta.date) || ''
+      network: (mainMeta && mainMeta.network) || vehicle.network || '',
+      lineBg: (mainMeta && mainMeta.lineBg) || '',
+      lineText: (mainMeta && mainMeta.lineText) || '',
+      date: (mainMeta && mainMeta.date) || '',
+      info: (mainMeta && mainMeta.info) || ''
     });
   }
   if (Array.isArray(vehicle.photos)) {
@@ -1282,14 +1781,27 @@ function getVehicleGalleryItems(vehicle) {
           url,
           author: (p && p.author) || vehicle.photoAuthor || 'Spotteur',
           line: (p && p.line) || '',
-          date: (p && p.date) || ''
+          network: (p && p.network) || vehicle.network || '',
+          lineBg: (p && p.lineBg) || '',
+          lineText: (p && p.lineText) || '',
+          date: (p && p.date) || '',
+          info: (p && p.info) || ''
         });
       }
     });
   }
   hist.filter(h => h.type === 'photo_gallery' && h.url && !String(h.url).includes('no-photo-bus-tram.jpg')).forEach(p => {
     if (!items.some(g => g.url === p.url)) {
-      items.push({ url: p.url, author: p.author || 'Spotteur', line: p.line || '', date: p.date || '' });
+      items.push({
+        url: p.url,
+        author: p.author || 'Spotteur',
+        line: p.line || '',
+        network: p.network || vehicle.network || '',
+        lineBg: p.lineBg || '',
+        lineText: p.lineText || '',
+        date: p.date || '',
+        info: p.info || ''
+      });
     }
   });
   return items;
@@ -1312,17 +1824,24 @@ function openVehiclePhotoLightbox(vehicleId, index = 0) {
     document.body.appendChild(lb);
   }
 
+  const lineBadge = item.line ? resolvePhotoLineBadgeHtml(item.line, item.network || (vehicle ? vehicle.network : ''), item.lineBg, item.lineText) : '';
+
   lb.innerHTML = `
     <button type="button" onclick="closeVehiclePhotoLightbox()" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition z-10" title="Fermer">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
     <div class="relative max-w-[95vw] max-h-[90vh] flex flex-col items-center gap-3" onclick="event.stopPropagation()">
-      <img src="${item.url}" alt="${vehicle ? vehicle.model : 'Photo'}" class="max-w-[92vw] max-h-[80vh] object-contain rounded-2xl shadow-2xl border border-white/10" />
+      <div class="relative inline-block overflow-hidden rounded-2xl shadow-2xl border border-white/10">
+        <img src="${item.url}" alt="${vehicle ? vehicle.model : 'Photo'}" class="max-w-[92vw] max-h-[78vh] object-contain block" />
+        ${renderPhotoWatermarkOverlayHtml(item.author)}
+      </div>
       <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-white font-semibold bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/15">
-        <span class="flex items-center gap-1 font-bold">&copy; ${item.author}</span>
-        ${item.line ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600/80 text-[11px]">${item.line}</span>` : ''}
+        <span class="flex items-center gap-1 font-bold">&copy; ${escapeHtmlSafe(item.author)}</span>
+        ${item.network ? `<span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px]">${escapeHtmlSafe(item.network)}</span>` : ''}
+        ${lineBadge}
         ${item.date ? `<span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px]">${formatDate(item.date)}</span>` : ''}
       </div>
+      ${item.info ? `<p class="text-xs sm:text-sm text-white/85 text-center max-w-2xl bg-black/40 px-4 py-1.5 rounded-xl border border-white/10">${escapeHtmlSafe(item.info)}</p>` : ''}
     </div>
   `;
   lb.classList.remove('hidden');
