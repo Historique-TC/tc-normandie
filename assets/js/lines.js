@@ -7,9 +7,152 @@
 let linesData = [];
 let activeLineCategory = "all";
 let currentLineDirection = {}; // { lineId: "forward"|"reverse" }
-let lineOrientation = "horizontal"; // "horizontal" par défaut (lisible comme les plans officiels), avec bascule "vertical" possible
+let lineOrientationUserOverride = false;
+function isMobileLineViewport() {
+  return typeof window !== "undefined" && window.innerWidth < 768;
+}
+function getDefaultLineOrientation() {
+  return isMobileLineViewport() ? "vertical" : "horizontal";
+}
+let lineOrientation = getDefaultLineOrientation(); // Vertical par défaut sur smartphone uniquement, horizontal sur PC/tablette
 let expandedLineId = null; // ID de la ligne dont le plan thermomètre est affiché en direct
 const LINES_ORDER_STORAGE_KEY = "histo14_lines_order_v1";
+const LINES_DISPLAY_CONFIG_KEY = "histo14_lines_display_config_v1";
+
+function getDefaultLinesDisplayConfig() {
+  return {
+    sectionTitle: "Lignes du Réseau Twisto",
+    editionBadge: "Édition 2025/2026",
+    sectionSubtitle: "Plans officiels, tracés thermomètres, arrêts et fiches des lignes Tramway, Lianes, Urbaines, Express, Navettes et Twistoflex (twisto.fr).",
+    viewLayout: "grid", // "grid" | "grid2" | "compact"
+    groupByMode: true,
+    showCounts: false,
+    filters: [
+      { id: "all", category: "all", label: "Toutes", visible: true },
+      { id: "Tramway", category: "Tramway", label: "🚊 Tram T1-T3", visible: true },
+      { id: "Liane", category: "Liane", label: "🚍 Lianes 1-4", visible: true },
+      { id: "Urbaine", category: "Urbaine", label: "🚌 Urbaines & Express", visible: true },
+      { id: "Périurbaine", category: "Périurbaine", label: "🌾 Périurbaines (30-37)", visible: true },
+      { id: "Scolaire", category: "Scolaire", label: "🎓 Scolaires (100-138)", visible: true },
+      { id: "Flex", category: "Flex", label: "🚐 Navettes & Flex", visible: true }
+    ]
+  };
+}
+
+function getLinesDisplayConfig() {
+  const def = getDefaultLinesDisplayConfig();
+  try {
+    const raw = localStorage.getItem(LINES_DISPLAY_CONFIG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const filters = Array.isArray(parsed.filters) && parsed.filters.length > 0
+          ? parsed.filters.map((f, idx) => ({
+              id: String(f.id || f.category || `cat-${idx}`).trim(),
+              category: String(f.category || f.id || "all").trim(),
+              label: String(f.label || f.category || "Filtre").trim(),
+              visible: f.visible !== false
+            }))
+          : def.filters;
+        return {
+          ...def,
+          ...parsed,
+          filters
+        };
+      }
+    }
+  } catch (e) {}
+  return def;
+}
+
+function saveLinesDisplayConfig(cfg, syncCloud = true) {
+  const clean = {
+    ...getDefaultLinesDisplayConfig(),
+    ...(cfg || {})
+  };
+  if (!Array.isArray(clean.filters) || clean.filters.length === 0) {
+    clean.filters = getDefaultLinesDisplayConfig().filters;
+  }
+  try {
+    localStorage.setItem(LINES_DISPLAY_CONFIG_KEY, JSON.stringify(clean));
+  } catch (e) {}
+  applyLinesDisplayConfig(clean);
+  renderLines();
+  if (syncCloud && typeof saveLinesDisplayConfigToSupabase === "function") {
+    saveLinesDisplayConfigToSupabase(clean);
+  }
+}
+
+function doesLineMatchCategoryFilter(line, category) {
+  const cat = String(category || "all").trim();
+  if (!cat || cat.toLowerCase() === "all") return true;
+  if (cat === "Tramway") return line.category === "Tramway";
+  if (cat === "Liane") return line.category === "Liane";
+  if (cat === "Urbaine") return line.category === "Urbaine" || line.category === "Express";
+  if (cat === "Périurbaine" || cat === "Periodique") return line.category === "Périurbaine" || line.category === "Periodique";
+  if (cat === "Scolaire") return line.category === "Scolaire" || line.category === "Complémentaire";
+  if (cat === "Flex") return ["Flex", "Navette", "Transport à la demande", "Nocturne"].includes(line.category);
+  const tokens = cat.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  const lineCat = String(line.category || "").toLowerCase();
+  const lineNum = String(line.number || "").toLowerCase();
+  return tokens.some(t => lineCat === t || lineNum === t);
+}
+
+function escapeLineHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function applyLinesDisplayConfig(cfg = null) {
+  const c = cfg || getLinesDisplayConfig();
+  const titleEl = document.getElementById("lines-section-title");
+  const badgeEl = document.getElementById("lines-edition-badge");
+  const subEl = document.getElementById("lines-section-subtitle");
+  if (titleEl && c.sectionTitle) titleEl.textContent = c.sectionTitle;
+  if (badgeEl) {
+    if (c.editionBadge) {
+      badgeEl.textContent = c.editionBadge;
+      badgeEl.classList.remove("hidden");
+    } else {
+      badgeEl.classList.add("hidden");
+    }
+  }
+  if (subEl && c.sectionSubtitle !== undefined) subEl.textContent = c.sectionSubtitle;
+
+  const editBtn = document.getElementById("lines-edit-display-btn");
+  if (editBtn) {
+    const canEdit = typeof isAdminAuthenticated === "function" && isAdminAuthenticated() &&
+      (typeof hasAdminPermission === "function" ? (hasAdminPermission("appearance") || hasAdminPermission("site") || hasAdminPermission("line")) : true);
+    editBtn.classList.toggle("hidden", !canEdit);
+  }
+  renderLinesFilterBar(c);
+}
+
+function renderLinesFilterBar(cfg = null) {
+  const bar = document.getElementById("lines-category-filters");
+  if (!bar) return;
+  const c = cfg || getLinesDisplayConfig();
+  const visibleFilters = (c.filters || []).filter(f => f && f.visible !== false);
+  if (visibleFilters.length === 0) {
+    bar.classList.add("hidden");
+    return;
+  }
+  bar.classList.remove("hidden");
+  if (!visibleFilters.some(f => f.category === activeLineCategory)) {
+    activeLineCategory = visibleFilters[0].category;
+  }
+  bar.innerHTML = visibleFilters.map(f => {
+    const isActive = activeLineCategory === f.category;
+    const safeCat = String(f.category || "all").replace(/'/g, "\\'");
+    const count = c.showCounts && Array.isArray(linesData)
+      ? linesData.filter(l => doesLineMatchCategoryFilter(l, f.category)).length
+      : null;
+    return `<button onclick="filterLinesByCategory('${safeCat}', this)" class="line-category-btn ${isActive ? "active" : ""} px-3 py-1.5 rounded-xl font-bold transition">${escapeLineHtml(f.label)}${count !== null ? ` <span class="opacity-75 text-[10px]">(${count})</span>` : ""}</button>`;
+  }).join("");
+}
 
 function getCustomLinesOrder() {
   try {
@@ -179,6 +322,15 @@ async function initLines() {
       }
     }
     linesData = sortLinesByOrder(linesData);
+    if (typeof fetchLinesDisplayConfigFromSupabase === "function") {
+      try {
+        const sbDisplayCfg = await fetchLinesDisplayConfigFromSupabase();
+        if (sbDisplayCfg) {
+          localStorage.setItem(LINES_DISPLAY_CONFIG_KEY, JSON.stringify(sbDisplayCfg));
+        }
+      } catch (e) {}
+    }
+    applyLinesDisplayConfig();
     renderLines();
   } catch (err) { console.error("Erreur lignes:", err); }
 }
@@ -194,18 +346,11 @@ function renderLines() {
   const container = document.getElementById("lines-container");
   if (!container) return;
 
+  const displayCfg = getLinesDisplayConfig();
+  applyLinesDisplayConfig(displayCfg);
   linesData = sortLinesByOrder(linesData);
 
-  const filtered = linesData.filter(line => {
-    if (activeLineCategory === "all") return true;
-    if (activeLineCategory === "Tramway") return line.category === "Tramway";
-    if (activeLineCategory === "Liane") return line.category === "Liane";
-    if (activeLineCategory === "Urbaine") return line.category === "Urbaine" || line.category === "Express";
-    if (activeLineCategory === "Périurbaine" || activeLineCategory === "Periodique") return line.category === "Périurbaine" || line.category === "Periodique";
-    if (activeLineCategory === "Scolaire") return line.category === "Scolaire" || line.category === "Complémentaire";
-    if (activeLineCategory === "Flex") return ["Flex","Navette","Transport à la demande","Nocturne"].includes(line.category);
-    return line.category === activeLineCategory;
-  });
+  const filtered = linesData.filter(line => doesLineMatchCategoryFilter(line, activeLineCategory));
 
   container.className = "space-y-10";
 
@@ -214,31 +359,15 @@ function renderLines() {
     return;
   }
 
-  // Grouper par réseau Tramway vs Bus (comme sur le site NAOTC de l'image 2)
-  const tramLines = filtered.filter(l => l.category === "Tramway");
-  const busLines = filtered.filter(l => l.category !== "Tramway");
+  const gridVariantCls = displayCfg.viewLayout === "compact"
+    ? "naotc-grid naotc-grid-compact"
+    : (displayCfg.viewLayout === "grid2" ? "naotc-grid naotc-grid-2" : "naotc-grid");
 
-  let html = "";
-
-  // 1. SECTION TRAMWAY
-  if (tramLines.length > 0 && (activeLineCategory === "all" || activeLineCategory === "Tramway")) {
-    html += `
-      <section>
-        <h3 class="naotc-section-title">Lignes du réseau Tramway</h3>
-        <div class="naotc-grid">
-          ${tramLines.map(l => renderNaotcSelectorCard(l)).join("")}
-        </div>
-      </section>
-    `;
-  }
-
-  // 2. SECTION BUS
-  if (busLines.length > 0 && activeLineCategory !== "Tramway") {
-    // Si la ligne 6 est présente, on la sépare en cartes 6A et 6B comme sur la capture d'écran 2
-    let busListToRender = [];
-    busLines.forEach(l => {
+  const expandLine6Variants = (list) => {
+    const out = [];
+    list.forEach(l => {
       if (l.id === "6" || l.number === "6") {
-        busListToRender.push({
+        out.push({
           ...l,
           id: l.id,
           number: "6A",
@@ -246,7 +375,7 @@ function renderLines() {
           color: l.color || "#FFDD00",
           textColor: l.textColor || "#000000"
         });
-        busListToRender.push({
+        out.push({
           ...l,
           id: l.id,
           number: "6B",
@@ -255,18 +384,52 @@ function renderLines() {
           textColor: l.textColor || "#000000"
         });
       } else {
-        busListToRender.push(l);
+        out.push(l);
       }
     });
+    return out;
+  };
 
+  let html = "";
+
+  if (!displayCfg.groupByMode) {
+    const allExpanded = expandLine6Variants(filtered);
     html += `
       <section>
-        <h3 class="naotc-section-title">Lignes du réseau Bus</h3>
-        <div class="naotc-grid">
-          ${busListToRender.map(l => renderNaotcSelectorCard(l)).join("")}
+        <div class="${gridVariantCls}">
+          ${allExpanded.map(l => renderNaotcSelectorCard(l)).join("")}
         </div>
       </section>
     `;
+  } else {
+    // Grouper par réseau Tramway vs Bus
+    const tramLines = filtered.filter(l => l.category === "Tramway");
+    const busLines = filtered.filter(l => l.category !== "Tramway");
+
+    // 1. SECTION TRAMWAY
+    if (tramLines.length > 0) {
+      html += `
+        <section>
+          <h3 class="naotc-section-title">Lignes du réseau Tramway</h3>
+          <div class="${gridVariantCls}">
+            ${tramLines.map(l => renderNaotcSelectorCard(l)).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    // 2. SECTION BUS
+    if (busLines.length > 0) {
+      const busListToRender = expandLine6Variants(busLines);
+      html += `
+        <section>
+          <h3 class="naotc-section-title">Lignes du réseau Bus</h3>
+          <div class="${gridVariantCls}">
+            ${busListToRender.map(l => renderNaotcSelectorCard(l)).join("")}
+          </div>
+        </section>
+      `;
+    }
   }
 
   container.innerHTML = html;
@@ -281,12 +444,12 @@ function renderNaotcSelectorCard(line) {
 
   return `
     <div class="naotc-select-card group" onclick="openLineModal('${line.id}')" title="Cliquer pour voir le plan et les détails de la ligne ${line.number}">
-      <div class="flex items-center gap-3.5 mb-4">
+      <div class="flex items-start gap-3.5 mb-4">
         <span class="naotc-badge-square" style="background:${line.color};color:${line.textColor};">
           ${line.number}
         </span>
         <div class="flex-1 min-w-0">
-          <h4 class="naotc-card-title truncate" title="${title}">
+          <h4 class="naotc-card-title break-words" title="${title}">
             ${title}
           </h4>
         </div>
@@ -1033,6 +1196,9 @@ function openLineModal(lineId) {
   const modal = document.getElementById("line-modal");
   const mc = document.getElementById("line-modal-content");
   if (!modal || !mc) return;
+  if (!lineOrientationUserOverride) {
+    lineOrientation = getDefaultLineOrientation();
+  }
   renderLineModalBody(line);
   modal.classList.remove("hidden");
   document.body.classList.add("overflow-hidden");
@@ -1084,8 +1250,8 @@ function renderLineModalBody(line) {
   const planHtml = isVertical ? renderNaotcPlanVertical(line, stops) : renderNaotcPlan(line, stops);
 
   mc.innerHTML = `
-  <div class="p-6 sm:p-8 rounded-t-3xl text-white relative overflow-hidden" style="background:linear-gradient(135deg,${line.color} 0%,#0F172A 100%);">
-    <div class="flex items-center justify-between absolute top-4 right-4 gap-2 z-10">
+  <div class="p-4 sm:p-8 rounded-t-2xl sm:rounded-t-3xl text-white relative overflow-hidden" style="background:linear-gradient(135deg,${line.color} 0%,#0F172A 100%);">
+    <div class="flex items-center justify-between absolute top-3.5 right-3.5 sm:top-4 sm:right-4 gap-2 z-10">
       <button onclick="toggleLinePlanFullscreen()" title="Plein écran" class="w-9 h-9 rounded-full bg-black/40 text-white hover:bg-black/60 flex items-center justify-center transition" id="btn-fullscreen-line">
         <i data-lucide="maximize-2" class="w-4 h-4"></i>
       </button>
@@ -1093,24 +1259,24 @@ function renderLineModalBody(line) {
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
-    <div class="flex items-center gap-4 mb-4">
-      <span class="px-4 py-2 rounded-2xl font-black text-2xl shadow-xl flex items-center gap-2 border border-white/20" style="background:${line.color};color:${line.textColor};"><i data-lucide="${icon}" class="w-6 h-6"></i> ${line.number}</span>
-      <div>
-        <span class="text-xs font-bold text-white/80 uppercase tracking-widest">${line.category} &bull; Twisto Caen la mer</span>
-        <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">${line.name}</h2>
+    <div class="flex items-center gap-3 sm:gap-4 mb-4 pr-20 sm:pr-24">
+      <span class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl font-black text-xl sm:text-2xl shadow-xl flex items-center gap-2 border border-white/20 flex-shrink-0" style="background:${line.color};color:${line.textColor};"><i data-lucide="${icon}" class="w-5 h-5 sm:w-6 sm:h-6"></i> ${line.number}</span>
+      <div class="min-w-0 flex-1">
+        <span class="text-[11px] sm:text-xs font-bold text-white/80 uppercase tracking-widest block truncate">${line.category} &bull; Twisto Caen la mer</span>
+        <h2 class="text-xl sm:text-3xl font-extrabold leading-tight break-words">${line.name}</h2>
       </div>
     </div>
     <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/20">
       <button type="button" onclick="closeLineModal(); openPlanEditorForLine('${line.id}')" class="px-3 py-1 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-white border border-white/30"><i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Éditer le Plan</button>
     </div>
-    <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/15 text-center">
-      <div><span class="text-xs text-white/70 block">Arrêts</span><span class="font-bold">${totalStopsCount}</span></div>
-      <div><span class="text-xs text-white/70 block">Fréquence</span><span class="font-bold">${line.frequency}</span></div>
-      <div><span class="text-xs text-white/70 block">Catégorie</span><span class="font-bold">${line.category}</span></div>
+    <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/15 text-center text-xs sm:text-sm">
+      <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Arrêts</span><span class="font-bold break-words">${totalStopsCount}</span></div>
+      <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Fréquence</span><span class="font-bold break-words">${line.frequency}</span></div>
+      <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Catégorie</span><span class="font-bold break-words">${line.category}</span></div>
     </div>
   </div>
-  <div class="p-6 sm:p-8 space-y-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-3xl line-modal-body-scroll" style="max-height:72vh;overflow-y:auto;">
-    <div>
+  <div class="p-3.5 sm:p-8 space-y-5 sm:space-y-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-2xl sm:rounded-b-3xl line-modal-body-scroll min-w-0" style="max-height:72dvh;overflow-y:auto;">
+    <div class="min-w-0">
       <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2"><i data-lucide="route" class="w-4 h-4 text-emerald-600"></i> Plan de Ligne Officiel</h3>
@@ -1118,22 +1284,22 @@ function renderLineModalBody(line) {
             <i data-lucide="calendar" class="w-3 h-3"></i> ${line.validFrom && line.validUntil ? `${line.validFrom} – ${line.validUntil}` : planDate}
           </span>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap max-w-full">
           ${rc.mode !== 'y_branch' ? `
-            <button onclick="toggleLineDirection('${line.id}')" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition">
-              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> ${stops[0]} &#8594; ${endLabel}
+            <button onclick="toggleLineDirection('${line.id}')" class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition max-w-full text-left">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 flex-shrink-0"></i> <span class="truncate">${stops[0]} &#8594; ${endLabel}</span>
             </button>
           ` : `
-            <span class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-bold">
+            <span class="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl text-xs font-bold max-w-full truncate">
               ⑂ ${stops[0]} &#8594; ${endLabel}
             </span>
           `}
-          <button onclick="toggleLineOrientation('${line.id}')" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition" title="Basculer vertical / horizontal">
+          <button onclick="toggleLineOrientation('${line.id}')" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition flex-shrink-0" title="Basculer vertical / horizontal">
             <i data-lucide="${isVertical ? 'align-justify' : 'align-center'}" class="w-3.5 h-3.5"></i> ${isVertical ? 'Horizontal' : 'Vertical'}
           </button>
         </div>
       </div>
-      <div class="bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner overflow-hidden">
+      <div class="bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-inner overflow-hidden min-w-0 max-w-full">
         ${renderPlanModeBanner(rc)}
         ${isVertical
           ? `<div class="naotc-plan-vertical-container">${planHtml}</div>`
@@ -1251,6 +1417,7 @@ function renderLineModalBody(line) {
 }
 
 function toggleLineOrientation(lineId) {
+  lineOrientationUserOverride = true;
   lineOrientation = lineOrientation === "vertical" ? "horizontal" : "vertical";
   const line = linesData.find(l => l.id === lineId);
   if (line) { renderLineModalBody(line); lucide.createIcons(); }
@@ -1269,11 +1436,11 @@ function toggleLinePlanFullscreen() {
     lucide.createIcons({ nodes: [btn] });
   }
   if (modal) {
-    modal.classList.toggle("items-start", isFs);
+    modal.classList.toggle("items-start", isFs || isMobileLineViewport());
+    modal.classList.toggle("sm:items-center", !isFs);
     modal.classList.toggle("p-0", isFs);
     modal.classList.toggle("sm:p-0", isFs);
-    modal.classList.toggle("items-center", !isFs);
-    modal.classList.toggle("p-4", !isFs);
+    modal.classList.toggle("p-2", !isFs);
     modal.classList.toggle("sm:p-6", !isFs);
   }
 }
@@ -1282,7 +1449,12 @@ function closeLineModal() {
   const modal = document.getElementById("line-modal");
   const mc = document.getElementById("line-modal-content");
   if (mc) mc.classList.remove("line-modal-fullscreen");
-  if (modal) modal.classList.add("hidden");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("p-0", "sm:p-0");
+    modal.classList.add("items-start", "sm:items-center", "p-2", "sm:p-6");
+  }
+  lineOrientationUserOverride = false;
   document.body.classList.remove("overflow-hidden");
 }
 

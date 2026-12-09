@@ -838,6 +838,53 @@ async function saveRolesPermissionsToSupabase(rolesMap) {
   }
 }
 
+async function fetchLinesDisplayConfigFromSupabase() {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb
+      .from('news')
+      .select('id, content, updated_at')
+      .eq('id', '__lines_display_config__')
+      .maybeSingle();
+    if (error || !data || !data.content) return null;
+    const parsed = JSON.parse(data.content);
+    return (parsed && typeof parsed === 'object') ? sanitizeObjectMojibake(parsed) : null;
+  } catch (err) {
+    console.warn('[Supabase] fetchLinesDisplayConfig exception:', err);
+    return null;
+  }
+}
+
+async function saveLinesDisplayConfigToSupabase(cfg) {
+  const sb = getSupabase();
+  if (!sb || !cfg || typeof cfg !== 'object') return false;
+  try {
+    const payload = {
+      id: '__lines_display_config__',
+      title: 'Configuration Affichage Lignes',
+      date: '1970-01-01',
+      category: '__admin_config__',
+      badge: 'lines_display',
+      badgeColor: '#059669',
+      author: 'Système',
+      summary: 'Configuration des filtres et de l\'affichage des lignes',
+      content: JSON.stringify(cfg),
+      image: null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
+    if (error) {
+      console.error('[Supabase] saveLinesDisplayConfig error:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('[Supabase] saveLinesDisplayConfig exception:', err);
+    return false;
+  }
+}
+
 /* =========================================================================
    3. TRANSFERT TOTAL VERS SUPABASE (BOUTON ESPACE ADMIN)
    ========================================================================= */

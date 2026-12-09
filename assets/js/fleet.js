@@ -494,12 +494,28 @@ function renderGirouetteMatrixHtml(girouette) {
 
 function renderPassengerInfoSectionHtml(vehicle) {
   const pInfo = getVehiclePassengerInfo(vehicle);
+  const rawFeatures = []
+    .concat(Array.isArray(vehicle.features) ? vehicle.features : [])
+    .concat(Array.isArray(vehicle.equipments) ? vehicle.equipments : []);
+  const fallbackSiv = rawFeatures.find(f => {
+    const s = String(f || '').trim();
+    return s && !/girouette/i.test(s) && (/\b(siv|tft|lcd)\b|écran|bandeau\s*led/i.test(s));
+  }) || '';
+  const sivValue = (pInfo.siv && pInfo.siv.toLowerCase() !== 'aucun')
+    ? pInfo.siv
+    : (pInfo.siv && pInfo.siv.toLowerCase() === 'aucun' ? '' : String(fallbackSiv).trim());
   const legacyGirouettes = (!pInfo.girouettes || pInfo.girouettes.length === 0)
     ? (vehicle.features || []).filter(f => /girouette/i.test(String(f)))
         .map(f => ({ position: 'Girouette', label: String(f), style: '' }))
     : [];
   const girouettes = pInfo.girouettes.length > 0 ? pInfo.girouettes : legacyGirouettes;
-  if (girouettes.length === 0) return '';
+  if (!sivValue && girouettes.length === 0) return '';
+
+  const isScreenSiv = /tft|lcd|écran/i.test(sivValue);
+  const sivLabel = isScreenSiv ? 'Écrans TFT / SIV' : 'SIV (Affichage intérieur)';
+  const sivValueHtml = isScreenSiv
+    ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 text-sky-200 font-semibold text-xs border border-slate-600 shadow-inner"><i data-lucide="tv" class="w-3.5 h-3.5 text-sky-300"></i>${escapeHtmlSafe(sivValue)}</span>`
+    : `<span class="text-sm font-bold text-slate-800 dark:text-slate-100">${escapeHtmlSafe(sivValue)}</span>`;
 
   return `
     <div>
@@ -507,6 +523,12 @@ function renderPassengerInfoSectionHtml(vehicle) {
         <i data-lucide="monitor" class="w-5 h-5 text-emerald-600"></i> Informations voyageurs
       </h3>
       <div class="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 divide-y divide-slate-100 dark:divide-slate-800">
+        ${sivValue ? `
+          <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 px-4 py-3">
+            <div class="sm:col-span-4 text-xs font-bold text-slate-500 dark:text-slate-400">${sivLabel}</div>
+            <div class="sm:col-span-8 flex flex-wrap items-center gap-2">${sivValueHtml}</div>
+          </div>
+        ` : ''}
         ${girouettes.map(g => `
           <div class="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 px-4 py-3">
             <div class="sm:col-span-4 text-xs font-bold text-slate-500 dark:text-slate-400">${escapeHtmlSafe(g.position || 'Girouette')}</div>
@@ -1599,23 +1621,13 @@ function openVehicleModal(id) {
       ${renderPassengerInfoSectionHtml(vehicle)}
 
       <!-- 3. Equipment & Features (Équipements & Confort) -->
-      ${(() => {
-        const pInfo = getVehiclePassengerInfo(vehicle);
-        const displayFeatures = Array.isArray(vehicle.features) ? [...vehicle.features] : [];
-        if (pInfo && pInfo.siv && pInfo.siv.toLowerCase() !== 'aucun') {
-          const sivLow = pInfo.siv.toLowerCase();
-          if (!displayFeatures.some(f => String(f || '').toLowerCase().includes(sivLow))) {
-            displayFeatures.push(pInfo.siv);
-          }
-        }
-        return `
       <div>
         <h3 class="text-base font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
           <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600"></i> Équipements & Confort du Véhicule
         </h3>
-        ${displayFeatures.length > 0 ? `
+        ${vehicle.features && vehicle.features.length > 0 ? `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
-            ${displayFeatures.map(f => `
+            ${vehicle.features.map(f => `
               <div class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
                 <span class="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
                   <i data-lucide="check" class="w-3.5 h-3.5"></i>
@@ -1628,8 +1640,6 @@ function openVehicleModal(id) {
           <p class="text-xs text-slate-400 italic">Aucun équipement spécifié pour le moment.</p>
         `}
       </div>
-        `;
-      })()}
 
       <!-- 4. History Timeline (Historique Chronologique du Véhicule - du plus récent au plus ancien) -->
       ${(() => {
@@ -1852,37 +1862,73 @@ function getVehicleGalleryItems(vehicle) {
 function openVehiclePhotoLightbox(vehicleId, index = 0) {
   const vehicle = fleetData.find(v => v.id === vehicleId || v.number === vehicleId);
   const items = getVehicleGalleryItems(vehicle);
-  const item = items[index];
+  const safeIndex = Math.max(0, Math.min(index, items.length - 1));
+  const item = items[safeIndex];
   if (!item) return;
 
   let lb = document.getElementById('vehicle-photo-lightbox');
   if (!lb) {
     lb = document.createElement('div');
     lb.id = 'vehicle-photo-lightbox';
-    lb.className = 'fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4';
+    lb.className = 'fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto';
     lb.onclick = (e) => {
       if (e.target === lb) closeVehiclePhotoLightbox();
     };
     document.body.appendChild(lb);
   }
 
-  const lineBadge = item.line ? resolvePhotoLineBadgeHtml(item.line, item.network || (vehicle ? vehicle.network : ''), item.lineBg, item.lineText) : '';
+  const netVal = item.network || (vehicle ? vehicle.network : '');
+  const lineBadge = item.line ? resolvePhotoLineBadgeHtml(item.line, netVal, item.lineBg, item.lineText) : '';
+  const firstLineToken = item.line ? String(item.line).split(/[,/]+/)[0].trim() : '';
+  const matchedLine = (firstLineToken && typeof findMatchingLineObj === 'function')
+    ? findMatchingLineObj(firstLineToken, netVal)
+    : null;
+  const safeVehId = String(vehicle ? (vehicle.id || vehicle.number) : vehicleId).replace(/'/g, "\\'");
+  const prevIdx = (safeIndex - 1 + items.length) % items.length;
+  const nextIdx = (safeIndex + 1) % items.length;
+
+  let lineChipHtml = '';
+  if (lineBadge) {
+    if (matchedLine) {
+      const safeLineId = String(matchedLine.id || '').replace(/'/g, "\\'");
+      lineChipHtml = `<button type="button" onclick="closeVehiclePhotoLightbox(); if(typeof closeVehicleModal==='function') closeVehicleModal(); if(typeof switchTab==='function') switchTab('lines', false); if(typeof openLineModal==='function') openLineModal('${safeLineId}');" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 transition cursor-pointer" title="Voir le plan de la ligne">${lineBadge}<span class="max-w-[200px] truncate">${escapeHtmlSafe(matchedLine.name || '')}</span><i data-lucide="external-link" class="w-3 h-3 opacity-80"></i></button>`;
+    } else {
+      lineChipHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/10"><span class="text-white/70">Ligne</span>${lineBadge}</span>`;
+    }
+  }
 
   lb.innerHTML = `
-    <button type="button" onclick="closeVehiclePhotoLightbox()" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition z-10" title="Fermer">
+    <button type="button" onclick="closeVehiclePhotoLightbox()" class="fixed top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition z-10" title="Fermer">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
-    <div class="relative max-w-[95vw] max-h-[90vh] flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+    <div class="relative max-w-[95vw] max-h-[92vh] flex flex-col items-center gap-3" onclick="event.stopPropagation()">
       <div class="relative inline-block overflow-hidden rounded-2xl shadow-2xl border border-white/10">
-        <img src="${item.url}" alt="${vehicle ? vehicle.model : 'Photo'}" class="max-w-[92vw] max-h-[78vh] object-contain block" />
+        <img src="${item.url}" alt="${vehicle ? escapeHtmlSafe(vehicle.model) : 'Photo'}" class="max-w-[92vw] max-h-[70vh] object-contain block" />
         ${renderPhotoWatermarkOverlayHtml(item.author)}
+        ${items.length > 1 ? `
+          <button type="button" onclick="openVehiclePhotoLightbox('${safeVehId}', ${prevIdx})" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition" title="Photo précédente">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i>
+          </button>
+          <button type="button" onclick="openVehiclePhotoLightbox('${safeVehId}', ${nextIdx})" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition" title="Photo suivante">
+            <i data-lucide="chevron-right" class="w-5 h-5"></i>
+          </button>
+          <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[11px] font-bold border border-white/15">${safeIndex + 1} / ${items.length}</span>
+        ` : ''}
       </div>
-      <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-white font-semibold bg-white/10 backdrop-blur-md px-4 py-2 rounded-full border border-white/15">
-        <span class="flex items-center gap-1 font-bold">&copy; ${escapeHtmlSafe(item.author)}</span>
-        ${item.network ? `<span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px]">${escapeHtmlSafe(item.network)}</span>` : ''}
-        ${lineBadge}
-        ${item.date ? `<span class="px-2 py-0.5 rounded-full bg-white/15 text-[11px]">${formatDate(item.date)}</span>` : ''}
+      <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-white font-semibold bg-white/10 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/15 max-w-2xl">
+        ${vehicle ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 font-bold"><i data-lucide="bus" class="w-3.5 h-3.5"></i>N° ${escapeHtmlSafe(vehicle.number)} • ${escapeHtmlSafe(vehicle.model || '')}</span>` : ''}
+        ${netVal ? `<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px]">${escapeHtmlSafe(netVal)}</span>` : ''}
+        ${lineChipHtml}
+        ${item.date ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px]"><i data-lucide="calendar" class="w-3 h-3"></i>${formatDate(item.date)}</span>` : ''}
+        <span class="inline-flex items-center gap-1 font-bold">&copy; ${escapeHtmlSafe(item.author)}</span>
       </div>
+      ${(vehicle && (vehicle.livery || vehicle.operator || vehicle.depot)) ? `
+        <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] text-white/80">
+          ${vehicle.livery ? `<span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10">🎨 ${escapeHtmlSafe(vehicle.livery)}</span>` : ''}
+          ${vehicle.operator ? `<span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10">🏢 ${escapeHtmlSafe(vehicle.operator)}</span>` : ''}
+          ${vehicle.depot ? `<span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10">📍 Dépôt : ${escapeHtmlSafe(vehicle.depot)}</span>` : ''}
+        </div>
+      ` : ''}
       ${item.info ? `<p class="text-xs sm:text-sm text-white/85 text-center max-w-2xl bg-black/40 px-4 py-1.5 rounded-xl border border-white/10">${escapeHtmlSafe(item.info)}</p>` : ''}
     </div>
   `;

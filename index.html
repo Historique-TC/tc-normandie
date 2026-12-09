@@ -484,17 +484,17 @@
       <!-- Lines Header & Category Pills -->
       <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-2xl font-black text-slate-900 dark:text-white">Lignes du Réseau Twisto</h2>
-            <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/20">Édition 2025/2026</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="lines-section-title" class="text-2xl font-black text-slate-900 dark:text-white">Lignes du Réseau Twisto</h2>
+            <span id="lines-edition-badge" class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/20">Édition 2025/2026</span>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p id="lines-section-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Plans officiels, tracés thermomètres, arrêts et fiches des lignes Tramway, Lianes, Urbaines, Express, Navettes et Twistoflex (twisto.fr).
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs">
+          <div id="lines-category-filters" class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs">
             <button onclick="filterLinesByCategory('all', this)" class="line-category-btn active px-3 py-1.5 rounded-xl font-bold transition">Toutes</button>
             <button onclick="filterLinesByCategory('Tramway', this)" class="line-category-btn px-3 py-1.5 rounded-xl font-bold transition">🚊 Tram T1-T3</button>
             <button onclick="filterLinesByCategory('Liane', this)" class="line-category-btn px-3 py-1.5 rounded-xl font-bold transition">🚍 Lianes 1-4</button>
@@ -503,6 +503,9 @@
             <button onclick="filterLinesByCategory('Scolaire', this)" class="line-category-btn px-3 py-1.5 rounded-xl font-bold transition">🎓 Scolaires (100-138)</button>
             <button onclick="filterLinesByCategory('Flex', this)" class="line-category-btn px-3 py-1.5 rounded-xl font-bold transition">🚐 Navettes & Flex</button>
           </div>
+          <button id="lines-edit-display-btn" type="button" onclick="if(typeof openLinesDisplayEditor==='function') openLinesDisplayEditor();" class="hidden px-3 py-2 bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition" title="Modifier l'affichage et les filtres des lignes">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Modifier l'affichage
+          </button>
         </div>
       </div>
 
@@ -699,8 +702,8 @@
   <!-- ========================================================================= -->
   <!-- MODAL: LINE DETAIL (FICHE LIGNE DÉTAILLÉE)                                -->
   <!-- ========================================================================= -->
-  <div id="line-modal" class="hidden fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-center justify-center p-4 sm:p-6" onclick="if (event.target === this) closeLineModal();">
-    <div id="line-modal-content" class="relative bg-white dark:bg-slate-900 rounded-3xl max-w-5xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 modal-enter-active my-6">
+  <div id="line-modal" class="hidden fixed inset-0 z-50 overflow-y-auto modal-backdrop flex items-start sm:items-center justify-center p-2 sm:p-6" onclick="if (event.target === this) closeLineModal();">
+    <div id="line-modal-content" class="relative bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl max-w-5xl w-full min-w-0 overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 modal-enter-active my-auto">
       <!-- Injected by lines.js -->
     </div>
   </div>
@@ -733,17 +736,20 @@
   <!-- ========================================================================= -->
   <!-- MODAL: PHOTO LIGHTBOX                                                     -->
   <!-- ========================================================================= -->
-  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4" onclick="closeLightbox()">
-    <button onclick="closeLightbox()" class="absolute top-6 right-6 w-12 h-12 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center transition z-50">
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4 overflow-y-auto" onclick="closeLightbox()">
+    <button onclick="closeLightbox()" class="fixed top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center transition z-50">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
-    <div class="relative inline-block overflow-hidden rounded-2xl shadow-2xl" onclick="event.stopPropagation()">
-      <img id="lightbox-image" src="" alt="Photo agrandie" class="max-h-[80vh] max-w-[90vw] object-contain block" />
+    <div class="relative inline-block overflow-hidden rounded-2xl shadow-2xl max-w-full" onclick="event.stopPropagation()">
+      <img id="lightbox-image" src="" alt="Photo agrandie" class="max-h-[70vh] sm:max-h-[75vh] max-w-[92vw] object-contain block" />
       <span id="lightbox-watermark" class="hidden photo-copyright-watermark pointer-events-none select-none"></span>
     </div>
-    <div id="lightbox-meta" class="mt-3 flex flex-wrap items-center justify-center gap-2"></div>
-    <p id="lightbox-caption" class="text-white/85 text-sm mt-2 font-semibold text-center max-w-2xl"></p>
-    <p id="lightbox-info" class="hidden text-white/70 text-xs mt-1.5 text-center max-w-2xl bg-white/10 px-4 py-1.5 rounded-xl border border-white/10"></p>
+    <div class="mt-3 flex flex-col items-center gap-2 max-w-2xl w-full px-2" onclick="event.stopPropagation()">
+      <div id="lightbox-meta" class="flex flex-wrap items-center justify-center gap-2"></div>
+      <p id="lightbox-caption" class="text-white/90 text-sm font-semibold text-center"></p>
+      <div id="lightbox-details" class="hidden w-full flex flex-wrap items-center justify-center gap-2 text-xs text-white/85"></div>
+      <p id="lightbox-info" class="hidden text-white/80 text-xs text-center bg-white/10 px-4 py-2 rounded-xl border border-white/15 leading-relaxed"></p>
+    </div>
   </div>
 
   <!-- ========================================================================= -->

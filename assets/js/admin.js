@@ -127,11 +127,148 @@ function sha256Hex(ascii) {
 }
 
 function maskIdentifier(str) {
-  const s = String(str || '').trim();
-  if (!s) return '••••';
-  if (s.length <= 2) return s.charAt(0) + '••••';
-  if (s.length <= 4) return s.slice(0, 1) + '••••' + s.slice(-1);
-  return s.slice(0, 2) + '••••' + s.slice(-2);
+  return String(str || '').trim() ? '••••' : '••••';
+}
+
+const LOGIN_GUARD_KEY = 'histo14_login_guard_v1';
+const SESSION_MAX_AGE_MS = 8 * 60 * 60 * 1000;       // 8 heures max
+const SESSION_INACTIVITY_MS = 2 * 60 * 60 * 1000;    // 2 heures d'inactivité max
+
+function timingSafeEqualHex(a, b) {
+  const sa = String(a || '');
+  const sb = String(b || '');
+  if (!sa || sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function randomHex(byteLen = 16) {
+  const bytes = new Uint8Array(byteLen);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < byteLen; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex) {
+  const clean = String(hex || '').trim();
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.substr(i * 2, 2), 16) || 0;
+  }
+  return out;
+}
+
+function isLegacyPasswordHash(stored) {
+  const s = String(stored || '').trim();
+  return !!s && !s.startsWith('pbkdf2$') && !s.startsWith('iter256$');
+}
+
+async function hashPasswordSecure(password) {
+  const pwd = String(password || '');
+  const saltHex = randomHex(16);
+  if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+    try {
+      const iterations = 100000;
+      const enc = new TextEncoder();
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(pwd), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: hexToBytes(saltHex), iterations, hash: 'SHA-256' },
+        keyMat,
+        256
+      );
+      const derivedHex = Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return `pbkdf2$${iterations}$${saltHex}$${derivedHex}`;
+    } catch (e) {}
+  }
+  const iterations = 12000;
+  let acc = sha256Hex(`${saltHex}:${pwd}`);
+  for (let i = 0; i < iterations; i++) {
+    acc = sha256Hex(`${acc}:${saltHex}:${pwd}`);
+  }
+  return `iter256$${iterations}$${saltHex}$${acc}`;
+}
+
+async function verifyPasswordAgainstHash(password, storedHash) {
+  const pwd = String(password || '');
+  const stored = String(storedHash || '').trim();
+  if (!pwd || !stored) return false;
+
+  if (stored.startsWith('pbkdf2$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 4) return false;
+    const iterations = parseInt(parts[1], 10);
+    const saltHex = parts[2];
+    const expectedHex = parts[3];
+    if (!iterations || !saltHex || !expectedHex || typeof crypto === 'undefined' || !crypto.subtle) return false;
+    try {
+      const enc = new TextEncoder();
+      const keyMat = await crypto.subtle.importKey('raw', enc.encode(pwd), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: hexToBytes(saltHex), iterations, hash: 'SHA-256' },
+        keyMat,
+        256
+      );
+      const derivedHex = Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return timingSafeEqualHex(derivedHex, expectedHex);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  if (stored.startsWith('iter256$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 4) return false;
+    const iterations = parseInt(parts[1], 10);
+    const saltHex = parts[2];
+    const expectedHex = parts[3];
+    if (!iterations || !saltHex || !expectedHex) return false;
+    let acc = sha256Hex(`${saltHex}:${pwd}`);
+    for (let i = 0; i < iterations; i++) {
+      acc = sha256Hex(`${acc}:${saltHex}:${pwd}`);
+    }
+    return timingSafeEqualHex(acc, expectedHex);
+  }
+
+  return timingSafeEqualHex(sha256Hex(pwd), stored);
+}
+
+function getLoginGuardState() {
+  try {
+    const raw = localStorage.getItem(LOGIN_GUARD_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p === 'object') return { count: Number(p.count) || 0, lockedUntil: Number(p.lockedUntil) || 0 };
+    }
+  } catch (e) {}
+  return { count: 0, lockedUntil: 0 };
+}
+
+function recordFailedLoginAttempt() {
+  const st = getLoginGuardState();
+  const nextCount = st.count + 1;
+  let lockMs = 0;
+  if (nextCount >= 12) lockMs = 15 * 60 * 1000;
+  else if (nextCount >= 8) lockMs = 5 * 60 * 1000;
+  else if (nextCount >= 5) lockMs = 60 * 1000;
+  const nextState = { count: nextCount, lockedUntil: lockMs > 0 ? Date.now() + lockMs : 0 };
+  try { localStorage.setItem(LOGIN_GUARD_KEY, JSON.stringify(nextState)); } catch (e) {}
+  return nextState;
+}
+
+function resetLoginGuardState() {
+  try { localStorage.removeItem(LOGIN_GUARD_KEY); } catch (e) {}
+}
+
+function computeSessionProof(user, expiresAt, nonce) {
+  const secretSeed = (user && Array.isArray(user.passHashes) && user.passHashes[0]) ? user.passHashes[0] : '';
+  if (!user || !secretSeed) return '';
+  return sha256Hex(`${user.id}|${user.loginHash}|${user.role}|${expiresAt}|${nonce}|${secretSeed}`);
 }
 
 const MAIN_ADMIN_LOGIN_HASH = 'b868ace685b64e6e46b020d51752cd125fb7422d681d9866ffbb2c01513c88f7';
@@ -323,7 +460,7 @@ function getDefaultAdminAccounts() {
     {
       id: 'usr-nolhanbj',
       loginHash: 'b868ace685b64e6e46b020d51752cd125fb7422d681d9866ffbb2c01513c88f7',
-      maskedLogin: 'No••••bj',
+      maskedLogin: '••••',
       displayName: 'Nolhanbj',
       role: 'Super Administrateur (Développeur Web)',
       passHashes: [
@@ -337,7 +474,7 @@ function getDefaultAdminAccounts() {
     {
       id: 'usr-alexs14',
       loginHash: 'c009069dca8443ca10595dbed314f771bcecdeb971cbce6d1000191e47e37e39',
-      maskedLogin: 'Al••••14',
+      maskedLogin: '••••',
       displayName: 'Alexs_14',
       role: 'Gestionnaire Flotte & Infos Réseau',
       passHashes: ['1c87c7e0d7cfe2a7bfa6ba23d1eae8ccfcf317bb0b554fc07d73325424377e8f'],
@@ -348,7 +485,7 @@ function getDefaultAdminAccounts() {
     {
       id: 'usr-alexis',
       loginHash: '8c4fd8b2c24ffcc223dbf09088bd79734e8404cd4d9e90fc418ecb490622d1ca',
-      maskedLogin: 'Al••••is',
+      maskedLogin: '••••',
       displayName: 'Alexis',
       role: 'Photographe Spotteur & Veille',
       passHashes: ['086cb4a2f9b3988559d3ecf3843fc9d04ba49030118a1f164dbcdd42c2a79cb0'],
@@ -363,7 +500,7 @@ function sanitizeStoredAccount(a, defaultsList) {
   if (!a || typeof a !== 'object') return null;
   const def = defaultsList.find(d => d.id === a.id) || null;
   const loginHash = a.loginHash || (a.username ? sha256Hex(String(a.username).trim().toLowerCase()) : (def ? def.loginHash : ''));
-  const maskedLogin = a.maskedLogin || (a.username ? maskIdentifier(a.username) : (def ? def.maskedLogin : '••••'));
+  const maskedLogin = '••••';
   let passHashes = Array.isArray(a.passHashes) ? [...a.passHashes] : [];
   if (a.passHash && !passHashes.includes(a.passHash)) passHashes.push(a.passHash);
   if (a.password) {
@@ -407,8 +544,27 @@ function getAdminAccountsSync() {
     } catch (e) { console.error(e); }
   }
   _cachedAdminAccounts = defaults;
-  localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(_cachedAdminAccounts));
   return _cachedAdminAccounts;
+}
+
+async function getPublicTeamMembers() {
+  if (typeof fetchAdminConfigFromSupabase === 'function') {
+    try {
+      const cfg = await fetchAdminConfigFromSupabase();
+      if (cfg && Array.isArray(cfg.accounts) && cfg.accounts.length > 0) {
+        return cfg.accounts.map(a => ({
+          displayName: String(a.displayName || 'Membre Équipe'),
+          role: String(a.role || 'Membre Équipe'),
+          bio: String(a.bio || '')
+        }));
+      }
+    } catch (e) {}
+  }
+  return getDefaultAdminAccounts().map(a => ({
+    displayName: a.displayName,
+    role: a.role,
+    bio: a.bio
+  }));
 }
 
 function getAdminAccounts() {
@@ -488,14 +644,21 @@ function findAccountByLogin(usernameInput) {
   return accounts.find(a => a.loginHash === h || (a.username && a.username.toLowerCase() === clean)) || null;
 }
 
-function checkPassword(username, password) {
-  const user = findAccountByLogin(username);
-  if (!user || !password) return false;
-  const passH = sha256Hex(String(password));
-  if (Array.isArray(user.passHashes) && user.passHashes.includes(passH)) return true;
-  if (user.passHash && user.passHash === passH) return true;
-  if (user.password && user.password === password) return true;
-  return false;
+async function verifyUserPassword(user, password) {
+  if (!user || !password) return { ok: false, needsUpgrade: false };
+  const hashes = [];
+  if (Array.isArray(user.passHashes)) hashes.push(...user.passHashes);
+  if (user.passHash && !hashes.includes(user.passHash)) hashes.push(user.passHash);
+  for (const h of hashes) {
+    if (await verifyPasswordAgainstHash(String(password), h)) {
+      const hasStrong = hashes.some(x => !isLegacyPasswordHash(x));
+      return { ok: true, needsUpgrade: !hasStrong };
+    }
+  }
+  if (user.password && timingSafeEqualHex(sha256Hex(user.password), sha256Hex(String(password)))) {
+    return { ok: true, needsUpgrade: true };
+  }
+  return { ok: false, needsUpgrade: false };
 }
 
 const ROLES_PERMISSIONS_STORAGE_KEY = 'histo14_roles_permissions_v1';
@@ -614,7 +777,44 @@ function requireAdminPermission(permKey) {
 }
 
 function isAdminAuthenticated() {
-  return sessionStorage.getItem('histo14_admin_auth') === 'true';
+  if (sessionStorage.getItem('histo14_admin_auth') !== 'true') return false;
+  const uid = sessionStorage.getItem('histo14_admin_uid') || '';
+  const loginHash = sessionStorage.getItem('histo14_admin_login_hash') || '';
+  const role = sessionStorage.getItem('histo14_admin_role') || '';
+  const exp = Number(sessionStorage.getItem('histo14_admin_exp') || '0');
+  const lastActive = Number(sessionStorage.getItem('histo14_admin_last_active') || '0');
+  const nonce = sessionStorage.getItem('histo14_admin_nonce') || '';
+  const proof = sessionStorage.getItem('histo14_admin_proof') || '';
+  const now = Date.now();
+  if (!uid || !loginHash || !exp || !nonce || !proof || now > exp || (lastActive && (now - lastActive) > SESSION_INACTIVITY_MS)) {
+    clearAdminSessionKeys();
+    return false;
+  }
+  const accounts = getAdminAccountsSync();
+  const acct = accounts.find(a => a.id === uid && a.loginHash === loginHash);
+  if (!acct) {
+    clearAdminSessionKeys();
+    return false;
+  }
+  const expectedProof = computeSessionProof(acct, exp, nonce);
+  if (!timingSafeEqualHex(proof, expectedProof)) {
+    clearAdminSessionKeys();
+    return false;
+  }
+  try { sessionStorage.setItem('histo14_admin_last_active', String(now)); } catch (e) {}
+  return true;
+}
+
+function clearAdminSessionKeys() {
+  sessionStorage.removeItem('histo14_admin_auth');
+  sessionStorage.removeItem('histo14_admin_uid');
+  sessionStorage.removeItem('histo14_admin_login_hash');
+  sessionStorage.removeItem('histo14_admin_user');
+  sessionStorage.removeItem('histo14_admin_role');
+  sessionStorage.removeItem('histo14_admin_exp');
+  sessionStorage.removeItem('histo14_admin_last_active');
+  sessionStorage.removeItem('histo14_admin_nonce');
+  sessionStorage.removeItem('histo14_admin_proof');
 }
 
 function getAdminUsername() {
@@ -635,18 +835,50 @@ async function handleAdminLogin(e) {
 
   if (!usernameInput || !passwordInput) return;
 
-  if (!_adminConfigSyncedFromSupabase) {
-    await syncAdminConfigFromSupabase();
+  const guard = getLoginGuardState();
+  if (guard.lockedUntil && Date.now() < guard.lockedUntil) {
+    const secs = Math.max(1, Math.ceil((guard.lockedUntil - Date.now()) / 1000));
+    if (errorMsg) {
+      errorMsg.textContent = `Trop de tentatives échouées. Réessayez dans ${secs} seconde(s).`;
+      errorMsg.classList.remove('hidden');
+    }
+    return;
   }
 
-  const user = findAccountByLogin(usernameInput);
+  await syncAdminConfigFromSupabase(true);
 
-  if (user && checkPassword(usernameInput, passwordInput)) {
+  const user = findAccountByLogin(usernameInput);
+  const verifyRes = user ? await verifyUserPassword(user, passwordInput) : { ok: false, needsUpgrade: false };
+
+  if (user && verifyRes.ok) {
+    resetLoginGuardState();
+    if (verifyRes.needsUpgrade) {
+      try {
+        const strongHash = await hashPasswordSecure(passwordInput);
+        const accounts = getAdminAccountsSync();
+        const target = accounts.find(a => a.id === user.id);
+        if (target) {
+          target.passHashes = [strongHash];
+          user.passHashes = [strongHash];
+          saveAdminAccounts(accounts);
+        }
+      } catch (upErr) {}
+    }
+
+    const now = Date.now();
+    const exp = now + SESSION_MAX_AGE_MS;
+    const nonce = randomHex(16);
+    const proof = computeSessionProof(user, exp, nonce);
+
     sessionStorage.setItem('histo14_admin_auth', 'true');
     sessionStorage.setItem('histo14_admin_uid', user.id);
     sessionStorage.setItem('histo14_admin_login_hash', user.loginHash || sha256Hex(usernameInput.toLowerCase()));
     sessionStorage.setItem('histo14_admin_user', user.displayName || 'Administrateur');
     sessionStorage.setItem('histo14_admin_role', user.role);
+    sessionStorage.setItem('histo14_admin_exp', String(exp));
+    sessionStorage.setItem('histo14_admin_last_active', String(now));
+    sessionStorage.setItem('histo14_admin_nonce', nonce);
+    sessionStorage.setItem('histo14_admin_proof', proof);
 
     if (_pendingAdminContext) {
       const ctx = _pendingAdminContext;
@@ -674,19 +906,21 @@ async function handleAdminLogin(e) {
     renderAdminModalContent();
     if (typeof showToast === 'function') showToast(`Connexion réussie ! Bienvenue ${user.displayName || 'Administrateur'}.`);
   } else {
+    const nextGuard = recordFailedLoginAttempt();
     if (errorMsg) {
-      errorMsg.textContent = 'Identifiant ou mot de passe incorrect.';
+      if (nextGuard.lockedUntil && Date.now() < nextGuard.lockedUntil) {
+        const secs = Math.max(1, Math.ceil((nextGuard.lockedUntil - Date.now()) / 1000));
+        errorMsg.textContent = `Identifiant ou mot de passe incorrect. Accès temporairement bloqué (${secs} s).`;
+      } else {
+        errorMsg.textContent = 'Identifiant ou mot de passe incorrect.';
+      }
       errorMsg.classList.remove('hidden');
     }
   }
 }
 
 function handleAdminLogout() {
-  sessionStorage.removeItem('histo14_admin_auth');
-  sessionStorage.removeItem('histo14_admin_uid');
-  sessionStorage.removeItem('histo14_admin_login_hash');
-  sessionStorage.removeItem('histo14_admin_user');
-  sessionStorage.removeItem('histo14_admin_role');
+  clearAdminSessionKeys();
   _pendingAdminContext = null;
   updateAdminUI();
   renderAdminModalContent();
@@ -799,7 +1033,7 @@ function updateAdminUI() {
 
   if (authBtn) {
     if (isAuth) {
-      const user = getAdminUsername();
+      const user = escapeMagAttr(getAdminUsername());
       authBtn.className = "px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20 whitespace-nowrap flex-shrink-0";
       authBtn.innerHTML = `
         <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
@@ -814,6 +1048,9 @@ function updateAdminUI() {
     }
   }
 
+  if (typeof applyLinesDisplayConfig === 'function') {
+    applyLinesDisplayConfig();
+  }
   lucide.createIcons();
 }
 
@@ -916,8 +1153,8 @@ function renderAdminModalContent() {
       <!-- Logged User & Logout -->
       <div class="flex items-center gap-2">
         <span class="text-slate-500 font-semibold hidden md:inline text-xs">
-          Connecté : <strong class="text-emerald-600 dark:text-emerald-400">${getAdminUsername()}</strong>
-          <span class="text-[10px] text-slate-400 ml-1">(${getAdminRole()})</span>
+          Connecté : <strong class="text-emerald-600 dark:text-emerald-400">${escapeMagAttr(getAdminUsername())}</strong>
+          <span class="text-[10px] text-slate-400 ml-1">(${escapeMagAttr(getAdminRole())})</span>
         </span>
         <button type="button" onclick="handleAdminLogout()" class="px-2.5 py-1.5 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold transition flex items-center gap-1" title="Se déconnecter">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Déconnexion</span>
@@ -1514,7 +1751,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-            <label class="sm:col-span-3 text-xs font-bold text-slate-600 dark:text-slate-300">SIV / Écrans (affiché dans Équipements)</label>
+            <label class="sm:col-span-3 text-xs font-bold text-slate-600 dark:text-slate-300">SIV / Écrans TFT (Informations voyageurs)</label>
             <input type="text" id="adm-siv" list="presets-sivs-list" value="${escapeMagAttr(tempVehiclePassengerInfo.siv || '')}" oninput="tempVehiclePassengerInfo.siv = this.value" placeholder="ex: Écran LCD, Écran TFT, Bandeau LED..." class="sm:col-span-9 px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
             <datalist id="presets-sivs-list">
               ${(presets.sivs || []).map(s => `<option value="${escapeMagAttr(s)}"></option>`).join('')}
@@ -2754,6 +2991,16 @@ function loadLineForEdit(id) {
 }
 
 function getLineTabContentHtml() {
+  if (lineAdminSubView === 'display') {
+    return `
+      <div class="space-y-4">
+        <button type="button" onclick="lineAdminSubView='list'; renderAdminModalContent();" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Retour à la liste des lignes
+        </button>
+        ${getLinesDisplayEditorHtml()}
+      </div>
+    `;
+  }
   if (lineAdminSubView === 'list') {
     return getLineListHtml();
   } else {
@@ -2774,6 +3021,9 @@ function getLineListHtml() {
         </div>
         <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start flex-wrap">
           <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${linesData.length} ligne(s)</span>
+          <button type="button" onclick="openLinesDisplayEditor()" class="px-3 py-2 bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 rounded-xl text-xs font-bold flex items-center gap-1 transition whitespace-nowrap" title="Modifier l'affichage et les filtres des lignes">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Affichage &amp; Filtres
+          </button>
           <button type="button" onclick="resetAdminLinesOrder()" class="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1 transition whitespace-nowrap" title="Trier automatiquement T1-T3 puis 1, 2, 3...">
             <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Ordre auto
           </button>
@@ -3456,7 +3706,7 @@ function getPhotoTabContentHtml() {
           <div>
             <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none mb-2">
               <input type="checkbox" id="adm-photo-show-line" ${curShowLine ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-600" />
-              <span>Afficher le logo de la ligne sur la photo dans la Galerie (optionnel)</span>
+              <span>Afficher le logo de la ligne sur la vignette dans la Galerie (toujours visible au clic sur la photo)</span>
             </label>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Infos complémentaires sur la photo (optionnel)</label>
             <textarea id="adm-photo-info" rows="2" placeholder="Détails sur le véhicule, la livrée, la girouette, le service ou les conditions de prise de vue..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500">${escapeMagAttr(curInfo)}</textarea>
@@ -4483,16 +4733,16 @@ function getUsersTabContentHtml(accounts) {
                         ${label.charAt(0).toUpperCase()}
                       </span>
                       <div>
-                        <div>${label} ${isPrincipal ? '<span class="text-[10px] text-emerald-600 font-normal">(Principal)</span>' : ''}</div>
-                        <div class="text-[10px] font-mono text-slate-400 font-normal">ID: ${maskedId}</div>
+                        <div>${escapeMagAttr(label)} ${isPrincipal ? '<span class="text-[10px] text-emerald-600 font-normal">(Principal)</span>' : ''}</div>
+                        <div class="text-[10px] font-mono text-slate-400 font-normal">ID: ${escapeMagAttr(maskedId)}</div>
                       </div>
                     </td>
                     <td class="py-2.5 px-3">
                       ${isPrincipal ? `
-                        <span class="font-bold text-emerald-600 dark:text-emerald-400">${u.role}</span>
+                        <span class="font-bold text-emerald-600 dark:text-emerald-400">${escapeMagAttr(u.role)}</span>
                       ` : `
                         <select onchange="quickUpdateUserRole('${u.id}', this.value)" class="px-2 py-1 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-emerald-700 dark:text-emerald-300 outline-none">
-                          ${roleNames.map(r => `<option value="${r.replace(/"/g, '&quot;')}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                          ${roleNames.map(r => `<option value="${escapeMagAttr(r)}" ${u.role === r ? 'selected' : ''}>${escapeMagAttr(r)}</option>`).join('')}
                         </select>
                       `}
                       <div class="flex flex-wrap gap-1 mt-1">
@@ -4501,7 +4751,7 @@ function getUsersTabContentHtml(accounts) {
                         `).join('')}
                       </div>
                     </td>
-                    <td class="py-2.5 px-3 text-slate-500 truncate max-w-xs">${u.bio || '-'}</td>
+                    <td class="py-2.5 px-3 text-slate-500 truncate max-w-xs">${escapeMagAttr(u.bio || '-')}</td>
                     <td class="py-2.5 px-3 text-right">
                       <div class="flex items-center justify-end gap-1.5">
                         <button type="button" onclick="startEditUser('${u.id}')" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold transition flex items-center gap-1">
@@ -4614,7 +4864,7 @@ function startEditUser(id) {
   }, 50);
 }
 
-function handleSaveAdminUser(e, editId) {
+async function handleSaveAdminUser(e, editId) {
   e.preventDefault();
   if (!isMainAdminNolhanbj()) {
     alert("Seul Nolhanbj peut modifier les rôles et comptes administrateurs.");
@@ -4634,13 +4884,13 @@ function handleSaveAdminUser(e, editId) {
       const isPrincipal = !!(accounts[idx].isMain || accounts[idx].loginHash === MAIN_ADMIN_LOGIN_HASH);
       if (rawLogin && !isPrincipal) {
         accounts[idx].loginHash = sha256Hex(rawLogin.toLowerCase());
-        accounts[idx].maskedLogin = maskIdentifier(rawLogin);
+        accounts[idx].maskedLogin = '••••';
       }
       if (displayName) accounts[idx].displayName = displayName;
       accounts[idx].role = isPrincipal ? accounts[idx].role : role;
       accounts[idx].bio = bio;
       if (password) {
-        accounts[idx].passHashes = [sha256Hex(password)];
+        accounts[idx].passHashes = [await hashPasswordSecure(password)];
       }
       if (typeof showToast === 'function') showToast(`Compte ${accounts[idx].displayName || 'membre'} mis à jour !`);
     }
@@ -4657,15 +4907,15 @@ function handleSaveAdminUser(e, editId) {
     accounts.push({
       id: `usr-${Date.now()}`,
       loginHash: newHash,
-      maskedLogin: maskIdentifier(rawLogin),
+      maskedLogin: '••••',
       displayName: displayName || rawLogin,
       role,
-      passHashes: [sha256Hex(password)],
+      passHashes: [await hashPasswordSecure(password)],
       bio: bio || `Membre de l'équipe TC Normandie.`,
       createdAt: new Date().toISOString().split('T')[0],
       isMain: false
     });
-    if (typeof showToast === 'function') showToast(`Utilisateur ${displayName || maskIdentifier(rawLogin)} créé et sauvegardé !`);
+    if (typeof showToast === 'function') showToast(`Utilisateur ${displayName || 'membre'} créé et sauvegardé !`);
   }
 
   saveAdminAccounts(accounts);
@@ -4996,7 +5246,9 @@ function handleImportJsonFile() {
         localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
 
         if (data.presets) savePresets(data.presets);
-        if (data.accounts) saveAdminAccounts(data.accounts);
+        if (data.accounts && isMainAdminNolhanbj() && Array.isArray(data.accounts) && data.accounts.every(a => a && a.loginHash && Array.isArray(a.passHashes) && a.passHashes.length > 0)) {
+          saveAdminAccounts(data.accounts);
+        }
 
         showToast("Sauvegarde globale restaurée avec succès !");
       } else if (Array.isArray(data)) {
@@ -5612,7 +5864,202 @@ function getAppearanceTabContentHtml() {
         </button>
       </div>
     </form>
+
+    <!-- Section: Affichage & Filtres de l'onglet Lignes -->
+    ${getLinesDisplayEditorHtml()}
   `;
+}
+
+let _tempLinesDisplayDraft = null;
+
+function getEditableLinesDisplayDraft() {
+  if (!_tempLinesDisplayDraft) {
+    _tempLinesDisplayDraft = typeof getLinesDisplayConfig === 'function'
+      ? JSON.parse(JSON.stringify(getLinesDisplayConfig()))
+      : { sectionTitle: 'Lignes du Réseau Twisto', editionBadge: 'Édition 2025/2026', sectionSubtitle: '', viewLayout: 'grid', groupByMode: true, showCounts: false, filters: [] };
+  }
+  return _tempLinesDisplayDraft;
+}
+
+function getLinesDisplayEditorHtml() {
+  const cfg = getEditableLinesDisplayDraft();
+  const filters = Array.isArray(cfg.filters) ? cfg.filters : [];
+
+  return `
+    <div id="adm-lines-display-section" class="mt-6 bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-5 border border-emerald-200/70 dark:border-emerald-800/60 space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h4 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-emerald-600"></i> Affichage &amp; Barre de Filtres des Lignes (Onglet Lignes)
+          </h4>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Modifiez les boutons de catégories (Tram, Lianes, Urbaines...), la disposition des cartes et les titres affichés sur la page Lignes.
+          </p>
+        </div>
+        <button type="button" onclick="addLinesDisplayFilterRow()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 transition shadow-sm">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Ajouter un filtre
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Titre de la section Lignes</label>
+          <input type="text" id="ld-section-title" value="${escapeMagAttr(cfg.sectionTitle || '')}" oninput="_tempLinesDisplayDraft && (_tempLinesDisplayDraft.sectionTitle = this.value)" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Badge édition (laisser vide pour masquer)</label>
+          <input type="text" id="ld-edition-badge" value="${escapeMagAttr(cfg.editionBadge || '')}" oninput="_tempLinesDisplayDraft && (_tempLinesDisplayDraft.editionBadge = this.value)" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Sous-titre descriptif</label>
+        <input type="text" id="ld-section-subtitle" value="${escapeMagAttr(cfg.sectionSubtitle || '')}" oninput="_tempLinesDisplayDraft && (_tempLinesDisplayDraft.sectionSubtitle = this.value)" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Disposition des lignes</label>
+          <select id="ld-view-layout" onchange="_tempLinesDisplayDraft && (_tempLinesDisplayDraft.viewLayout = this.value)" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold">
+            <option value="grid" ${cfg.viewLayout === 'grid' || !cfg.viewLayout ? 'selected' : ''}>Grille (3 colonnes)</option>
+            <option value="grid2" ${cfg.viewLayout === 'grid2' ? 'selected' : ''}>Grille large (2 colonnes)</option>
+            <option value="compact" ${cfg.viewLayout === 'compact' ? 'selected' : ''}>Liste compacte (1 par ligne)</option>
+          </select>
+        </div>
+        <label class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <input type="checkbox" id="ld-group-mode" ${cfg.groupByMode !== false ? 'checked' : ''} onchange="_tempLinesDisplayDraft && (_tempLinesDisplayDraft.groupByMode = this.checked)" class="w-4 h-4 accent-emerald-600 rounded" />
+          <span>Séparer Tramway &amp; Bus</span>
+        </label>
+        <label class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-200">
+          <input type="checkbox" id="ld-show-counts" ${cfg.showCounts ? 'checked' : ''} onchange="_tempLinesDisplayDraft && (_tempLinesDisplayDraft.showCounts = this.checked)" class="w-4 h-4 accent-emerald-600 rounded" />
+          <span>Afficher le nombre par filtre</span>
+        </label>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Boutons de filtres affichés (${filters.length})</label>
+        <div class="space-y-2">
+          ${filters.map((f, idx) => `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+              <div class="sm:col-span-5">
+                <input type="text" value="${escapeMagAttr(f.label || '')}" oninput="updateLinesDisplayFilterField(${idx}, 'label', this.value)" placeholder="Libellé affiché (ex: 🚍 Lianes 1-4)" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-bold" />
+              </div>
+              <div class="sm:col-span-4">
+                <input type="text" value="${escapeMagAttr(f.category || '')}" oninput="updateLinesDisplayFilterField(${idx}, 'category', this.value)" placeholder="Catégorie cible (all, Tramway, Liane...)" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-mono" />
+              </div>
+              <div class="sm:col-span-3 flex items-center justify-end gap-1.5">
+                <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer mr-1">
+                  <input type="checkbox" ${f.visible !== false ? 'checked' : ''} onchange="updateLinesDisplayFilterField(${idx}, 'visible', this.checked)" class="w-3.5 h-3.5 accent-emerald-600 rounded" />
+                  <span>Visible</span>
+                </label>
+                <button type="button" onclick="moveLinesDisplayFilterRow(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 disabled:opacity-30" title="Monter">↑</button>
+                <button type="button" onclick="moveLinesDisplayFilterRow(${idx}, 1)" ${idx === filters.length - 1 ? 'disabled' : ''} class="p-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 disabled:opacity-30" title="Descendre">↓</button>
+                <button type="button" onclick="removeLinesDisplayFilterRow(${idx})" class="p-1 text-slate-400 hover:text-red-500 transition" title="Supprimer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 flex-wrap gap-2">
+        <button type="button" onclick="resetLinesDisplayConfig()" class="px-3.5 py-2 bg-red-50 dark:bg-red-950/60 hover:bg-red-100 text-red-600 dark:text-red-400 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-red-200 dark:border-red-800">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Filtres par défaut
+        </button>
+        <button type="button" onclick="handleSaveLinesDisplaySettings()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-md shadow-emerald-600/25">
+          <i data-lucide="save" class="w-4 h-4"></i> Enregistrer l'affichage des lignes
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function updateLinesDisplayFilterField(idx, field, val) {
+  const cfg = getEditableLinesDisplayDraft();
+  if (cfg.filters && cfg.filters[idx]) {
+    cfg.filters[idx][field] = val;
+  }
+}
+
+function addLinesDisplayFilterRow() {
+  const cfg = getEditableLinesDisplayDraft();
+  cfg.filters = Array.isArray(cfg.filters) ? cfg.filters : [];
+  cfg.filters.push({ id: `custom-${Date.now()}`, category: 'Urbaine', label: 'Nouveau filtre', visible: true });
+  renderAdminModalContent();
+}
+
+function moveLinesDisplayFilterRow(idx, dir) {
+  const cfg = getEditableLinesDisplayDraft();
+  const next = idx + dir;
+  if (!cfg.filters || next < 0 || next >= cfg.filters.length) return;
+  const tmp = cfg.filters[idx];
+  cfg.filters[idx] = cfg.filters[next];
+  cfg.filters[next] = tmp;
+  renderAdminModalContent();
+}
+
+function removeLinesDisplayFilterRow(idx) {
+  const cfg = getEditableLinesDisplayDraft();
+  if (!cfg.filters || cfg.filters.length <= 1) {
+    if (typeof showToast === 'function') showToast('Conservez au moins un filtre.');
+    return;
+  }
+  cfg.filters.splice(idx, 1);
+  renderAdminModalContent();
+}
+
+function handleSaveLinesDisplaySettings() {
+  if (!hasAdminPermission('appearance') && !hasAdminPermission('site') && !hasAdminPermission('line')) {
+    requireAdminPermission('appearance');
+    return;
+  }
+  const cfg = getEditableLinesDisplayDraft();
+  cfg.sectionTitle = document.getElementById('ld-section-title')?.value.trim() || 'Lignes du Réseau Twisto';
+  cfg.editionBadge = document.getElementById('ld-edition-badge')?.value.trim() || '';
+  cfg.sectionSubtitle = document.getElementById('ld-section-subtitle')?.value.trim() || '';
+  cfg.viewLayout = document.getElementById('ld-view-layout')?.value || 'grid';
+  cfg.groupByMode = document.getElementById('ld-group-mode')?.checked ?? true;
+  cfg.showCounts = document.getElementById('ld-show-counts')?.checked ?? false;
+  cfg.filters = (cfg.filters || []).filter(f => f && String(f.label || '').trim());
+  if (typeof saveLinesDisplayConfig === 'function') {
+    saveLinesDisplayConfig(cfg, true);
+  }
+  _tempLinesDisplayDraft = JSON.parse(JSON.stringify(cfg));
+  showToast('✅ Affichage et filtres des lignes enregistrés !');
+}
+
+function resetLinesDisplayConfig() {
+  if (!confirm('Rétablir les filtres et l\'affichage des lignes par défaut ?')) return;
+  if (typeof getDefaultLinesDisplayConfig === 'function' && typeof saveLinesDisplayConfig === 'function') {
+    const def = getDefaultLinesDisplayConfig();
+    saveLinesDisplayConfig(def, true);
+    _tempLinesDisplayDraft = JSON.parse(JSON.stringify(def));
+    renderAdminModalContent();
+    showToast('Affichage des lignes réinitialisé.');
+  }
+}
+
+function openLinesDisplayEditor() {
+  if (!isAdminAuthenticated()) {
+    _pendingAdminContext = { tab: 'appearance' };
+    openAdminModal();
+    return;
+  }
+  _tempLinesDisplayDraft = null;
+  if (hasAdminPermission('appearance')) {
+    activeAdminTab = 'appearance';
+  } else if (hasAdminPermission('line')) {
+    activeAdminTab = 'line';
+    lineAdminSubView = 'display';
+  } else if (hasAdminPermission('site')) {
+    activeAdminTab = 'site';
+  }
+  openAdminModal();
+  setTimeout(() => {
+    const sec = document.getElementById('adm-lines-display-section');
+    if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 80);
 }
 
 function handleSaveAppearanceSettings(event) {

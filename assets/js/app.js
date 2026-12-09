@@ -218,6 +218,11 @@ function initKeyboardShortcuts() {
 
     // Escape closes modals
     if (e.key === 'Escape') {
+      const vLb = document.getElementById('vehicle-photo-lightbox');
+      if (vLb && !vLb.classList.contains('hidden') && typeof closeVehiclePhotoLightbox === 'function') {
+        closeVehiclePhotoLightbox();
+        return;
+      }
       if (typeof closeVehicleModal === 'function') closeVehicleModal();
       if (typeof closeLineModal === 'function') closeLineModal();
       if (typeof closeAdminModal === 'function') closeAdminModal();
@@ -651,9 +656,11 @@ function openGalleryPhotoLightbox(photoId) {
   const loc = photo.displayLocation || photo.location || '';
   const cap = `${photo.title || ''}${loc ? ` — ${loc}` : ''}${photo.author ? ` • Photo : ${photo.author}` : ''}`;
   openLightbox(photo.url, cap, {
+    title: photo.title || '',
+    location: loc,
     author: photo.author || '',
-    line: photo.showLineInGallery ? (photo.line || '') : '',
-    network: photo.showLineInGallery ? (photo.network || '') : '',
+    line: photo.line || '',
+    network: photo.network || '',
     lineBg: photo.lineBg || '',
     lineText: photo.lineText || '#FFFFFF',
     info: photo.info || '',
@@ -704,17 +711,13 @@ function renderGallery() {
 
 /* --- TEAM & USERS DYNAMIC SYNC MODULE --- */
 async function loadTeam() {
-  if (typeof getAdminAccounts === 'function') {
-    teamData = await getAdminAccounts();
+  if (typeof getPublicTeamMembers === 'function') {
+    teamData = await getPublicTeamMembers();
+  } else if (typeof getAdminAccounts === 'function') {
+    const raw = await getAdminAccounts();
+    teamData = Array.isArray(raw) ? raw.map(m => ({ displayName: m.displayName, role: m.role, bio: m.bio })) : [];
   } else {
-    const saved = localStorage.getItem('histo14_admin_accounts_v2');
-    if (saved) {
-      try {
-        teamData = JSON.parse(saved);
-      } catch (e) {
-        teamData = [];
-      }
-    }
+    teamData = [];
   }
   renderTeam();
 }
@@ -744,6 +747,8 @@ function renderTeam() {
     'from-purple-600 to-pink-500'
   ];
 
+  const esc = (s) => typeof escapeNewsHtml === 'function' ? escapeNewsHtml(s) : String(s || '');
+
   container.innerHTML = teamData.map((member, idx) => {
     const colorGradient = colors[idx % colors.length];
     const displayName = member.displayName || 'Membre Équipe';
@@ -753,15 +758,15 @@ function renderTeam() {
     return `
       <div class="p-5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-700/80 text-center space-y-2.5 transition hover:shadow-md">
         <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr ${colorGradient} text-white font-black text-xl flex items-center justify-center mx-auto shadow-md">
-          ${initial}
+          ${esc(initial)}
         </div>
         <div>
-          <h4 class="font-bold text-slate-900 dark:text-white text-base">${displayName}</h4>
+          <h4 class="font-bold text-slate-900 dark:text-white text-base">${esc(displayName)}</h4>
           <span class="inline-block px-2.5 py-0.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold rounded-lg mt-1 border border-emerald-300/30">
-            ${member.role || 'Membre Équipe'}
+            ${esc(member.role || 'Membre Équipe')}
           </span>
         </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${bio}</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${esc(bio)}</p>
       </div>
     `;
   }).join('');
@@ -770,17 +775,60 @@ function renderTeam() {
 }
 
 /* --- LIGHTBOX PHOTO VIEWER --- */
+function findVehicleForLightboxPhoto(src, options = {}) {
+  if (typeof fleetData === 'undefined' || !Array.isArray(fleetData) || fleetData.length === 0) return null;
+  if (options.vehicleId) {
+    const byId = fleetData.find(v => v && (v.id === options.vehicleId || v.number === options.vehicleId));
+    if (byId) return byId;
+  }
+  const cleanSrc = String(src || '').trim();
+  if (cleanSrc && typeof getVehicleGalleryItems === 'function') {
+    const byPhoto = fleetData.find(v => {
+      if (!v) return false;
+      if (v.photo && v.photo.trim() === cleanSrc) return true;
+      const items = getVehicleGalleryItems(v);
+      return Array.isArray(items) && items.some(it => it && String(it.url || '').trim() === cleanSrc);
+    });
+    if (byPhoto) return byPhoto;
+  }
+  const searchText = `${options.title || ''} ${options.caption || ''}`;
+  const numMatch = searchText.match(/(?:N°|No|Rame)\s*([A-Za-z0-9-]+)/i);
+  if (numMatch) {
+    const numTarget = numMatch[1].trim().toLowerCase();
+    const netHint = String(options.network || '').trim().toLowerCase();
+    const candidates = fleetData.filter(v => v && String(v.number || '').trim().toLowerCase() === numTarget);
+    if (candidates.length === 1) return candidates[0];
+    if (candidates.length > 1 && netHint) {
+      return candidates.find(v => String(v.network || '').toLowerCase().includes(netHint)) || candidates[0];
+    }
+  }
+  return null;
+}
+
+function inferLineFromLightboxText(text) {
+  const s = String(text || '');
+  const explicit = s.match(/\b(?:Liane|Ligne)\s+([0-9]+[A-Za-z]*)\b/i);
+  if (explicit) return explicit[1].toUpperCase();
+  const tram = s.match(/\b(T[1-3])\b/);
+  if (tram) return tram[1].toUpperCase();
+  return '';
+}
+
 function openLightbox(src, caption, options = {}) {
   const lightbox = document.getElementById('lightbox-modal');
   const img = document.getElementById('lightbox-image');
   const cap = document.getElementById('lightbox-caption');
   const wm = document.getElementById('lightbox-watermark');
   const metaEl = document.getElementById('lightbox-meta');
+  const detailsEl = document.getElementById('lightbox-details');
   const infoEl = document.getElementById('lightbox-info');
   if (!lightbox || !img) return;
 
+  const esc = (s) => typeof escapeNewsHtml === 'function' ? escapeNewsHtml(s) : String(s || '');
+
   img.src = src;
-  if (cap) cap.textContent = caption || '';
+  const displayTitle = (options && options.title) ? String(options.title).trim() : '';
+  if (cap) cap.textContent = displayTitle || caption || '';
 
   let author = options && options.author ? String(options.author).trim() : '';
   if (!author && caption) {
@@ -789,7 +837,7 @@ function openLightbox(src, caption, options = {}) {
   }
   if (wm) {
     if (author) {
-      wm.innerHTML = `&copy; ${typeof escapeNewsHtml === 'function' ? escapeNewsHtml(author) : author}`;
+      wm.innerHTML = `&copy; ${esc(author)}`;
       wm.classList.remove('hidden');
     } else {
       wm.innerHTML = '';
@@ -797,19 +845,56 @@ function openLightbox(src, caption, options = {}) {
     }
   }
 
+  const matchedVehicle = findVehicleForLightboxPhoto(src, { ...options, caption });
+  const networkVal = (options && options.network ? String(options.network).trim() : '') || (matchedVehicle && matchedVehicle.network ? String(matchedVehicle.network).trim() : '');
+  const lineVal = (options && options.line ? String(options.line).trim() : '') || inferLineFromLightboxText(`${options.title || ''} ${options.location || ''} ${options.info || ''} ${caption || ''}`);
+  const firstLineToken = lineVal ? lineVal.split(/[,/]+/)[0].trim() : '';
+  const matchedLine = (firstLineToken && typeof findMatchingLineObj === 'function')
+    ? findMatchingLineObj(firstLineToken, networkVal)
+    : null;
+
   if (metaEl) {
     const parts = [];
-    if (options && options.network) {
-      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-bold border border-white/15">${typeof escapeNewsHtml === 'function' ? escapeNewsHtml(options.network) : options.network}</span>`);
+    if (networkVal) {
+      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-bold border border-white/15">${esc(networkVal)}</span>`);
     }
-    if (options && options.line && typeof resolvePhotoLineBadgeHtml === 'function') {
-      parts.push(resolvePhotoLineBadgeHtml(options.line, options.network || '', options.lineBg || '', options.lineText || '#FFFFFF'));
+    if (lineVal && typeof resolvePhotoLineBadgeHtml === 'function') {
+      const badge = resolvePhotoLineBadgeHtml(lineVal, networkVal, options.lineBg || '', options.lineText || '#FFFFFF');
+      if (matchedLine) {
+        const safeLineId = String(matchedLine.id || '').replace(/'/g, "\\'");
+        parts.push(`<button type="button" onclick="closeLightbox(); if(typeof switchTab==='function') switchTab('lines', false); if(typeof openLineModal==='function') openLineModal('${safeLineId}');" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition cursor-pointer" title="Voir le plan de la ligne">${badge}<span class="max-w-[220px] truncate">${esc(matchedLine.name || '')}</span><i data-lucide="external-link" class="w-3 h-3 opacity-80"></i></button>`);
+      } else {
+        parts.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-bold border border-white/15"><span class="text-white/70 font-semibold">Ligne</span>${badge}</span>`);
+      }
     }
     if (options && options.date) {
-      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-semibold border border-white/15">${formatDate(options.date)}</span>`);
+      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-semibold border border-white/15 inline-flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3 opacity-80"></i>${formatDate(options.date)}</span>`);
     }
     metaEl.innerHTML = parts.join('');
     metaEl.classList.toggle('hidden', parts.length === 0);
+  }
+
+  if (detailsEl) {
+    const detailChips = [];
+    const locVal = options && options.location ? String(options.location).trim() : '';
+    if (locVal) {
+      detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i>${esc(locVal)}</span>`);
+    }
+    if (author) {
+      detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-400"></i>Photo : ${esc(author)}</span>`);
+    }
+    if (matchedVehicle) {
+      const safeVehId = String(matchedVehicle.id || matchedVehicle.number || '').replace(/'/g, "\\'");
+      detailChips.push(`<button type="button" onclick="closeLightbox(); if(typeof switchTab==='function') switchTab('fleet', false); if(typeof openVehicleModal==='function') openVehicleModal('${safeVehId}');" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/35 font-semibold transition cursor-pointer" title="Ouvrir la fiche du véhicule"><i data-lucide="bus" class="w-3.5 h-3.5"></i>N° ${esc(matchedVehicle.number)} — ${esc(matchedVehicle.model || '')}<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>`);
+      if (matchedVehicle.livery) {
+        detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="palette" class="w-3.5 h-3.5 text-amber-300"></i>${esc(matchedVehicle.livery)}</span>`);
+      }
+      if (matchedVehicle.operator) {
+        detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="building-2" class="w-3.5 h-3.5 text-sky-300"></i>${esc(matchedVehicle.operator)}</span>`);
+      }
+    }
+    detailsEl.innerHTML = detailChips.join('');
+    detailsEl.classList.toggle('hidden', detailChips.length === 0);
   }
 
   if (infoEl) {
@@ -825,6 +910,7 @@ function openLightbox(src, caption, options = {}) {
 
   lightbox.classList.remove('hidden');
   document.body.classList.add('overflow-hidden');
+  if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [lightbox] });
 }
 
 function closeLightbox() {
