@@ -619,22 +619,136 @@ async function initFleet() {
   }
 }
 
+function parseVehicleDate(dateStr) {
+  if (!dateStr) return null;
+  const s = String(dateStr).trim();
+  if (!s) return null;
+  const iso = s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
+  if (iso) {
+    const d = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3] || 1));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const fr = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (fr) {
+    const d = new Date(Number(fr[3]), Number(fr[2]) - 1, Number(fr[1]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  if (/^\d{4}$/.test(s)) {
+    return new Date(Number(s), 0, 1);
+  }
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function calculateAgeMonths(dateStr) {
+  const d = parseVehicleDate(dateStr);
+  if (!d) return null;
+  const now = new Date();
+  let months = (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
+  if (now.getDate() < d.getDate()) months -= 1;
+  return months;
+}
+
+function formatMonthsAsAge(totalMonths) {
+  if (totalMonths === null || totalMonths === undefined || isNaN(totalMonths)) return '';
+  if (totalMonths < 0) return 'À venir';
+  const rounded = Math.round(totalMonths);
+  const years = Math.floor(rounded / 12);
+  const rem = rounded % 12;
+  if (years <= 0) return `${rem} mois`;
+  return `${years} an${years > 1 ? 's' : ''}${rem > 0 ? ` et ${rem} mois` : ''}`;
+}
+
 function updateFleetStats() {
-  const total = fleetData.length;
-  const active = fleetData.filter(v => isVehicleActiveStatus(v.status)).length;
-  const reformed = fleetData.filter(v => v.status && v.status.includes('Réformé')).length;
-  const trams = fleetData.filter(v => v.type && v.type.includes('Tramway')).length;
-  const greenEnergy = fleetData.filter(v => {
+  const net = (typeof activeFilters !== 'undefined' && activeFilters.network) ? activeFilters.network : 'all';
+  const scoped = (net && net !== 'all')
+    ? fleetData.filter(v => getVehicleNetworkViewContext(v, net).belongsToNetwork)
+    : fleetData;
+
+  const total = scoped.length;
+  const activeList = scoped.filter(v => getVehicleNetworkViewContext(v, net).isActiveInView);
+  const active = activeList.length;
+  const reformed = scoped.filter(v => {
+    const ctx = getVehicleNetworkViewContext(v, net);
+    return !ctx.isTransferredView && v.status && v.status.includes('Réformé');
+  }).length;
+  const trams = scoped.filter(v => v.type && v.type.toLowerCase().includes('tramway')).length;
+  const buses = Math.max(0, total - trams);
+  const greenEnergy = scoped.filter(v => {
     const e = String(v.energy || '').toLowerCase();
     return e.includes('gnv') || e.includes('électrique') || e.includes('electrique') || e.includes('hybride') || e.includes('hydrogène');
   }).length;
   const greenPercent = total > 0 ? Math.round((greenEnergy / total) * 100) : 0;
 
-  animateValue('stat-total', 0, total, 800);
-  animateValue('stat-active', 0, active, 800);
-  animateValue('stat-reformed', 0, reformed, 800);
-  animateValue('stat-tram', 0, trams, 800);
-  animateValue('stat-green', 0, greenPercent, 800, '%');
+  // Âge moyen du parc (priorité aux véhicules en service, sinon tout le parc du réseau)
+  const getAgeSample = (list) => list
+    .map(v => calculateAgeMonths(v.serviceDate || v.inServiceDate || v.deliveryDate))
+    .filter(m => m !== null && m >= 0);
+
+  let ageMonthsList = getAgeSample(activeList);
+  let ageScopeLabel = 'Parc en service';
+  if (ageMonthsList.length === 0) {
+    ageMonthsList = getAgeSample(scoped);
+    ageScopeLabel = 'Parc total';
+  }
+
+  animateValue('stat-total', 0, total, 500);
+  animateValue('stat-active', 0, active, 500);
+  animateValue('stat-reformed', 0, reformed, 500);
+  animateValue('stat-bus', 0, buses, 500);
+  animateValue('stat-tram', 0, trams, 500);
+  animateValue('stat-green', 0, greenPercent, 500, '%');
+
+  const statsGrid = document.getElementById('hero-fleet-stats-grid');
+  const greenCard = document.getElementById('stat-green-card');
+  const avgCard = document.getElementById('stat-avg-age-card');
+  const avgEl = document.getElementById('stat-avg-age');
+  const avgSubEl = document.getElementById('stat-avg-age-sub');
+  const showAvgAge = !!(net && net !== 'all');
+
+  if (avgCard) {
+    avgCard.classList.toggle('hidden', !showAvgAge);
+  }
+  if (statsGrid) {
+    if (showAvgAge) {
+      statsGrid.classList.remove('sm:grid-cols-5');
+      statsGrid.classList.add('sm:grid-cols-3', 'lg:grid-cols-6');
+    } else {
+      statsGrid.classList.remove('sm:grid-cols-3', 'lg:grid-cols-6');
+      statsGrid.classList.add('sm:grid-cols-5');
+    }
+  }
+  if (greenCard) {
+    greenCard.classList.toggle('col-span-2', !showAvgAge);
+    greenCard.classList.toggle('sm:col-span-1', !showAvgAge);
+  }
+
+  if (avgEl && showAvgAge) {
+    if (avgEl._animFrameId) {
+      cancelAnimationFrame(avgEl._animFrameId);
+      avgEl._animFrameId = null;
+    }
+    if (ageMonthsList.length === 0) {
+      avgEl.textContent = '-';
+      avgEl.removeAttribute('title');
+      if (avgSubEl) avgSubEl.textContent = net;
+    } else {
+      const avgMonths = ageMonthsList.reduce((sum, m) => sum + m, 0) / ageMonthsList.length;
+      const avgYears = avgMonths / 12;
+      const exactAgeLabel = formatMonthsAsAge(avgMonths);
+      avgEl.title = `Âge moyen (${ageScopeLabel.toLowerCase()}) : ${exactAgeLabel} sur ${ageMonthsList.length} véhicule${ageMonthsList.length > 1 ? 's' : ''}`;
+      if (avgYears < 1) {
+        animateValue('stat-avg-age', 0, Math.round(avgMonths), 500, ' mois', 0);
+      } else {
+        const roundedYears = Math.round(avgYears * 10) / 10;
+        const unit = roundedYears >= 2 ? ' ans' : ' an';
+        animateValue('stat-avg-age', 0, roundedYears, 500, unit, 1);
+      }
+      if (avgSubEl) {
+        avgSubEl.textContent = `${ageScopeLabel} • ${net}`;
+      }
+    }
+  }
 }
 
 function updateNetworkCardCounts() {
@@ -705,22 +819,36 @@ function selectNetworkFilter(network, triggerElement) {
     triggerElement.classList.remove('border-slate-200', 'dark:border-slate-700');
   }
 
+  updateFleetStats();
   renderFleet();
 }
 
-function animateValue(id, start, end, duration, suffix = '') {
+function animateValue(id, start, end, duration, suffix = '', decimals = 0) {
   const obj = document.getElementById(id);
   if (!obj) return;
+  if (obj._animFrameId) {
+    cancelAnimationFrame(obj._animFrameId);
+    obj._animFrameId = null;
+  }
+  const formatNum = (val) => {
+    if (decimals > 0) {
+      return val.toFixed(decimals).replace('.', ',');
+    }
+    return String(Math.floor(val));
+  };
   let startTimestamp = null;
   const step = (timestamp) => {
     if (!startTimestamp) startTimestamp = timestamp;
     const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-    obj.innerHTML = Math.floor(progress * (end - start) + start) + suffix;
+    const current = progress >= 1 ? end : (progress * (end - start) + start);
+    obj.textContent = formatNum(current) + suffix;
     if (progress < 1) {
-      window.requestAnimationFrame(step);
+      obj._animFrameId = window.requestAnimationFrame(step);
+    } else {
+      obj._animFrameId = null;
     }
   };
-  window.requestAnimationFrame(step);
+  obj._animFrameId = window.requestAnimationFrame(step);
 }
 
 function populateSeriesDropdown() {
@@ -908,15 +1036,9 @@ function setFleetViewMode(mode) {
 }
 
 function calculateAge(dateStr) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '';
-  const now = new Date('2026-09-01');
-  let months = (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
-  const years = Math.floor(months / 12);
-  const rem = months % 12;
-  if (years <= 0) return `${rem} mois`;
-  return `${years} an${years > 1 ? 's' : ''}${rem > 0 ? ` et ${rem} mois` : ''}`;
+  const months = calculateAgeMonths(dateStr);
+  if (months === null) return '';
+  return formatMonthsAsAge(months);
 }
 
 const collapsedGabarits = {};
@@ -1282,63 +1404,66 @@ function openVehicleModal(id) {
   const altNums = getVehicleAltNumbers(vehicle);
   const reformInfo = getVehicleReformInfo(vehicle);
   const lineAssignmentsMeta = getVehicleLineAssignmentsMeta(vehicle);
+  const svcDate = vehicle.serviceDate || vehicle.inServiceDate || vehicle.deliveryDate || '';
+  const vehAge = calculateAge(svcDate);
+  const hasPhotoAuthor = hasVehiclePhoto(vehicle) && vehicle.photoAuthor;
 
   modalContent.innerHTML = `
     <!-- Modal Header with Image -->
-    <div class="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-950 rounded-t-3xl">
+    <div class="relative h-56 sm:h-72 w-full overflow-hidden bg-slate-950 rounded-t-2xl sm:rounded-t-3xl flex-shrink-0">
       <img src="${vehicle.photo || 'assets/img/no-photo-bus-tram.jpg'}" alt="${vehicle.model} n°${vehicle.number}" class="w-full h-full object-cover ${hasVehiclePhoto(vehicle) ? 'cursor-pointer' : ''}" ${hasVehiclePhoto(vehicle) ? `onclick="openVehiclePhotoLightbox('${vehicle.id}', 0)"` : ''} onerror="this.src='assets/img/no-photo-bus-tram.jpg'" />
       <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-black/60 pointer-events-none"></div>
       
       <!-- Close Button -->
-      <button onclick="closeVehicleModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 flex items-center justify-center transition z-10">
+      <button onclick="closeVehicleModal()" class="absolute top-3 right-3 sm:top-4 sm:right-4 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 flex items-center justify-center transition z-10">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
       <!-- Prev / Next Navigation buttons -->
-      <div class="absolute top-1/2 -translate-y-1/2 left-4 right-4 flex justify-between pointer-events-none">
-        <button onclick="navigateVehicle(-1)" class="pointer-events-auto w-10 h-10 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 flex items-center justify-center transition ${currentVehicleIndex <= 0 ? 'opacity-40 cursor-not-allowed' : ''}">
+      <div class="absolute top-1/2 -translate-y-1/2 left-3 right-3 sm:left-4 sm:right-4 flex justify-between pointer-events-none">
+        <button onclick="navigateVehicle(-1)" class="pointer-events-auto w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 flex items-center justify-center transition ${currentVehicleIndex <= 0 ? 'opacity-40 cursor-not-allowed' : ''}">
           <i data-lucide="chevron-left" class="w-5 h-5"></i>
         </button>
-        <button onclick="navigateVehicle(1)" class="pointer-events-auto w-10 h-10 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 flex items-center justify-center transition ${currentVehicleIndex >= filtered.length - 1 ? 'opacity-40 cursor-not-allowed' : ''}">
+        <button onclick="navigateVehicle(1)" class="pointer-events-auto w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 flex items-center justify-center transition ${currentVehicleIndex >= filtered.length - 1 ? 'opacity-40 cursor-not-allowed' : ''}">
           <i data-lucide="chevron-right" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Header Vehicle Badges -->
-      <div class="absolute top-4 left-4 right-16 flex flex-wrap gap-2">
-        <span class="px-3.5 py-1.5 bg-emerald-600 text-white font-extrabold text-sm rounded-xl shadow-lg flex items-center gap-1.5">
-          <i data-lucide="${isTram ? 'tram-front' : 'bus'}" class="w-4 h-4"></i>
+      <div class="absolute top-3 left-3 right-14 sm:top-4 sm:left-4 sm:right-16 flex flex-wrap gap-1.5 sm:gap-2">
+        <span class="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-emerald-600 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg flex items-center gap-1.5">
+          <i data-lucide="${isTram ? 'tram-front' : 'bus'}" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
           N° ${vehicle.number}
         </span>
         ${altNums.map(a => `
-          <span class="px-2.5 py-1.5 bg-slate-800/85 backdrop-blur-md text-white font-bold text-xs rounded-xl border border-white/20" title="${a.label ? escapeHtmlSafe(a.label) : 'Autre numéro de parc'}">
+          <span class="px-2 py-1 sm:px-2.5 sm:py-1.5 bg-slate-800/85 backdrop-blur-md text-white font-bold text-[11px] sm:text-xs rounded-xl border border-white/20" title="${a.label ? escapeHtmlSafe(a.label) : 'Autre numéro de parc'}">
             N° ${escapeHtmlSafe(a.number)}${a.label ? ` <span class="opacity-75 font-normal">(${escapeHtmlSafe(a.label)})</span>` : ''}
           </span>
         `).join('')}
-        <span class="px-3 py-1.5 text-xs font-bold rounded-xl backdrop-blur-md bg-blue-600/80 text-white border border-white/20">
+        <span class="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold rounded-xl backdrop-blur-md bg-blue-600/80 text-white border border-white/20">
           ${vehicle.network || 'Twisto'}
         </span>
-        <span class="px-3 py-1.5 text-xs font-semibold rounded-xl backdrop-blur-md ${isActif ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-red-500/20 text-red-300 border border-red-500/40'}">
+        <span class="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-xl backdrop-blur-md ${isActif ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-red-500/20 text-red-300 border border-red-500/40'}">
           ${statusLabel}
         </span>
       </div>
 
       <!-- Photo Author attribution -->
-      ${hasVehiclePhoto(vehicle) && vehicle.photoAuthor ? `
-        <div class="absolute bottom-4 right-4 text-xs text-white/90 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-md flex items-center gap-1 pointer-events-none border border-white/15">
+      ${hasPhotoAuthor ? `
+        <div class="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 text-[11px] sm:text-xs text-white/90 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-md flex items-center gap-1 pointer-events-none border border-white/15">
           <span class="font-bold">&copy;</span> ${escapeHtmlSafe(vehicle.photoAuthor)}
         </div>
       ` : ''}
 
       <!-- Bottom Title -->
-      <div class="absolute bottom-4 left-4 right-32 text-white pointer-events-none">
-        <p class="text-xs font-semibold text-emerald-400 tracking-wider uppercase">${vehicle.type || 'Bus'}${vehicle.operator ? ` • ${escapeHtmlSafe(vehicle.operator)}` : ''}</p>
-        <h2 class="text-2xl sm:text-3xl font-extrabold drop-shadow-md leading-tight">${vehicle.model}</h2>
+      <div class="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 ${hasPhotoAuthor ? 'right-24 sm:right-32' : 'right-3 sm:right-4'} text-white pointer-events-none">
+        <p class="text-[11px] sm:text-xs font-semibold text-emerald-400 tracking-wider uppercase truncate">${vehicle.type || 'Bus'}${vehicle.operator ? ` • ${escapeHtmlSafe(vehicle.operator)}` : ''}</p>
+        <h2 class="text-xl sm:text-3xl font-extrabold drop-shadow-md leading-tight line-clamp-2">${vehicle.model}</h2>
       </div>
     </div>
 
     <!-- Modal Body -->
-    <div class="p-6 sm:p-8 space-y-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-3xl max-h-[70vh] overflow-y-auto">
+    <div class="vehicle-modal-body p-4 sm:p-8 space-y-6 sm:space-y-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-2xl sm:rounded-b-3xl flex-1 min-h-0 overflow-y-auto">
       
       <!-- Top Action Bar -->
       <div class="flex flex-col items-end gap-1.5 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -1418,7 +1543,10 @@ function openVehicleModal(id) {
           })()}
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Mise en service</span>
-            <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${formatDate(vehicle.serviceDate)}</span>
+            <div class="flex flex-wrap items-baseline gap-1.5">
+              <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${formatDate(svcDate)}</span>
+              ${vehAge ? `<span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">(${vehAge})</span>` : ''}
+            </div>
           </div>
           ${!isActif && reformInfo.date ? `
             <div class="p-3.5 bg-red-50/70 dark:bg-red-950/30 rounded-xl border border-red-200/70 dark:border-red-900/60">
@@ -1797,6 +1925,9 @@ function openVehicleModal(id) {
   `;
 
   modal.classList.remove('hidden');
+  modal.scrollTop = 0;
+  const bodyEl = modalContent.querySelector('.vehicle-modal-body');
+  if (bodyEl) bodyEl.scrollTop = 0;
   document.body.classList.add('overflow-hidden');
   lucide.createIcons();
 }
@@ -1870,7 +2001,7 @@ function openVehiclePhotoLightbox(vehicleId, index = 0) {
   if (!lb) {
     lb = document.createElement('div');
     lb.id = 'vehicle-photo-lightbox';
-    lb.className = 'fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto';
+    lb.className = 'fixed inset-0 z-[9999] bg-black/90 backdrop-blur-md flex items-start sm:items-center justify-center p-4 overflow-y-auto';
     lb.onclick = (e) => {
       if (e.target === lb) closeVehiclePhotoLightbox();
     };
@@ -1901,7 +2032,7 @@ function openVehiclePhotoLightbox(vehicleId, index = 0) {
     <button type="button" onclick="closeVehiclePhotoLightbox()" class="fixed top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition z-10" title="Fermer">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
-    <div class="relative max-w-[95vw] max-h-[92vh] flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+    <div class="relative max-w-[95vw] my-auto flex flex-col items-center gap-3" onclick="event.stopPropagation()">
       <div class="relative inline-block overflow-hidden rounded-2xl shadow-2xl border border-white/10">
         <img src="${item.url}" alt="${vehicle ? escapeHtmlSafe(vehicle.model) : 'Photo'}" class="max-w-[92vw] max-h-[70vh] object-contain block" />
         ${renderPhotoWatermarkOverlayHtml(item.author)}
@@ -1998,6 +2129,7 @@ function resetFleetFilters() {
     allCard.classList.remove('border-slate-200', 'dark:border-slate-700');
   }
 
+  updateFleetStats();
   renderFleet();
 }
 

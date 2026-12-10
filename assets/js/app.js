@@ -8,6 +8,7 @@ let galleryData = [];
 let teamData = [];
 let teamChatData = [];
 let activeChatFilter = 'all';
+let currentActiveTab = 'fleet';
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
@@ -65,7 +66,135 @@ function initNavigation() {
   }
 }
 
+function updateHeroBannerForTab(tabId) {
+  const banner = document.getElementById('hero-banner');
+  const fleetContent = document.getElementById('hero-fleet-content');
+  const sectionContent = document.getElementById('hero-section-content');
+  if (!banner || !fleetContent || !sectionContent) return;
+
+  if (!tabId || tabId === 'fleet') {
+    fleetContent.classList.remove('hidden');
+    sectionContent.classList.add('hidden');
+    banner.classList.remove('py-6', 'sm:py-9');
+    banner.classList.add('py-10', 'sm:py-14');
+    return;
+  }
+
+  fleetContent.classList.add('hidden');
+  sectionContent.classList.remove('hidden');
+  banner.classList.remove('py-10', 'sm:py-14');
+  banner.classList.add('py-6', 'sm:py-9');
+
+  const esc = (s) => typeof escapeNewsHtml === 'function' ? escapeNewsHtml(s) : String(s || '');
+  const fmtDateSafe = (d) => (typeof formatDate === 'function' && d) ? formatDate(d) : (d || '-');
+
+  let badge = '';
+  let titleHtml = '';
+  let subtitle = '';
+  let cards = [];
+
+  if (tabId === 'lines') {
+    const lines = typeof linesData !== 'undefined' && Array.isArray(linesData) ? linesData : [];
+    const tramsCount = lines.filter(l => l.category === 'Tramway').length;
+    const urbanCount = lines.filter(l => ['Liane', 'Urbaine', 'Express'].includes(l.category)).length;
+    const otherCount = Math.max(0, lines.length - tramsCount - urbanCount);
+    badge = 'Plans Officiels & Tracés Thermomètres';
+    titleHtml = `Lignes &amp; Plans du Réseau <span class="text-emerald-400">Twisto</span>`;
+    subtitle = 'Explorez les plans thermomètres interactifs, les correspondances, l\'accessibilité PMR et les véhicules engagés sur chaque ligne.';
+    cards = [
+      { icon: 'git-branch', color: 'text-white', iconColor: 'text-emerald-400', label: 'Lignes Référencées', value: lines.length },
+      { icon: 'tram-front', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Lignes Tramway', value: tramsCount },
+      { icon: 'bus', color: 'text-emerald-400', iconColor: 'text-emerald-400', label: 'Lianes & Urbaines', value: urbanCount },
+      { icon: 'map-pin', color: 'text-amber-400', iconColor: 'text-amber-400', label: 'Périurbaines, Scolaires & Flex', value: otherCount }
+    ];
+  } else if (tabId === 'movements') {
+    const movs = Array.isArray(movementsData) ? movementsData : [];
+    const arrivals = movs.filter(m => m.type && /arriv|mise en service|livraison/i.test(m.type)).length;
+    const transfers = movs.filter(m => m.type && /transfert|mutation/i.test(m.type)).length;
+    const reforms = movs.filter(m => m.type && /réform|reform|retrait/i.test(m.type)).length;
+    badge = 'Journal Historique des Réseaux Normands';
+    titleHtml = `Mouvements &amp; Mutations <span class="text-emerald-400">de Parc</span>`;
+    subtitle = 'Suivez chronologiquement les arrivées de matériel neuf, les transferts inter-réseaux, les rénovations et les réformes.';
+    cards = [
+      { icon: 'repeat', color: 'text-white', iconColor: 'text-emerald-400', label: 'Mouvements Enregistrés', value: movs.length },
+      { icon: 'plus-circle', color: 'text-emerald-400', iconColor: 'text-emerald-400', label: 'Arrivées / Livraisons', value: arrivals },
+      { icon: 'arrow-left-right', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Transferts & Mutations', value: transfers },
+      { icon: 'archive', color: 'text-red-400', iconColor: 'text-red-400', label: 'Réformes', value: reforms }
+    ];
+  } else if (tabId === 'news') {
+    const articles = (Array.isArray(newsData) ? newsData : []).filter(n => !isChatInternalNewsRow(n));
+    const featuredCount = articles.filter(a => getNewsArticleMeta(a).featured).length;
+    const latestDate = articles[0] && articles[0].date ? fmtDateSafe(articles[0].date) : '-';
+    badge = 'Rédaction & Dossiers TC Normandie';
+    titleHtml = `Le MAG &amp; Actualités <span class="text-emerald-400">des Réseaux</span>`;
+    subtitle = 'Dossiers spéciaux, projets d\'extension, bilans écologiques et nouveautés des transports en Normandie.';
+    cards = [
+      { icon: 'newspaper', color: 'text-white', iconColor: 'text-emerald-400', label: 'Articles Publiés', value: articles.length },
+      { icon: 'star', color: 'text-amber-400', iconColor: 'text-amber-400', label: 'À la Une', value: featuredCount },
+      { icon: 'calendar', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Dernière Publication', value: latestDate }
+    ];
+  } else if (tabId === 'gallery') {
+    const photos = Array.isArray(galleryData) ? galleryData : [];
+    const authors = new Set(photos.map(p => String(p.author || '').trim()).filter(Boolean));
+    const latestPhotoDate = photos[0] && photos[0].date ? fmtDateSafe(photos[0].date) : '-';
+    badge = 'Photothèque Communautaire & Spotteurs';
+    titleHtml = `Galerie Photos <span class="text-emerald-400">Normandie</span>`;
+    subtitle = 'Clichés des bus, autocars et tramways capturés sur les réseaux Twisto, Astuce, LiA et Nomad par la communauté.';
+    cards = [
+      { icon: 'camera', color: 'text-white', iconColor: 'text-emerald-400', label: 'Photos en Galerie', value: photos.length },
+      { icon: 'users', color: 'text-emerald-400', iconColor: 'text-emerald-400', label: 'Photographes', value: authors.size },
+      { icon: 'calendar', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Dernier Cliché', value: latestPhotoDate }
+    ];
+  } else if (tabId === 'about') {
+    const members = Array.isArray(teamData) ? teamData : [];
+    const visibleMsgs = (Array.isArray(teamChatData) ? teamChatData : []).filter(isChatMsgVisibleInPublicChat).length;
+    badge = 'Projet Bénévole & Communauté';
+    titleHtml = `L'Équipe &amp; Chat <span class="text-emerald-400">en Ligne</span>`;
+    subtitle = 'Présentation de l\'équipe TC Normandie et espace d\'échange pour signaler un problème, proposer une info ou partager une photo.';
+    cards = [
+      { icon: 'users', color: 'text-white', iconColor: 'text-emerald-400', label: 'Membres Actifs', value: members.length },
+      { icon: 'message-square', color: 'text-emerald-400', iconColor: 'text-emerald-400', label: 'Messages Actifs', value: visibleMsgs },
+      { icon: 'map', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Réseaux Couverts', value: 'Twisto • Astuce • LiA • Nomad' }
+    ];
+  }
+
+  const gridColsCls = cards.length === 4
+    ? 'grid-cols-2 sm:grid-cols-4'
+    : 'grid-cols-2 sm:grid-cols-3';
+
+  sectionContent.innerHTML = `
+    <div class="max-w-3xl">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold mb-3 backdrop-blur-md">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-live"></span>
+        ${esc(badge)}
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">${titleHtml}</h1>
+      <p class="mt-2 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">${esc(subtitle)}</p>
+    </div>
+    ${cards.length > 0 ? `
+      <div class="grid ${gridColsCls} gap-3 sm:gap-4 mt-6 pt-6 border-t border-slate-800/80">
+        ${cards.map((c, idx) => `
+          <div class="${cards.length === 3 && idx === 2 ? 'col-span-2 sm:col-span-1 ' : ''}p-3.5 sm:p-4 rounded-2xl bg-slate-800/60 border border-slate-700/60 backdrop-blur-md">
+            <div class="flex items-center gap-2 text-slate-400 text-xs font-semibold mb-1">
+              <i data-lucide="${c.icon}" class="w-4 h-4 ${c.iconColor}"></i> ${esc(c.label)}
+            </div>
+            <div class="${typeof c.value === 'number' ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'} font-black ${c.color} truncate">${esc(String(c.value))}</div>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+  `;
+}
+
+function refreshCurrentHeroBanner() {
+  if (currentActiveTab && currentActiveTab !== 'fleet') {
+    updateHeroBannerForTab(currentActiveTab);
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+  }
+}
+
 function switchTab(tabId, updateHash = true) {
+  currentActiveTab = tabId || 'fleet';
   // Hide all tab contents
   document.querySelectorAll('.tab-content').forEach(el => {
     el.classList.add('hidden');
@@ -88,6 +217,8 @@ function switchTab(tabId, updateHash = true) {
     link.classList.remove('text-slate-600', 'dark:text-slate-400');
     link.classList.add('text-emerald-600', 'dark:text-emerald-400', 'font-bold');
   });
+
+  updateHeroBannerForTab(currentActiveTab);
 
   if (updateHash) {
     window.location.hash = tabId;
@@ -314,6 +445,7 @@ function renderMovements() {
       </div>
     `;
   }).join('');
+  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
   lucide.createIcons();
 }
 
@@ -485,6 +617,7 @@ function renderNews() {
       </article>
     `;
   }).join('');
+  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
   lucide.createIcons();
 }
 
@@ -500,26 +633,26 @@ function readArticleFull(id) {
   const editedLabel = meta.editedAt ? formatEditedStamp(meta.editedAt) : '';
 
   modalContent.innerHTML = `
-    <div class="relative h-64 w-full overflow-hidden bg-slate-950 rounded-t-3xl">
+    <div class="relative h-48 sm:h-64 w-full overflow-hidden bg-slate-950 rounded-t-2xl sm:rounded-t-3xl flex-shrink-0">
       <img src="${article.image || 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80'}" alt="${escapeNewsHtml(article.title)}" class="w-full h-full object-cover" />
       <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent"></div>
-      <button onclick="closeVehicleModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 text-white hover:bg-black/80 flex items-center justify-center transition">
+      <button onclick="closeVehicleModal()" class="absolute top-3 right-3 sm:top-4 sm:right-4 w-9 h-9 rounded-full bg-black/50 text-white hover:bg-black/80 flex items-center justify-center transition">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
-      <div class="absolute bottom-6 left-6 right-6 text-white">
+      <div class="absolute bottom-4 left-4 right-4 sm:bottom-6 sm:left-6 sm:right-6 text-white">
         <div class="flex flex-wrap items-center gap-2">
           <span class="px-3 py-1 text-xs font-bold rounded-md uppercase tracking-wider" style="background:${meta.color || '#059669'};">${escapeNewsHtml(article.category || 'Actualité')}</span>
           ${meta.featured ? `<span class="px-2.5 py-1 bg-amber-500 text-xs font-extrabold rounded-md">★ À la une</span>` : ''}
           ${editedLabel ? `<span class="px-2.5 py-1 bg-amber-500/90 text-xs font-bold rounded-md">✏️ Modifié le ${editedLabel}${meta.editedBy ? ' par ' + escapeNewsHtml(meta.editedBy) : ''}</span>` : ''}
         </div>
-        <h2 class="text-2xl sm:text-3xl font-extrabold mt-2 leading-tight">${escapeNewsHtml(article.title)}</h2>
-        ${meta.subtitle ? `<p class="text-sm text-emerald-300 font-semibold mt-1">${escapeNewsHtml(meta.subtitle)}</p>` : ''}
+        <h2 class="text-xl sm:text-3xl font-extrabold mt-2 leading-tight">${escapeNewsHtml(article.title)}</h2>
+        ${meta.subtitle ? `<p class="text-xs sm:text-sm text-emerald-300 font-semibold mt-1">${escapeNewsHtml(meta.subtitle)}</p>` : ''}
         <p class="text-xs text-slate-300 mt-1">
           Publié le ${formatDate(article.date)} par ${escapeNewsHtml(article.author || 'Équipe')}${editedLabel ? ` • <strong>Modifié le ${editedLabel}</strong>` : ''}
         </p>
       </div>
     </div>
-    <div class="p-6 sm:p-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-b-3xl space-y-5 max-h-[65vh] overflow-y-auto">
+    <div class="vehicle-modal-body p-4 sm:p-8 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 rounded-b-2xl sm:rounded-b-3xl space-y-5 flex-1 min-h-0 overflow-y-auto">
       <p class="text-base font-semibold leading-relaxed text-slate-900 dark:text-white">${escapeNewsHtml(article.summary)}</p>
       <div class="text-sm leading-relaxed text-slate-600 dark:text-slate-300 whitespace-pre-line">${escapeNewsHtml(article.content || '')}</div>
       ${Array.isArray(meta.extraImages) && meta.extraImages.length > 0 ? `
@@ -706,6 +839,7 @@ function renderGallery() {
     </div>
   `;
   }).join('');
+  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
   lucide.createIcons();
 }
 
@@ -771,6 +905,7 @@ function renderTeam() {
     `;
   }).join('');
 
+  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
   lucide.createIcons();
 }
 
@@ -1145,6 +1280,7 @@ function renderTeamChat() {
     `;
   }).join('');
 
+  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
   lucide.createIcons();
 }
 

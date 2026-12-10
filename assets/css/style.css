@@ -712,17 +712,36 @@ body {
   }
   .naotc-vstop-content {
     padding-left: 10px;
-    gap: 8px;
+    gap: 4px 8px;
+    flex-wrap: wrap;
   }
   .naotc-vstop-name {
     font-size: 0.84rem;
     flex-wrap: wrap;
   }
-  .plan-loop-vertical-box {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 18px 12px;
-    border-radius: 24px;
+  .naotc-vstop-connections {
+    justify-content: flex-start;
+  }
+  .license-plate {
+    height: 28px;
+    font-size: 0.8rem;
+    max-width: 100%;
+  }
+  .license-plate .plate-text {
+    padding: 0 5px;
+    font-size: 0.78rem;
+  }
+  .plan-vloop-return-rail {
+    top: 57px;
+    bottom: 29px;
+    width: 49px;
+  }
+  .plan-vloop-stops .naotc-vertical-line-bar {
+    top: 60px;
+    bottom: 32px;
+  }
+  .plan-vloop-dir-header {
+    padding-left: 38px;
   }
   .line-modal-fullscreen .naotc-plan-scroll {
     padding: 14px 16px 20px;
@@ -1272,7 +1291,79 @@ body {
   z-index: 3;
 }
 
-/* Vertical Circular Loop */
+/* Vertical Circular Loop (Single-column mobile-safe stadium loop) */
+.plan-vloop-trunk {
+  margin-left: 26px;
+}
+
+.plan-vloop-container {
+  position: relative;
+  padding-left: 26px;
+}
+
+.plan-vloop-return-rail {
+  position: absolute;
+  top: 59px;
+  bottom: 31px;
+  left: 6px;
+  width: 67px;
+  border-style: solid;
+  border-width: 6px 0 6px 6px;
+  border-top-left-radius: 28px;
+  border-bottom-left-radius: 28px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.plan-vloop-return-arrow {
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+
+.plan-vloop-stops .naotc-vertical-line-bar {
+  top: 62px;
+  bottom: 34px;
+}
+
+.plan-vloop-dir-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin-bottom: 4px;
+  padding-left: 48px;
+  position: relative;
+  z-index: 2;
+}
+
+.plan-vloop-dir-chip {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Vertical Circular Loop (Legacy fallback) */
 .plan-loop-vertical-box {
   position: relative;
   display: grid;
@@ -1424,7 +1515,7 @@ body {
 /* Y-Branch Vertical Diagram */
 .plan-y-vertical-split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 16px;
   margin-top: 12px;
   padding-top: 12px;

@@ -433,6 +433,7 @@ function renderLines() {
   }
 
   container.innerHTML = html;
+  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
   lucide.createIcons();
 }
 
@@ -1067,30 +1068,49 @@ function renderNaotcPlanVertical(line, stops) {
     const jIdx = (rc.circularLoopStart && list.includes(rc.circularLoopStart)) ? list.indexOf(rc.circularLoopStart) : 0;
     const hasTrunk = jIdx > 0 && jIdx < list.length - 1;
     const trunkStops = hasTrunk ? list.slice(0, jIdx + 1) : [];
-    const loopStops = hasTrunk ? list.slice(jIdx + 1) : list;
-    const mid = Math.ceil(loopStops.length / 2);
-    const leftStops = loopStops.slice(0, mid);
-    const rightStops = loopStops.slice(mid);
+    let loopStops = hasTrunk ? list.slice(jIdx + 1) : [...list];
+    if (!hasTrunk && loopStops.length > 2 && loopStops[0].trim().toLowerCase() === loopStops[loopStops.length - 1].trim().toLowerCase()) {
+      loopStops.pop();
+    }
+
+    const isRev = !!rc.circularReverse;
+    const stopTrackArrow = isRev ? '▲' : '▼';
+    const returnRailArrow = isRev ? '▼' : '▲';
 
     return `
       <div class="space-y-4">
         ${hasTrunk ? `
-          <div class="naotc-stops-vertical">
+          <div class="naotc-stops-vertical plan-vloop-trunk">
             <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
             ${trunkStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: i === 0, isEnd: false, isPartialTerminus: i === trunkStops.length - 1, routeConfig: rc, axisReversed })).join('')}
           </div>
         ` : ''}
-        <div class="plan-loop-vertical-box" style="border-color: ${line.color};">
-          <div class="plan-loop-vertical-col">
-            <div class="text-[10px] font-extrabold uppercase tracking-wider px-2 pb-1" style="color:${line.color};">▼ Aller</div>
-            ${leftStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: !hasTrunk && i === 0, isEnd: false, routeConfig: rc, axisReversed })).join('')}
+        <div class="plan-vloop-container">
+          <div class="plan-vloop-return-rail" style="border-color: ${line.color};">
+            <span class="plan-vloop-return-arrow" style="background:${line.color};" aria-hidden="true">${returnRailArrow}</span>
           </div>
-          <div class="plan-loop-vertical-col is-return">
-            <div class="text-[10px] font-extrabold uppercase tracking-wider px-2 pt-1" style="color:${line.color};">▲ Retour</div>
-            ${rightStops.map(s => renderPlanStopVerticalHtml(s, line, { isStart: false, isEnd: false, routeConfig: rc, axisReversed })).join('')}
+          <div class="naotc-stops-vertical plan-vloop-stops">
+            <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
+            <div class="plan-vloop-dir-header">
+              <span class="plan-vloop-dir-chip" style="background:${line.color};">${stopTrackArrow}</span>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${line.color};">Sens de parcours de la boucle</span>
+            </div>
+            ${loopStops.map((s, i) => {
+              const curDir = getStopDirection(s, rc);
+              const prevDir = i > 0 ? getStopDirection(loopStops[i - 1], rc) : 'both';
+              const nextDir = i < loopStops.length - 1 ? getStopDirection(loopStops[i + 1], rc) : 'both';
+              return renderPlanStopVerticalHtml(s, line, {
+                isStart: !hasTrunk && i === 0,
+                isEnd: false,
+                routeConfig: rc,
+                axisReversed,
+                prevSameOneWay: curDir !== 'both' && prevDir === curDir,
+                nextSameOneWay: curDir !== 'both' && nextDir === curDir
+              });
+            }).join('')}
           </div>
         </div>
-        <div class="px-4 py-2 rounded-xl border-2 border-dashed text-xs font-bold flex items-center justify-center gap-2" style="border-color:${line.color}; color:${line.color};">
+        <div class="px-4 py-2 rounded-xl border-2 border-dashed text-xs font-bold flex items-center justify-center gap-2 text-center" style="border-color:${line.color}; color:${line.color};">
           <span>↺</span> <span>${rc.circularLabel}</span>
         </div>
       </div>
@@ -1250,7 +1270,7 @@ function renderLineModalBody(line) {
   const planHtml = isVertical ? renderNaotcPlanVertical(line, stops) : renderNaotcPlan(line, stops);
 
   mc.innerHTML = `
-  <div class="p-4 sm:p-8 rounded-t-2xl sm:rounded-t-3xl text-white relative overflow-hidden" style="background:linear-gradient(135deg,${line.color} 0%,#0F172A 100%);">
+  <div class="p-4 sm:p-8 rounded-t-2xl sm:rounded-t-3xl text-white relative overflow-hidden flex-shrink-0" style="background:linear-gradient(135deg,${line.color} 0%,#0F172A 100%);">
     <div class="flex items-center justify-between absolute top-3.5 right-3.5 sm:top-4 sm:right-4 gap-2 z-10">
       <button onclick="toggleLinePlanFullscreen()" title="Plein écran" class="w-9 h-9 rounded-full bg-black/40 text-white hover:bg-black/60 flex items-center justify-center transition" id="btn-fullscreen-line">
         <i data-lucide="maximize-2" class="w-4 h-4"></i>
@@ -1275,7 +1295,7 @@ function renderLineModalBody(line) {
       <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Catégorie</span><span class="font-bold break-words">${line.category}</span></div>
     </div>
   </div>
-  <div class="p-3.5 sm:p-8 space-y-5 sm:space-y-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-2xl sm:rounded-b-3xl line-modal-body-scroll min-w-0" style="max-height:72dvh;overflow-y:auto;">
+  <div class="p-3.5 sm:p-8 space-y-5 sm:space-y-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-2xl sm:rounded-b-3xl line-modal-body-scroll flex-1 min-h-0 overflow-y-auto">
     <div class="min-w-0">
       <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div class="flex items-center gap-2 flex-wrap">
