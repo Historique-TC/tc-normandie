@@ -227,6 +227,7 @@ function hydrateVehicleTechSpecs(v) {
   const altNums = getVehicleAltNumbers(v);
   const pInfo = getVehiclePassengerInfo(v);
   const refInfo = getVehicleReformInfo(v);
+  const mainPhotoMeta = Array.isArray(v.history) ? v.history.find(h => h && h.type === 'photo_main_meta') : null;
   if (eng && !v.engine) v.engine = eng;
   if (gbx && !v.gearbox) v.gearbox = gbx;
   if (bat && !v.battery) v.battery = bat;
@@ -238,6 +239,9 @@ function hydrateVehicleTechSpecs(v) {
   if ((pInfo.siv || pInfo.girouettes.length > 0) && !v.passengerInfo) v.passengerInfo = pInfo;
   if (refInfo.date && !v.reformDate) v.reformDate = refInfo.date;
   if (refInfo.note && !v.reformNote) v.reformNote = refInfo.note;
+  if (!v.photoAuthor && mainPhotoMeta && mainPhotoMeta.author) {
+    v.photoAuthor = String(mainPhotoMeta.author).trim();
+  }
   return v;
 }
 
@@ -600,7 +604,7 @@ async function initFleet() {
     }
 
     const busParam = urlParams.get('bus') || window.location.hash.replace('#bus-', '');
-    if (busParam && !['fleet', 'lines', 'movements', 'news', 'gallery', 'about'].includes(busParam)) {
+    if (busParam && !['fleet', 'lines', 'old-lines', 'movements', 'news', 'gallery', 'about'].includes(busParam)) {
       const targetVehicle = fleetData.find(v => v.number === busParam || v.id === busParam);
       if (targetVehicle) {
         openVehicleModal(targetVehicle.id);

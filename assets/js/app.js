@@ -20,6 +20,14 @@ document.addEventListener('DOMContentLoaded', () => {
   loadGallery();
   loadTeam();
   loadTeamChat();
+  if (typeof initSupabaseRealtimeCollab === 'function') {
+    initSupabaseRealtimeCollab();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && typeof pollSupabaseNewerChanges === 'function') {
+      pollSupabaseNewerChanges();
+    }
+  });
   setInterval(() => {
     const aboutTab = document.getElementById('tab-about');
     if (aboutTab && !aboutTab.classList.contains('hidden')) {
@@ -61,7 +69,7 @@ function updateThemeIcon() {
 function initNavigation() {
   // Check hash on load
   const hash = window.location.hash.replace('#', '') || 'fleet';
-  if (['fleet', 'lines', 'movements', 'news', 'gallery', 'about'].includes(hash)) {
+  if (['fleet', 'lines', 'old-lines', 'movements', 'news', 'gallery', 'about'].includes(hash)) {
     switchTab(hash, false);
   }
 }
@@ -94,7 +102,8 @@ function updateHeroBannerForTab(tabId) {
   let cards = [];
 
   if (tabId === 'lines') {
-    const lines = typeof linesData !== 'undefined' && Array.isArray(linesData) ? linesData : [];
+    const allLines = typeof linesData !== 'undefined' && Array.isArray(linesData) ? linesData : [];
+    const lines = typeof isLineArchived === 'function' ? allLines.filter(l => !isLineArchived(l)) : allLines;
     const tramsCount = lines.filter(l => l.category === 'Tramway').length;
     const urbanCount = lines.filter(l => ['Liane', 'Urbaine', 'Express'].includes(l.category)).length;
     const otherCount = Math.max(0, lines.length - tramsCount - urbanCount);
@@ -102,10 +111,23 @@ function updateHeroBannerForTab(tabId) {
     titleHtml = `Lignes &amp; Plans du Réseau <span class="text-emerald-400">Twisto</span>`;
     subtitle = 'Explorez les plans thermomètres interactifs, les correspondances, l\'accessibilité PMR et les véhicules engagés sur chaque ligne.';
     cards = [
-      { icon: 'git-branch', color: 'text-white', iconColor: 'text-emerald-400', label: 'Lignes Référencées', value: lines.length },
+      { icon: 'git-branch', color: 'text-white', iconColor: 'text-emerald-400', label: 'Lignes Actuelles', value: lines.length },
       { icon: 'tram-front', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Lignes Tramway', value: tramsCount },
       { icon: 'bus', color: 'text-emerald-400', iconColor: 'text-emerald-400', label: 'Lianes & Urbaines', value: urbanCount },
       { icon: 'map-pin', color: 'text-amber-400', iconColor: 'text-amber-400', label: 'Périurbaines, Scolaires & Flex', value: otherCount }
+    ];
+  } else if (tabId === 'old-lines') {
+    const allLines = typeof linesData !== 'undefined' && Array.isArray(linesData) ? linesData : [];
+    const oldLines = typeof isLineArchived === 'function' ? allLines.filter(l => isLineArchived(l)) : [];
+    const oldTrams = oldLines.filter(l => l.category === 'Tramway').length;
+    const oldBus = Math.max(0, oldLines.length - oldTrams);
+    badge = 'Patrimoine & Archives des Lignes';
+    titleHtml = `Anciennes Lignes <span class="text-amber-400">Plus Exploitées</span>`;
+    subtitle = 'Consultez les anciennes lignes supprimées ou remplacées avec leurs anciens tracés, exploitants historiques et plans thermomètres.';
+    cards = [
+      { icon: 'archive', color: 'text-white', iconColor: 'text-amber-400', label: 'Lignes Archivées', value: oldLines.length },
+      { icon: 'bus', color: 'text-emerald-400', iconColor: 'text-emerald-400', label: 'Anciennes Lignes Bus', value: oldBus },
+      { icon: 'tram-front', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Anciennes Lignes Tram', value: oldTrams }
     ];
   } else if (tabId === 'movements') {
     const movs = Array.isArray(movementsData) ? movementsData : [];
@@ -328,7 +350,13 @@ function selectSearchResult(type, id) {
       openVehicleModal(id);
     }
   } else if (type === 'line') {
-    switchTab('lines', false);
+    const targetLine = (typeof linesData !== 'undefined' && Array.isArray(linesData))
+      ? linesData.find(l => l.id === id)
+      : null;
+    const targetTab = (targetLine && typeof isLineArchived === 'function' && isLineArchived(targetLine))
+      ? 'old-lines'
+      : 'lines';
+    switchTab(targetTab, false);
     if (typeof openLineModal === 'function') {
       openLineModal(id);
     }

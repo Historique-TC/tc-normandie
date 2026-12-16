@@ -30,7 +30,12 @@ let tempVehicleLineAssignments = []; // [{ lines, period, status: 'current'|'pas
 let tempVehiclePastOperators = [];   // [{ operator, depot, period }]
 let tempVehicleCurrentOpPeriod = '';
 let tempVehicleExtraPhotos = [];     // [{ url, author, line, date, network, info }]
-let tempMainPhotoMeta = { line: '', date: '', network: '', info: '' };
+let tempMainPhotoMeta = { line: '', date: '', network: '', info: '', author: '' };
+let showLineAssignmentsCopyPanel = false;
+let showLineAssignmentsImportPanel = false;
+let lineAssignmentsCopyMode = 'replace';
+let lineAssignmentsCopySearch = '';
+let selectedCopyTargetVehicleIds = new Set();
 let tempVehicleEngine = '';
 let tempVehicleGearbox = '';
 let tempVehicleBattery = '';
@@ -321,7 +326,19 @@ function getDefaultPresets() {
       "Électrique", "Hydrogène", "Hybride (Diesel-Élec)",
       "Diesel (Euro VI)", "Diesel (Euro V)", "Diesel (Euro IV)", "Diesel (Euro III)", "Diesel"
     ],
+    girouettePositions: [
+      "Girouette frontale",
+      "Girouette latérale",
+      "Girouette arrière",
+      "Girouette intérieure",
+      "Girouette frontale / latérale",
+      "Girouette frontale / latérale / arrière",
+      "Toutes girouettes (frontale, latérale, arrière)",
+      "Indice de ligne arrière"
+    ],
     girouettes: [
+      "Hanover Displays LED Polychromes Oranges", "Hanover Displays LED Polychromes Blanches",
+      "Hanover Displays LED Oranges", "Hanover Displays LED Blanches",
       "Hanover LED Polychromes Oranges", "Hanover LED Polychromes Blanches",
       "Hanover LED Oranges", "Hanover LED Blanches",
       "AESYS LED Blanches", "AESYS LED Oranges", "Duhamel LED Couleur",
@@ -976,6 +993,7 @@ function closeAdminModal() {
   editingNewsId = null;
   editingMovementId = null;
   editingUserId = null;
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession();
 }
 
 function switchAdminTab(tab) {
@@ -992,6 +1010,7 @@ function switchAdminTab(tab) {
   editingNewsId = null;
   editingMovementId = null;
   editingUserId = null;
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession();
   renderAdminModalContent();
 }
 
@@ -1150,8 +1169,16 @@ function renderAdminModalContent() {
         }).join('')}
       </div>
 
-      <!-- Logged User & Logout -->
-      <div class="flex items-center gap-2">
+      <!-- Logged User, Live Sync & Logout -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="adm-realtime-status-pill" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-700 dark:text-emerald-300" title="Synchronisation multi-utilisateurs active">
+          ${typeof getCollabSyncStatus === 'function' && getCollabSyncStatus().connected
+            ? '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Temps réel actif</span>'
+            : '<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Synchro auto</span>'}
+        </span>
+        <button type="button" onclick="if(typeof refreshAllFromSupabase==='function') refreshAllFromSupabase();" class="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-slate-700 dark:text-slate-200 rounded-lg text-[11px] font-bold border border-slate-200 dark:border-slate-700 transition flex items-center gap-1" title="Récupérer immédiatement les modifications des collègues depuis Supabase">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-600"></i> <span class="hidden sm:inline">Actualiser</span>
+        </button>
         <span class="text-slate-500 font-semibold hidden md:inline text-xs">
           Connecté : <strong class="text-emerald-600 dark:text-emerald-400">${escapeMagAttr(getAdminUsername())}</strong>
           <span class="text-[10px] text-slate-400 ml-1">(${escapeMagAttr(getAdminRole())})</span>
@@ -1231,7 +1258,14 @@ function parseLineAssignmentToObj(entry, metaItem = null) {
 
 function loadVehicleForEdit(id) {
   const target = fleetData.find(v => v.id === id || v.number === id);
+  showLineAssignmentsCopyPanel = false;
+  showLineAssignmentsImportPanel = false;
+  lineAssignmentsCopySearch = '';
+  selectedCopyTargetVehicleIds = new Set();
   if (target) {
+    if (typeof setCollabEditingSession === 'function') {
+      setCollabEditingSession('vehicles', target.id, target.updated_at || target.updatedAt);
+    }
     tempVehicleFeatures = target.features || target.equipments ? [...(target.features || target.equipments)] : [];
     const rawHistory = target.history ? JSON.parse(JSON.stringify(target.history)) : [];
     const opCurrentMeta = rawHistory.find(h => h.type === 'operator_current');
@@ -1244,7 +1278,8 @@ function loadVehicleForEdit(id) {
       line: mainMeta ? (mainMeta.line || '') : '',
       date: mainMeta ? (mainMeta.date || '') : '',
       network: mainMeta ? (mainMeta.network || '') : '',
-      info: mainMeta ? (mainMeta.info || '') : ''
+      info: mainMeta ? (mainMeta.info || '') : '',
+      author: mainMeta ? (mainMeta.author || '') : ''
     };
     const engineMeta = rawHistory.find(h => h.type === 'engine_spec');
     tempVehicleEngine = target.engine || target.motorType || (engineMeta ? engineMeta.engine || '' : '');
@@ -1297,6 +1332,7 @@ function loadVehicleForEdit(id) {
       return parseLineAssignmentToObj(entry, m);
     });
   } else {
+    if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('vehicles');
     editingVehicleHistoryIdx = null;
     tempVehicleFeatures = ['Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers'];
     tempVehicleHistory = [{ date: new Date().toISOString().split('T')[0], event: 'Mise en service.' }];
@@ -1304,7 +1340,11 @@ function loadVehicleForEdit(id) {
     tempVehiclePastOperators = [];
     tempVehicleCurrentOpPeriod = '';
     tempVehicleExtraPhotos = [];
-    tempMainPhotoMeta = { line: '', date: '', network: '', info: '' };
+    tempMainPhotoMeta = { line: '', date: '', network: '', info: '', author: '' };
+    showLineAssignmentsCopyPanel = false;
+    showLineAssignmentsImportPanel = false;
+    lineAssignmentsCopySearch = '';
+    selectedCopyTargetVehicleIds = new Set();
     tempVehicleEngine = '';
     tempVehicleGearbox = '';
     tempVehicleBattery = '';
@@ -1432,7 +1472,11 @@ function startNewVehicleForm() {
   tempVehiclePastOperators = [];
   tempVehicleCurrentOpPeriod = '';
   tempVehicleExtraPhotos = [];
-  tempMainPhotoMeta = { line: '', date: '', network: '', info: '' };
+  tempMainPhotoMeta = { line: '', date: '', network: '', info: '', author: '' };
+  showLineAssignmentsCopyPanel = false;
+  showLineAssignmentsImportPanel = false;
+  lineAssignmentsCopySearch = '';
+  selectedCopyTargetVehicleIds = new Set();
   tempVehicleEngine = '';
   tempVehicleGearbox = '';
   tempVehicleBattery = '';
@@ -1746,6 +1790,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
             <div class="flex items-center gap-1.5 flex-wrap">
               <button type="button" onclick="applyDefaultGirouetteSet('orange')" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition">+ Pack LED Orange</button>
               <button type="button" onclick="applyDefaultGirouetteSet('white')" class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-lg text-[11px] font-bold transition">+ Pack LED Blanche</button>
+              <button type="button" onclick="applyDefaultGirouetteSet('unified')" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition">+ Tout-en-1 (F/L/A)</button>
               <button type="button" onclick="addGirouetteRow()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition">+ Ajouter une girouette</button>
             </div>
           </div>
@@ -1757,6 +1802,10 @@ function getVehicleFormHtml(editId = null, presets = null) {
               ${(presets.sivs || []).map(s => `<option value="${escapeMagAttr(s)}"></option>`).join('')}
             </datalist>
           </div>
+
+          <datalist id="presets-girouette-positions-list">
+            ${(presets.girouettePositions || getDefaultPresets().girouettePositions || []).map(pos => `<option value="${escapeMagAttr(pos)}"></option>`).join('')}
+          </datalist>
 
           <datalist id="presets-girouettes-list">
             ${(presets.girouettes || []).map(g => `<option value="${escapeMagAttr(g)}"></option>`).join('')}
@@ -1822,9 +1871,23 @@ function getVehicleFormHtml(editId = null, presets = null) {
 
         <!-- Affectations de lignes (Actuelles en vert / Anciennes en rouge) -->
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between flex-wrap gap-2">
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Affectations de lignes (Actuelles en vert, Anciennes en rouge)</label>
-            <button type="button" onclick="addLineAssignmentRow()" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-[11px] font-bold transition">+ Ajouter une affectation</button>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleLineAssignmentsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer les affectations d'un autre véhicule (ex: bus 171)">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleLineAssignmentsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier ces affectations vers d'autres véhicules qui font la même chose">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+              <button type="button" onclick="addLineAssignmentRow()" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-[11px] font-bold transition">+ Ajouter une affectation</button>
+            </div>
+          </div>
+          <div id="adm-line-assign-import-panel">
+            ${renderLineAssignmentsImportPanelHtml()}
+          </div>
+          <div id="adm-line-assign-copy-panel">
+            ${renderLineAssignmentsCopyPanelHtml(editId)}
           </div>
           <div id="adm-line-assignments-container" class="space-y-2">
             ${renderLineAssignmentsRowsHtml()}
@@ -1856,6 +1919,12 @@ function getVehicleFormHtml(editId = null, presets = null) {
         ${(() => {
           const rawMainUrl = v ? (v.photo || (v.photos && v.photos[0] ? v.photos[0].url : '') || '') : '';
           const cleanMainUrl = rawMainUrl && !rawMainUrl.includes('no-photo-bus-tram.jpg') ? rawMainUrl : '';
+          const galleryMatch = (cleanMainUrl && typeof galleryData !== 'undefined' && Array.isArray(galleryData))
+            ? galleryData.find(g => g && g.url === cleanMainUrl)
+            : null;
+          const resolvedAuthor = v
+            ? (v.photoAuthor || tempMainPhotoMeta.author || (v.photos && v.photos[0] ? v.photos[0].author : '') || (galleryMatch && galleryMatch.author) || 'Alexs_14')
+            : (getAdminUsername() || 'Alexs_14');
           return `
             <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -1874,7 +1943,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
                 </div>
                 <div class="sm:col-span-3">
                   <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">&copy; Photographe</label>
-                  <input type="text" id="adm-author" value="${v ? escapeMagAttr(v.photoAuthor || (v.photos && v.photos[0] ? v.photos[0].author : '') || 'Alexs_14') : 'Alexs_14'}" placeholder="ex: Alexs_14" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                  <input type="text" id="adm-author" value="${escapeMagAttr(resolvedAuthor)}" placeholder="ex: Alexs_14" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ligne (logo auto)</label>
@@ -2192,6 +2261,13 @@ function renderGirouettesRowsHtml() {
   if (list.length === 0) {
     return `<p class="text-[11px] text-slate-400 italic">Aucune girouette configurée. Cliquez sur "+ Ajouter une girouette" ou choisissez un pack rapide.</p>`;
   }
+  const presets = getPresets();
+  const posPresets = (presets && Array.isArray(presets.girouettePositions) && presets.girouettePositions.length > 0)
+    ? presets.girouettePositions
+    : getDefaultPresets().girouettePositions;
+  const labelPresets = (presets && Array.isArray(presets.girouettes) && presets.girouettes.length > 0)
+    ? presets.girouettes
+    : getDefaultPresets().girouettes;
   const styles = [
     { val: '', label: 'Auto (selon texte)' },
     { val: 'orange', label: 'LED Orange' },
@@ -2204,8 +2280,20 @@ function renderGirouettesRowsHtml() {
   ];
   return list.map((g, idx) => `
     <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-      <input type="text" value="${escapeMagAttr(g.position || '')}" oninput="updateGirouetteField(${idx}, 'position', this.value)" placeholder="Position (ex: Girouette frontale)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold" />
-      <input type="text" list="presets-girouettes-list" value="${escapeMagAttr(g.label || '')}" oninput="updateGirouetteField(${idx}, 'label', this.value)" placeholder="Type (ex: Hanover LED Oranges, À pastilles...)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+      <div class="sm:col-span-4 flex items-center gap-1 min-w-0">
+        <input type="text" list="presets-girouette-positions-list" value="${escapeMagAttr(g.position || '')}" oninput="updateGirouetteField(${idx}, 'position', this.value)" placeholder="Position (ex: Girouette frontale)" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-semibold" />
+        <select title="Pré-sélections de position" onchange="if(this.value){ updateGirouetteField(${idx}, 'position', this.value); refreshGirouettesRows(); }" class="w-20 flex-shrink-0 px-1.5 py-1.5 text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg outline-none cursor-pointer">
+          <option value="">Pré-sél.</option>
+          ${posPresets.map(p => `<option value="${escapeMagAttr(p)}" ${(g.position || '') === p ? 'selected' : ''}>${escapeMagAttr(p)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="sm:col-span-4 flex items-center gap-1 min-w-0">
+        <input type="text" list="presets-girouettes-list" value="${escapeMagAttr(g.label || '')}" oninput="updateGirouetteField(${idx}, 'label', this.value)" placeholder="Type (ex: Hanover LED Oranges...)" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <select title="Pré-sélections de modèle" onchange="if(this.value){ updateGirouetteField(${idx}, 'label', this.value); refreshGirouettesRows(); }" class="w-20 flex-shrink-0 px-1.5 py-1.5 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg outline-none cursor-pointer">
+          <option value="">Pré-sél.</option>
+          ${labelPresets.map(l => `<option value="${escapeMagAttr(l)}" ${(g.label || '') === l ? 'selected' : ''}>${escapeMagAttr(l)}</option>`).join('')}
+        </select>
+      </div>
       <select onchange="updateGirouetteField(${idx}, 'style', this.value); refreshGirouettesRows();" class="sm:col-span-3 px-2 py-1.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
         ${styles.map(s => `<option value="${s.val}" ${(g.style || '') === s.val ? 'selected' : ''}>${s.label}</option>`).join('')}
       </select>
@@ -2254,6 +2342,11 @@ function applyDefaultGirouetteSet(kind) {
       { position: 'Girouette frontale', label: 'Hanover LED Polychromes Oranges', style: 'polychrome-orange' },
       { position: 'Girouette latérale', label: 'Hanover LED Oranges', style: 'orange' },
       { position: 'Girouette arrière', label: 'Hanover LED Oranges', style: 'orange' }
+    ];
+  } else if (kind === 'unified') {
+    if (!tempVehiclePassengerInfo.siv) tempVehiclePassengerInfo.siv = 'Écran TFT';
+    tempVehiclePassengerInfo.girouettes = [
+      { position: 'Girouette frontale / latérale / arrière', label: 'Hanover Displays LED Polychromes Oranges', style: 'polychrome-orange' }
     ];
   } else {
     if (!tempVehiclePassengerInfo.siv) tempVehiclePassengerInfo.siv = 'Écran TFT';
@@ -2332,6 +2425,320 @@ function renderLineAssignmentsRowsHtml() {
     </div>
   `;
   }).join('');
+}
+
+function buildLineAssignmentsPayload(assignmentsList) {
+  const validAssignments = (assignmentsList || [])
+    .filter(item => item && item.lines && item.lines.trim().length > 0);
+  const lines = validAssignments.map(item => {
+    const l = item.lines.trim();
+    const p = (item.period || '').trim();
+    if (item.status === 'past') {
+      if (p) {
+        const hasEndMarker = /[-–→]|\bau\b|ancien/i.test(p);
+        return hasEndMarker ? `${l} (${p})` : `${l} (${p} - Ancien)`;
+      }
+      return `${l} (Ancien)`;
+    }
+    return p ? `${l} (${p})` : l;
+  });
+  const assignmentMetaItems = validAssignments
+    .map((item, i) => ({
+      raw: lines[i],
+      lines: item.lines.trim(),
+      network: (item.network || '').trim(),
+      customBg: item.customBg || '',
+      customText: item.customText || '#FFFFFF',
+      shape: item.shape || 'square',
+      logoUrl: (item.logoUrl || '').trim()
+    }))
+    .filter(m => m.network || m.customBg || m.logoUrl || (m.shape && m.shape !== 'square'));
+  return { validAssignments, lines, assignmentMetaItems };
+}
+
+function cloneLineAssignmentItems(list) {
+  return (list || []).map(item => ({
+    lines: String((item && item.lines) || ''),
+    period: String((item && item.period) || ''),
+    status: (item && item.status === 'past') ? 'past' : 'current',
+    network: String((item && item.network) || ''),
+    customBg: String((item && item.customBg) || ''),
+    customText: String((item && item.customText) || '#FFFFFF'),
+    shape: String((item && item.shape) || 'square'),
+    logoUrl: String((item && item.logoUrl) || ''),
+    showCustomizer: false
+  }));
+}
+
+function getVehicleParsedAssignments(vehicle) {
+  if (!vehicle || !Array.isArray(vehicle.lines)) return [];
+  const rawHistory = Array.isArray(vehicle.history) ? vehicle.history : [];
+  const assignMetaEntry = rawHistory.find(h => h && h.type === 'line_assignments_meta' && Array.isArray(h.items));
+  const assignMetaItems = assignMetaEntry ? assignMetaEntry.items : [];
+  return vehicle.lines.map((entry, idx) => {
+    const m = assignMetaItems.find(x => x && (x.raw === entry || (typeof entry === 'string' && x.lines && entry.startsWith(x.lines)))) || assignMetaItems[idx] || null;
+    return parseLineAssignmentToObj(entry, m);
+  });
+}
+
+function toggleLineAssignmentsImportPanel() {
+  showLineAssignmentsImportPanel = !showLineAssignmentsImportPanel;
+  if (showLineAssignmentsImportPanel) showLineAssignmentsCopyPanel = false;
+  refreshLineAssignmentsPanels();
+}
+
+function toggleLineAssignmentsCopyPanel() {
+  showLineAssignmentsCopyPanel = !showLineAssignmentsCopyPanel;
+  if (showLineAssignmentsCopyPanel) showLineAssignmentsImportPanel = false;
+  refreshLineAssignmentsPanels();
+}
+
+function refreshLineAssignmentsPanels() {
+  const imp = document.getElementById('adm-line-assign-import-panel');
+  if (imp) imp.innerHTML = renderLineAssignmentsImportPanelHtml();
+  const cpy = document.getElementById('adm-line-assign-copy-panel');
+  if (cpy) cpy.innerHTML = renderLineAssignmentsCopyPanelHtml(editingVehicleId);
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function renderLineAssignmentsImportPanelHtml() {
+  if (!showLineAssignmentsImportPanel) return '';
+  const candidates = (typeof fleetData !== 'undefined' && Array.isArray(fleetData))
+    ? fleetData.filter(v => v && Array.isArray(v.lines) && v.lines.length > 0 && v.id !== editingVehicleId)
+    : [];
+  return `
+    <div class="p-3 bg-sky-50/80 dark:bg-sky-950/30 rounded-xl border border-sky-200 dark:border-sky-800 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Importer les affectations depuis un autre véhicule
+        </span>
+        <button type="button" onclick="toggleLineAssignmentsImportPanel()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Fermer</button>
+      </div>
+      ${candidates.length === 0 ? `
+        <p class="text-[11px] text-slate-500 italic">Aucun autre véhicule avec des affectations renseignées.</p>
+      ` : `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+          <select id="adm-import-assign-source" class="sm:col-span-6 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 rounded-lg outline-none">
+            ${candidates.map(v => `
+              <option value="${escapeMagAttr(v.id)}">N° ${escapeMagAttr(v.number)} — ${escapeMagAttr(v.model || '')} (${escapeMagAttr(v.network || '')}) [${v.lines.slice(0, 3).join(', ')}${v.lines.length > 3 ? '...' : ''}]</option>
+            `).join('')}
+          </select>
+          <button type="button" onclick="importLineAssignmentsFromVehicle('replace')" class="sm:col-span-3 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[11px] font-bold transition">Remplacer</button>
+          <button type="button" onclick="importLineAssignmentsFromVehicle('append')" class="sm:col-span-3 px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 rounded-lg text-[11px] font-bold transition">+ Ajouter à la suite</button>
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function importLineAssignmentsFromVehicle(mode = 'replace') {
+  const sel = document.getElementById('adm-import-assign-source');
+  if (!sel || !sel.value) return;
+  const source = (fleetData || []).find(v => v && v.id === sel.value);
+  if (!source) return;
+  const parsed = cloneLineAssignmentItems(getVehicleParsedAssignments(source));
+  if (parsed.length === 0) {
+    showToast(`Le véhicule N°${source.number} n'a aucune affectation.`);
+    return;
+  }
+  if (mode === 'append') {
+    tempVehicleLineAssignments = [...(tempVehicleLineAssignments || []), ...parsed];
+  } else {
+    tempVehicleLineAssignments = parsed;
+  }
+  showLineAssignmentsImportPanel = false;
+  refreshLineAssignmentsPanels();
+  refreshLineAssignmentsRows();
+  showToast(`${parsed.length} affectation(s) importée(s) depuis le N°${source.number} !`);
+}
+
+function getFilteredCopyTargetVehicles(currentEditId) {
+  const q = String(lineAssignmentsCopySearch || '').trim().toLowerCase();
+  return (typeof fleetData !== 'undefined' && Array.isArray(fleetData) ? fleetData : []).filter(v => {
+    if (!v || (currentEditId && (v.id === currentEditId || v.number === currentEditId))) return false;
+    if (!q) return true;
+    return String(v.number || '').toLowerCase().includes(q) ||
+      String(v.model || '').toLowerCase().includes(q) ||
+      String(v.network || '').toLowerCase().includes(q) ||
+      String(v.type || '').toLowerCase().includes(q);
+  });
+}
+
+function renderLineAssignmentsCopyPanelHtml(currentEditId) {
+  if (!showLineAssignmentsCopyPanel) return '';
+  const { validAssignments, lines } = buildLineAssignmentsPayload(tempVehicleLineAssignments);
+  const filtered = getFilteredCopyTargetVehicles(currentEditId);
+  const selectedCount = selectedCopyTargetVehicleIds.size;
+  return `
+    <div class="p-3.5 bg-amber-50/80 dark:bg-amber-950/30 rounded-xl border border-amber-300 dark:border-amber-800 space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copier ces affectations vers d'autres véhicules
+          </span>
+          <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+            ${validAssignments.length > 0 ? `À copier : <strong>${escapeMagAttr(lines.join(' • '))}</strong>` : '<span class="text-red-600 font-semibold">Ajoutez au moins une affectation ci-dessous avant de copier.</span>'}
+          </p>
+        </div>
+        <button type="button" onclick="toggleLineAssignmentsCopyPanel()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Fermer</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+        <input type="text" id="adm-copy-quick-nums" placeholder="Sélection rapide par N° (ex: 172, 173, 174 ou 172-180)" class="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none font-mono" />
+        <button type="button" onclick="selectQuickCopyTargetVehicles()" class="sm:col-span-2 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold transition">Cocher N°</button>
+        <select onchange="lineAssignmentsCopyMode = this.value;" class="sm:col-span-4 px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none">
+          <option value="replace" ${lineAssignmentsCopyMode === 'replace' ? 'selected' : ''}>Remplacer leurs affectations</option>
+          <option value="append" ${lineAssignmentsCopyMode === 'append' ? 'selected' : ''}>Ajouter à leurs affectations</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <input type="text" value="${escapeMagAttr(lineAssignmentsCopySearch)}" oninput="lineAssignmentsCopySearch = this.value; refreshLineAssignmentsCopyVehicleList();" placeholder="Filtrer la liste (n°, modèle, réseau...)" class="flex-1 min-w-[180px] px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none" />
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="toggleAllFilteredCopyVehicles(true)" class="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100">Tout cocher</button>
+          <button type="button" onclick="toggleAllFilteredCopyVehicles(false)" class="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold text-slate-500 hover:bg-slate-100">Tout décocher</button>
+        </div>
+      </div>
+
+      <div id="adm-copy-target-list" class="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-xl border border-amber-200/80 dark:border-amber-900/50">
+        ${renderCopyTargetVehiclesItemsHtml(filtered)}
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <span id="adm-copy-selected-count" class="text-[11px] font-bold text-amber-800 dark:text-amber-300">${selectedCount} véhicule(s) sélectionné(s)</span>
+        <button type="button" onclick="applyLineAssignmentsToSelectedVehicles()" ${validAssignments.length === 0 ? 'disabled' : ''} class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Appliquer aux véhicules cochés
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderCopyTargetVehiclesItemsHtml(filteredList) {
+  if (!filteredList || filteredList.length === 0) {
+    return `<p class="col-span-full text-[11px] text-slate-400 italic p-2 text-center">Aucun véhicule correspondant.</p>`;
+  }
+  return filteredList.slice(0, 120).map(v => {
+    const checked = selectedCopyTargetVehicleIds.has(v.id);
+    const curLines = Array.isArray(v.lines) && v.lines.length > 0 ? v.lines.slice(0, 2).join(', ') : 'Aucune';
+    return `
+      <label class="flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition text-xs ${checked ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-700' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-amber-300'}">
+        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCopyTargetVehicle('${escapeMagAttr(v.id)}', this.checked)" class="w-3.5 h-3.5 accent-emerald-600 flex-shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-slate-900 dark:text-white truncate">N° ${escapeMagAttr(v.number)} <span class="font-normal text-slate-500">• ${escapeMagAttr(v.model || '')}</span></div>
+          <div class="text-[10px] text-slate-400 truncate">${escapeMagAttr(v.network || '')} • Actuel : ${escapeMagAttr(curLines)}</div>
+        </div>
+      </label>
+    `;
+  }).join('');
+}
+
+function refreshLineAssignmentsCopyVehicleList() {
+  const listEl = document.getElementById('adm-copy-target-list');
+  const countEl = document.getElementById('adm-copy-selected-count');
+  if (listEl) {
+    listEl.innerHTML = renderCopyTargetVehiclesItemsHtml(getFilteredCopyTargetVehicles(editingVehicleId));
+  }
+  if (countEl) {
+    countEl.textContent = `${selectedCopyTargetVehicleIds.size} véhicule(s) sélectionné(s)`;
+  }
+}
+
+function toggleCopyTargetVehicle(id, checked) {
+  if (!id) return;
+  if (checked) selectedCopyTargetVehicleIds.add(id);
+  else selectedCopyTargetVehicleIds.delete(id);
+  refreshLineAssignmentsCopyVehicleList();
+}
+
+function toggleAllFilteredCopyVehicles(selectAll) {
+  const filtered = getFilteredCopyTargetVehicles(editingVehicleId);
+  filtered.forEach(v => {
+    if (selectAll) selectedCopyTargetVehicleIds.add(v.id);
+    else selectedCopyTargetVehicleIds.delete(v.id);
+  });
+  refreshLineAssignmentsCopyVehicleList();
+}
+
+function selectQuickCopyTargetVehicles() {
+  const raw = document.getElementById('adm-copy-quick-nums')?.value || '';
+  const tokens = raw.split(/[,;\s]+/).map(t => t.trim()).filter(Boolean);
+  if (tokens.length === 0) return;
+  const wantedNumbers = new Set();
+  tokens.forEach(tok => {
+    const rangeMatch = tok.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rangeMatch) {
+      const start = parseInt(rangeMatch[1], 10);
+      const end = parseInt(rangeMatch[2], 10);
+      if (Number.isFinite(start) && Number.isFinite(end) && Math.abs(end - start) <= 200) {
+        const lo = Math.min(start, end);
+        const hi = Math.max(start, end);
+        for (let n = lo; n <= hi; n++) wantedNumbers.add(String(n));
+      }
+    } else {
+      wantedNumbers.add(tok.toLowerCase());
+    }
+  });
+  let matched = 0;
+  (fleetData || []).forEach(v => {
+    if (!v || (editingVehicleId && (v.id === editingVehicleId || v.number === editingVehicleId))) return;
+    const numLow = String(v.number || '').trim().toLowerCase();
+    const numNoZero = numLow.replace(/^0+/, '');
+    if (wantedNumbers.has(numLow) || (numNoZero && wantedNumbers.has(numNoZero))) {
+      selectedCopyTargetVehicleIds.add(v.id);
+      matched++;
+    }
+  });
+  refreshLineAssignmentsCopyVehicleList();
+  showToast(matched > 0 ? `${matched} véhicule(s) coché(s) !` : 'Aucun numéro correspondant trouvé dans le parc.');
+}
+
+function applyLineAssignmentsToSelectedVehicles() {
+  if (!requireAdminPermission('vehicle')) return;
+  const sourcePayload = buildLineAssignmentsPayload(tempVehicleLineAssignments);
+  if (sourcePayload.validAssignments.length === 0) {
+    showToast('Renseignez au moins une affectation avant de copier.');
+    return;
+  }
+  if (selectedCopyTargetVehicleIds.size === 0) {
+    showToast('Sélectionnez au moins un véhicule cible.');
+    return;
+  }
+  const nowIso = new Date().toISOString();
+  let updatedCount = 0;
+  selectedCopyTargetVehicleIds.forEach(targetId => {
+    const idx = fleetData.findIndex(v => v && v.id === targetId);
+    if (idx === -1) return;
+    const v = fleetData[idx];
+    const combinedAssignments = lineAssignmentsCopyMode === 'append'
+      ? [...cloneLineAssignmentItems(getVehicleParsedAssignments(v)), ...cloneLineAssignmentItems(sourcePayload.validAssignments)]
+      : cloneLineAssignmentItems(sourcePayload.validAssignments);
+    const payload = buildLineAssignmentsPayload(combinedAssignments);
+    const cleanedHistory = (Array.isArray(v.history) ? v.history : [])
+      .filter(h => h && h.type !== 'line_assignments_meta' && h.type !== 'last_modified');
+    cleanedHistory.push({ type: 'last_modified', at: nowIso });
+    if (payload.assignmentMetaItems.length > 0) {
+      cleanedHistory.push({ type: 'line_assignments_meta', items: payload.assignmentMetaItems });
+    }
+    fleetData[idx] = {
+      ...v,
+      lines: payload.lines,
+      history: cleanedHistory,
+      updated_at: nowIso
+    };
+    if (typeof saveVehicleToSupabase === 'function') {
+      saveVehicleToSupabase(fleetData[idx]);
+    }
+    updatedCount++;
+  });
+  if (updatedCount > 0) {
+    localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+    if (typeof renderFleet === 'function') renderFleet();
+    showLineAssignmentsCopyPanel = false;
+    selectedCopyTargetVehicleIds = new Set();
+    refreshLineAssignmentsPanels();
+    showToast(`Affectations copiées vers ${updatedCount} véhicule(s) !`);
+  }
 }
 
 function toggleLineAssignmentCustomizer(idx) {
@@ -2624,9 +3031,18 @@ function updateExtraPhotoField(idx, field, value) {
   }
 }
 
-function handleSaveVehicle(e, editId) {
+async function handleSaveVehicle(e, editId) {
   e.preventDefault();
   if (!requireAdminPermission('vehicle')) return;
+
+  if (editId && typeof checkSupabaseEditConflict === 'function') {
+    const conflict = await checkSupabaseEditConflict('vehicles', editId);
+    if (!conflict.ok) {
+      loadVehicleForEdit(editId);
+      renderAdminModalContent();
+      return;
+    }
+  }
 
   const network = document.getElementById('adm-network').value.trim() || 'Twisto';
   const num = document.getElementById('adm-number').value.trim();
@@ -2655,7 +3071,7 @@ function handleSaveVehicle(e, editId) {
   const vin = document.getElementById('adm-vin').value.trim();
   const deliveryDate = document.getElementById('adm-delivery-date').value || document.getElementById('adm-service-date').value;
   const serviceDate = document.getElementById('adm-service-date').value || new Date().toISOString().split('T')[0];
-  const author = document.getElementById('adm-author').value.trim() || 'Alexs_14';
+  const author = document.getElementById('adm-author').value.trim();
   const rawPhotoVal = document.getElementById('adm-photo').value.trim();
   const photo = rawPhotoVal && !rawPhotoVal.includes('no-photo-bus-tram.jpg') ? rawPhotoVal : '';
   const notes = document.getElementById('adm-notes').value.trim();
@@ -2690,32 +3106,7 @@ function handleSaveVehicle(e, editId) {
   cleanGirouettes.forEach(g => addPresetItem('girouettes', g.label));
 
   const fullModelName = brand && !modelOnly.startsWith(brand) ? `${brand} ${modelOnly}` : modelOnly;
-  const validAssignments = (tempVehicleLineAssignments || [])
-    .filter(item => item && item.lines && item.lines.trim().length > 0);
-  const lines = validAssignments.map(item => {
-    const l = item.lines.trim();
-    const p = (item.period || '').trim();
-    if (item.status === 'past') {
-      if (p) {
-        const hasEndMarker = /[-–→]|\bau\b|ancien/i.test(p);
-        return hasEndMarker ? `${l} (${p})` : `${l} (${p} - Ancien)`;
-      }
-      return `${l} (Ancien)`;
-    }
-    return p ? `${l} (${p})` : l;
-  });
-
-  const assignmentMetaItems = validAssignments
-    .map((item, i) => ({
-      raw: lines[i],
-      lines: item.lines.trim(),
-      network: (item.network || '').trim(),
-      customBg: item.customBg || '',
-      customText: item.customText || '#FFFFFF',
-      shape: item.shape || 'square',
-      logoUrl: (item.logoUrl || '').trim()
-    }))
-    .filter(m => m.network || m.customBg || m.logoUrl || (m.shape && m.shape !== 'square'));
+  const { lines, assignmentMetaItems } = buildLineAssignmentsPayload(tempVehicleLineAssignments);
 
   const hiddenMetaTypes = new Set([
     'operator_current', 'operator_past', 'photo_gallery', 'photo_main_meta',
@@ -2800,7 +3191,7 @@ function handleSaveVehicle(e, editId) {
   const mainPhotoDate = (document.getElementById('adm-photo-date')?.value || '').trim();
   const mainPhotoNetwork = (document.getElementById('adm-photo-network')?.value || '').trim();
   const mainPhotoInfo = (document.getElementById('adm-photo-info')?.value || '').trim();
-  if (photo && (mainPhotoLine || mainPhotoDate || mainPhotoNetwork || mainPhotoInfo)) {
+  if (photo && (author || mainPhotoLine || mainPhotoDate || mainPhotoNetwork || mainPhotoInfo)) {
     baseHistory.push({
       type: 'photo_main_meta',
       date: mainPhotoDate || serviceDate,
@@ -2936,6 +3327,7 @@ function handleSaveVehicle(e, editId) {
   if (typeof populateDynamicNetworkFilters === 'function') populateDynamicNetworkFilters();
   renderFleet();
   vehicleAdminSubView = 'list';
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('vehicles');
   renderAdminModalContent();
 
   if (editId) {
@@ -2965,6 +3357,11 @@ function handleDeleteVehicle(vehicleId) {
 
 function loadLineForEdit(id) {
   const line = linesData.find(l => l.id === id || l.number === id);
+  if (line && typeof setCollabEditingSession === 'function') {
+    setCollabEditingSession('lines', line.id, line.updated_at || line.updatedAt);
+  } else if (typeof clearCollabEditingSession === 'function') {
+    clearCollabEditingSession('lines');
+  }
   if (line && line.stops) {
     tempLineStops = [...line.stops];
   } else {
@@ -3057,8 +3454,9 @@ function getLineListHtml() {
 }
 
 function renderAdminLineRow(l, idx = 0, total = linesData.length) {
+  const archived = typeof isLineArchived === 'function' ? isLineArchived(l) : false;
   return `
-    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition ${archived ? 'bg-amber-50/40 dark:bg-amber-950/10' : ''}">
       <td class="py-2.5 px-3">
         <div class="flex items-center gap-1">
           <button type="button" onclick="moveAdminLineOrder('${l.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 disabled:opacity-30 transition" title="Monter">
@@ -3074,7 +3472,12 @@ function renderAdminLineRow(l, idx = 0, total = linesData.length) {
           ${l.number}
         </span>
       </td>
-      <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white">${l.name}</td>
+      <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span>${l.name}</span>
+          ${archived ? `<span class="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10px] font-extrabold">Ancienne</span>` : ''}
+        </div>
+      </td>
       <td class="py-2.5 px-3 font-semibold text-slate-500">${l.category}</td>
       <td class="py-2.5 px-3 truncate max-w-xs">${l.terminusA} ↔ ${l.terminusB}</td>
       <td class="py-2.5 px-3 font-semibold">${l.stops ? l.stops.length : l.stopsCount || 0} arrêts</td>
@@ -3137,6 +3540,7 @@ function filterAdminLineList(q) {
 
 function startNewLineForm() {
   editingLineId = null;
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('lines');
   tempLineStops = ["Terminus A", "Arrêt intermédiaire 1", "Arrêt intermédiaire 2", "Terminus B"];
   tempLinePastOperators = [];
   tempLineOldPlans = [];
@@ -3179,7 +3583,7 @@ function getLineFormHtml(editId = null) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Indice de Ligne *</label>
-            <input type="text" id="adm-line-num" required value="${l ? l.number : ''}" placeholder="ex: T1, 12, N1" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold" />
+            <input type="text" id="adm-line-num" required value="${l ? l.number : ''}" oninput="updateAdminLineBadgePreview()" placeholder="ex: T1, 12, N1" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-bold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nom complet de la Ligne *</label>
@@ -3215,17 +3619,74 @@ function getLineFormHtml(editId = null) {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Couleur Badge</label>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Couleur Badge (Fond)</label>
             <div class="flex items-center gap-2">
-              <input type="color" id="adm-line-color" value="${l ? l.color : '#00875A'}" onchange="document.getElementById('adm-line-color-hex').value = this.value" class="w-10 h-9 p-0 border border-slate-300 rounded-lg cursor-pointer bg-transparent" />
-              <input type="text" id="adm-line-color-hex" value="${l ? l.color : '#00875A'}" oninput="document.getElementById('adm-line-color').value = this.value" class="w-full px-2 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" />
+              <input type="color" id="adm-line-color" value="${l && l.color ? l.color : '#00875A'}" oninput="document.getElementById('adm-line-color-hex').value = this.value; updateAdminLineBadgePreview();" class="w-10 h-9 p-0 border border-slate-300 rounded-lg cursor-pointer bg-transparent flex-shrink-0" />
+              <input type="text" id="adm-line-color-hex" value="${l && l.color ? l.color : '#00875A'}" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)){ document.getElementById('adm-line-color').value = this.value; } updateAdminLineBadgePreview();" class="w-full px-2 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Fréquence horaire</label>
-            <input type="text" id="adm-line-freq" value="${l ? l.frequency : '10 min'}" placeholder="ex: 4 à 6 min, 10 min" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">Couleur du chiffre / texte</label>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] text-slate-400">Aperçu :</span>
+                <span id="adm-line-badge-preview" class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold shadow-sm" style="background-color: ${l && l.color ? l.color : '#00875A'}; color: ${l && l.textColor ? l.textColor : '#FFFFFF'};">${l ? l.number : '1'}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="color" id="adm-line-text-color" value="${l && l.textColor ? l.textColor : '#FFFFFF'}" oninput="document.getElementById('adm-line-text-color-hex').value = this.value; updateAdminLineBadgePreview();" class="w-10 h-9 p-0 border border-slate-300 rounded-lg cursor-pointer bg-transparent flex-shrink-0" />
+              <input type="text" id="adm-line-text-color-hex" value="${l && l.textColor ? l.textColor : '#FFFFFF'}" oninput="if(/^#[0-9A-Fa-f]{6}$/.test(this.value)){ document.getElementById('adm-line-text-color').value = this.value; } updateAdminLineBadgePreview();" class="flex-1 min-w-0 px-2 py-2 text-xs font-mono bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" />
+              <button type="button" onclick="setAdminLineTextColorPreset('#FFFFFF')" class="px-2 py-2 text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-100" title="Texte Blanc">Blanc</button>
+              <button type="button" onclick="setAdminLineTextColorPreset('#0F172A')" class="px-2 py-2 text-[11px] font-bold bg-slate-900 text-white border border-slate-700 rounded-xl hover:bg-slate-800" title="Texte Noir">Noir</button>
+            </div>
           </div>
         </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Fréquence horaire (Semaine)</label>
+            <input type="text" id="adm-line-freq" value="${l ? escapeMagAttr(l.frequency || '') : '10 min'}" placeholder="ex: 4 à 6 min, 10 min" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Fréquence week-end (Sam. / Dim.)</label>
+            ${(() => {
+              const wkFreq = l
+                ? (l.weekendFrequency || l.frequencyWeekend || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.weekendFrequency : '') || '')
+                : '';
+              return `<input type="text" id="adm-line-freq-weekend" value="${escapeMagAttr(wkFreq)}" placeholder="ex: Sam. 15 min • Dim. 30 min" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />`;
+            })()}
+          </div>
+        </div>
+
+        <!-- Statut d'exploitation (Actuelle vs Ancienne ligne archivée) -->
+        ${(() => {
+          const arch = (l && typeof getLineArchiveMeta === 'function')
+            ? getLineArchiveMeta(l)
+            : { archived: false, retiredPeriod: '', retiredNote: '' };
+          return `
+            <div class="p-3 rounded-xl border ${arch.archived ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'} space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Statut de la ligne</label>
+                  <select id="adm-line-archived" onchange="document.getElementById('adm-line-archive-fields').classList.toggle('hidden', this.value !== 'archived')" class="w-full px-2.5 py-2 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+                    <option value="active" ${!arch.archived ? 'selected' : ''}>🟢 Actuelle (En service)</option>
+                    <option value="archived" ${arch.archived ? 'selected' : ''}>📜 Ancienne ligne (Plus exploitée)</option>
+                  </select>
+                </div>
+                <div id="adm-line-archive-fields" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 ${arch.archived ? '' : 'hidden'}">
+                  <div>
+                    <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Période d'exploitation / fin</label>
+                    <input type="text" id="adm-line-retired-period" value="${escapeMagAttr(arch.retiredPeriod)}" placeholder="ex: 2014 - Août 2023" class="w-full px-2.5 py-2 text-xs bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Remplacée par / Note</label>
+                    <input type="text" id="adm-line-retired-note" value="${escapeMagAttr(arch.retiredNote)}" placeholder="ex: Remplacée par la ligne 12" class="w-full px-2.5 py-2 text-xs bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl outline-none" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
 
         <!-- Matériel engagé (Sélectionnable par type/modèle) -->
         <div class="pt-2 space-y-2">
@@ -3493,9 +3954,37 @@ function updateLinePastOperatorField(idx, field, value) {
   }
 }
 
-function handleSaveLine(e, editId) {
+function updateAdminLineBadgePreview() {
+  const prev = document.getElementById('adm-line-badge-preview');
+  if (!prev) return;
+  const num = (document.getElementById('adm-line-num')?.value || '').trim() || '1';
+  const bg = (document.getElementById('adm-line-color-hex')?.value || document.getElementById('adm-line-color')?.value || '#00875A').trim();
+  const fg = (document.getElementById('adm-line-text-color-hex')?.value || document.getElementById('adm-line-text-color')?.value || '#FFFFFF').trim();
+  prev.textContent = num;
+  prev.style.backgroundColor = bg;
+  prev.style.color = fg;
+}
+
+function setAdminLineTextColorPreset(hex) {
+  const picker = document.getElementById('adm-line-text-color');
+  const hexEl = document.getElementById('adm-line-text-color-hex');
+  if (picker) picker.value = hex;
+  if (hexEl) hexEl.value = hex;
+  updateAdminLineBadgePreview();
+}
+
+async function handleSaveLine(e, editId) {
   e.preventDefault();
   if (!requireAdminPermission('line')) return;
+
+  if (editId && typeof checkSupabaseEditConflict === 'function') {
+    const conflict = await checkSupabaseEditConflict('lines', editId);
+    if (!conflict.ok) {
+      loadLineForEdit(editId);
+      renderAdminModalContent();
+      return;
+    }
+  }
 
   const num = document.getElementById('adm-line-num').value.trim();
   const name = document.getElementById('adm-line-name').value.trim();
@@ -3503,8 +3992,13 @@ function handleSaveLine(e, editId) {
   const planDate = document.getElementById('adm-line-plandate').value.trim() || '1er Septembre 2025 (Édition 2025/2026)';
   const termA = document.getElementById('adm-line-termA').value.trim();
   const termB = document.getElementById('adm-line-termB').value.trim();
-  const color = document.getElementById('adm-line-color').value;
+  const color = (document.getElementById('adm-line-color-hex')?.value || document.getElementById('adm-line-color')?.value || '#00875A').trim();
+  const textColor = (document.getElementById('adm-line-text-color-hex')?.value || document.getElementById('adm-line-text-color')?.value || '#FFFFFF').trim();
   const freq = document.getElementById('adm-line-freq').value.trim() || '10 min';
+  const weekendFreq = (document.getElementById('adm-line-freq-weekend')?.value || '').trim();
+  const isArchived = document.getElementById('adm-line-archived')?.value === 'archived';
+  const retiredPeriod = isArchived ? (document.getElementById('adm-line-retired-period')?.value || '').trim() : '';
+  const retiredNote = isArchived ? (document.getElementById('adm-line-retired-note')?.value || '').trim() : '';
   const stopsRaw = document.getElementById('adm-line-stops').value.trim();
   const desc = document.getElementById('adm-line-desc').value.trim() || `Liaison régulière reliant ${termA} à ${termB}.`;
   const lineOpEl = document.getElementById('adm-line-operator');
@@ -3541,12 +4035,16 @@ function handleSaveLine(e, editId) {
     type: category === 'Tramway' ? 'Tramway' : (category.includes('Flex') || category.includes('Navette') ? 'Minibus' : 'Bus'),
     category: category,
     color: color,
-    textColor: '#FFFFFF',
+    textColor: textColor,
     terminusA: termA,
     terminusB: termB,
     stationsCount: stops.length,
     stopsCount: stops.length,
     frequency: freq,
+    weekendFrequency: weekendFreq,
+    archived: isArchived,
+    retiredPeriod: retiredPeriod,
+    retiredNote: retiredNote,
     planDate: planDate,
     planUrl: '',
     schedulePdfUrl: '',
@@ -3558,10 +4056,15 @@ function handleSaveLine(e, editId) {
       currentSince: lineSince,
       pastOperators: pastOpsClean,
       oldPlans: oldPlansClean,
+      weekendFrequency: weekendFreq,
+      archived: isArchived,
+      retiredPeriod: retiredPeriod,
+      retiredNote: retiredNote,
       ...(existingRouteConfig ? { routeConfig: existingRouteConfig } : {})
     },
     description: desc,
-    history: (existingLine && existingLine.history) || `Ligne du réseau Twisto.`
+    history: (existingLine && existingLine.history) || `Ligne du réseau Twisto.`,
+    updated_at: new Date().toISOString()
   };
 
   const existingIdx = linesData.findIndex(l => l.id === lineObj.id || l.number === num);
@@ -3580,6 +4083,7 @@ function handleSaveLine(e, editId) {
   }
   renderLines();
   lineAdminSubView = 'list';
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('lines');
   renderAdminModalContent();
 }
 
@@ -3608,6 +4112,9 @@ function startEditGalleryPhoto(id) {
   if (!rawPhoto) return;
   const photo = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawPhoto) : rawPhoto;
   editingPhotoId = id;
+  if (typeof setCollabEditingSession === 'function') {
+    setCollabEditingSession('gallery', photo.id, photo.updated_at || photo.updatedAt);
+  }
   tempPhotoEditMeta = {
     network: photo.network || '',
     line: photo.line || '',
@@ -3622,6 +4129,7 @@ function startEditGalleryPhoto(id) {
 
 function cancelEditGalleryPhoto() {
   editingPhotoId = null;
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('gallery');
   tempPhotoEditMeta = { network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '' };
   renderAdminModalContent();
 }
@@ -3632,7 +4140,7 @@ function getPhotoTabContentHtml() {
   const rawEdit = editingPhotoId ? photos.find(p => p && p.id === editingPhotoId) : null;
   const editPhoto = rawEdit ? (typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawEdit) : rawEdit) : null;
   const curTitle = editPhoto ? (editPhoto.title || '') : '';
-  const curAuthor = editPhoto ? (editPhoto.author || 'Alexs_14') : (getAdminUsername() || 'Alexs_14');
+  const curAuthor = editPhoto ? (editPhoto.author !== undefined && editPhoto.author !== null ? editPhoto.author : '') : (getAdminUsername() || 'Alexs_14');
   const curLoc = editPhoto ? (editPhoto.displayLocation || editPhoto.location || '') : '';
   const curDate = editPhoto ? (editPhoto.date || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0];
   const curUrl = editPhoto ? (editPhoto.url || '') : '';
@@ -3780,9 +4288,16 @@ function getPhotoTabContentHtml() {
   `;
 }
 
-function handleSaveGalleryPhoto(e, editId) {
+async function handleSaveGalleryPhoto(e, editId) {
   e.preventDefault();
   if (!requireAdminPermission('photo')) return;
+  if (editId && typeof checkSupabaseEditConflict === 'function') {
+    const conflict = await checkSupabaseEditConflict('gallery', editId);
+    if (!conflict.ok) {
+      startEditGalleryPhoto(editId);
+      return;
+    }
+  }
   const title = document.getElementById('adm-photo-title').value.trim();
   const author = document.getElementById('adm-photo-author').value.trim();
   const loc = document.getElementById('adm-photo-loc').value.trim();
@@ -3831,8 +4346,60 @@ function handleSaveGalleryPhoto(e, editId) {
   if (typeof saveGalleryToSupabase === 'function') {
     saveGalleryToSupabase(photoObj);
   }
+  if (typeof fleetData !== 'undefined' && Array.isArray(fleetData) && url) {
+    let fleetSynced = false;
+    fleetData.forEach(v => {
+      if (!v) return;
+      let vChanged = false;
+      if (v.photo && String(v.photo).trim() === url) {
+        v.photoAuthor = author;
+        if (!Array.isArray(v.history)) v.history = [];
+        const mainMeta = v.history.find(h => h && h.type === 'photo_main_meta');
+        if (mainMeta) {
+          mainMeta.author = author;
+          if (info) mainMeta.info = info;
+          if (line) mainMeta.line = line;
+          if (network) mainMeta.network = network;
+          if (date) mainMeta.date = date;
+        } else {
+          v.history.push({
+            type: 'photo_main_meta',
+            date: date || v.serviceDate || '',
+            line,
+            network,
+            info,
+            author,
+            event: `Photo principale${line ? ` (${line})` : ''}`
+          });
+        }
+        vChanged = true;
+      }
+      if (Array.isArray(v.history)) {
+        v.history.forEach(h => {
+          if (h && h.type === 'photo_gallery' && String(h.url || '').trim() === url) {
+            h.author = author;
+            if (info) h.info = info;
+            if (line) h.line = line;
+            if (network) h.network = network;
+            if (date) h.date = date;
+            h.event = `Photo ajoutée (${author || 'Spotteur'})`;
+            vChanged = true;
+          }
+        });
+      }
+      if (vChanged) {
+        fleetSynced = true;
+        if (typeof saveVehicleToSupabase === 'function') saveVehicleToSupabase(v);
+      }
+    });
+    if (fleetSynced) {
+      localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+      if (typeof renderFleet === 'function') renderFleet();
+    }
+  }
   if (typeof renderGallery === 'function') renderGallery();
   editingPhotoId = null;
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('gallery');
   tempPhotoEditMeta = { network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '' };
   renderAdminModalContent();
   showToast(editId ? "Photo modifiée avec succès !" : "Photo enregistrée dans la galerie !");
@@ -3889,6 +4456,9 @@ function startEditNewsArticle(id) {
   const article = (newsData || []).find(n => n && n.id === id);
   if (!article) return;
   editingNewsId = id;
+  if (typeof setCollabEditingSession === 'function') {
+    setCollabEditingSession('news', article.id, article.updated_at || article.updatedAt);
+  }
   const meta = typeof getNewsArticleMeta === 'function'
     ? getNewsArticleMeta(article)
     : (typeof parseNewsMetaFromBadgeColor === 'function' ? parseNewsMetaFromBadgeColor(article.badgeColor) : {});
@@ -3909,6 +4479,7 @@ function startEditNewsArticle(id) {
 
 function cancelEditNewsArticle() {
   editingNewsId = null;
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('news');
   resetTempNewsMeta();
   renderAdminModalContent();
 }
@@ -4168,9 +4739,16 @@ function getMagArticlesAdminHtml() {
   `;
 }
 
-function handleSaveNewsArticle(e, editId) {
+async function handleSaveNewsArticle(e, editId) {
   e.preventDefault();
   if (!requireAdminPermission('news')) return;
+  if (editId && typeof checkSupabaseEditConflict === 'function') {
+    const conflict = await checkSupabaseEditConflict('news', editId);
+    if (!conflict.ok) {
+      startEditNewsArticle(editId);
+      return;
+    }
+  }
   const title = document.getElementById('adm-art-title').value.trim();
   const cat = document.getElementById('adm-art-cat').value.trim();
   const badge = document.getElementById('adm-art-badge').value.trim();
@@ -4241,6 +4819,7 @@ function handleSaveNewsArticle(e, editId) {
   }
   if (typeof renderNews === 'function') renderNews();
   editingNewsId = null;
+  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('news');
   resetTempNewsMeta();
   renderAdminModalContent();
   showToast(isEditing ? "Article modifié avec succès (mention ajoutée) !" : "Article publié avec succès !");
@@ -5125,7 +5704,10 @@ function getBackupTabContentHtml() {
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
           <button type="button" id="btn-sync-all-supabase" onclick="handleTransferAllToSupabase()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-emerald-700/20">
-            <i data-lucide="cloud-upload" class="w-4 h-4"></i> Transférer toutes les données vers Supabase
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i> Fusionner &amp; Envoyer vers Supabase
+          </button>
+          <button type="button" onclick="if(typeof refreshAllFromSupabase==='function') refreshAllFromSupabase();" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-sky-900/20">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Actualiser depuis Supabase
           </button>
           <a href="supabase_setup_and_data.sql" download class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition flex items-center gap-2 border border-slate-700">
             <i data-lucide="file-code" class="w-4 h-4 text-emerald-400"></i> Télécharger le script SQL (Création tables & données)
@@ -5311,15 +5893,20 @@ async function handleTransferAllToSupabase() {
 
     const report = await transferAllDataToSupabase((msg, pct) => {
       if (statusEl) statusEl.innerText = `[${pct}%] ${msg}`;
-    });
+    }, { safeMerge: true });
 
-    alert(`Transfert réussi sur Supabase !\n\n` +
-      `- Flotte : ${report.vehicles} véhicules\n` +
-      `- Lignes : ${report.lines} lignes\n` +
-      `- Actualités : ${report.news} articles\n` +
-      `- Mouvements : ${report.movements} mouvements\n` +
-      `- Galerie : ${report.gallery} photos\n\n` +
-      `Vos données sont désormais hébergées et synchronisées en direct sur Supabase.`);
+    const protectedMsg = report.skippedNewer > 0
+      ? `\n- Protégées (plus récentes chez un collègue) : ${report.skippedNewer} fiche(s) conservée(s)`
+      : '';
+
+    alert(`Synchronisation sécurisée réussie sur Supabase !\n\n` +
+      `- Flotte : ${report.vehicles} véhicule(s) envoyé(s)\n` +
+      `- Lignes : ${report.lines} ligne(s) envoyée(s)\n` +
+      `- Actualités : ${report.news} article(s) envoyé(s)\n` +
+      `- Mouvements : ${report.movements} mouvement(s) envoyé(s)\n` +
+      `- Galerie : ${report.gallery} photo(s) envoyée(s)` +
+      protectedMsg +
+      `\n\nLes modifications récentes de vos collègues ont été préservées et récupérées.`);
 
     if (statusEl) statusEl.innerText = "✅ Synchronisation réussie ! Données en ligne sur Supabase.";
   } catch (err) {
@@ -6129,6 +6716,9 @@ let currentDragStopIdx = null;
 function loadPlanEditorStateFromLine(line) {
   if (!line) return;
   _planEditorLoadedLineId = line.id;
+  if (typeof setCollabEditingSession === 'function') {
+    setCollabEditingSession('lines', line.id, line.updated_at || line.updatedAt);
+  }
   planEditorPreviewDir = 'forward';
   currentEditingStops = line.stops ? [...line.stops] : [line.terminusA, line.terminusB];
   currentEditingConnections = line.connections ? JSON.parse(JSON.stringify(line.connections)) : {};
@@ -6182,8 +6772,11 @@ function getPlanEditorTabContentHtml() {
             Choisissez le type de parcours (linéaire, circulaire, en Y, desserte partielle), gérez les arrêts importants, correspondances et PMR.
           </p>
         </div>
-        <!-- Line Selector dropdown -->
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <!-- Line Selector dropdown & Plan Scanner trigger -->
+        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+          <button type="button" onclick="if(typeof togglePlanScannerPanel==='function') togglePlanScannerPanel();" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition shadow-sm whitespace-nowrap" title="Importer automatiquement les arrêts depuis une photo, une image ou un PDF">
+            <i data-lucide="scan-line" class="w-4 h-4"></i> Scanner un plan (Photo / PDF)
+          </button>
           <label class="text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">Ligne :</label>
           <select id="pe-line-select" onchange="handlePlanEditorLineChange(this.value)" class="w-full sm:w-60 px-3 py-2 text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
             ${linesData.map(l => `
@@ -6193,6 +6786,10 @@ function getPlanEditorTabContentHtml() {
             `).join('')}
           </select>
         </div>
+      </div>
+
+      <div id="pe-scanner-panel-host">
+        ${typeof renderPlanScannerPanelHtml === 'function' ? renderPlanScannerPanelHtml() : ''}
       </div>
 
       <!-- Type de parcours / Configuration du plan -->
@@ -6892,10 +7489,20 @@ function refreshPlanEditorUi() {
   lucide.createIcons();
 }
 
-function savePlanEditorChanges() {
+async function savePlanEditorChanges() {
   if (!requireAdminPermission('plan_editor')) return;
   const line = linesData.find(l => l.id === selectedPlanLineId);
   if (!line) return;
+
+  if (typeof checkSupabaseEditConflict === 'function') {
+    const conflict = await checkSupabaseEditConflict('lines', line.id);
+    if (!conflict.ok) {
+      const freshLine = linesData.find(l => l.id === selectedPlanLineId);
+      if (freshLine) loadPlanEditorStateFromLine(freshLine);
+      refreshPlanEditorUi();
+      return;
+    }
+  }
 
   const validFromInput = document.getElementById('pe-valid-from');
   const validUntilInput = document.getElementById('pe-valid-until');
@@ -6922,11 +7529,15 @@ function savePlanEditorChanges() {
 
   if (validFromInput) line.validFrom = validFromInput.value.trim();
   if (validUntilInput) line.validUntil = validUntilInput.value.trim();
+  line.updated_at = new Date().toISOString();
 
   localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
   localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
   if (typeof saveLineToSupabase === 'function') {
     saveLineToSupabase(line);
+  }
+  if (typeof setCollabEditingSession === 'function') {
+    setCollabEditingSession('lines', line.id, line.updated_at);
   }
   if (typeof renderLines === 'function') renderLines();
   refreshPlanEditorUi();

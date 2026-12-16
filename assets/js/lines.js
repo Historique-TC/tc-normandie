@@ -83,6 +83,29 @@ function saveLinesDisplayConfig(cfg, syncCloud = true) {
   }
 }
 
+function isLineArchived(line) {
+  if (!line || typeof line !== "object") return false;
+  if (line.archived === true) return true;
+  const st = String(line.status || "").trim().toLowerCase();
+  if (["ancienne", "archivée", "archivee", "supprimée", "supprimee", "inactive"].includes(st)) return true;
+  if (String(line.category || "").trim().toLowerCase() === "ancienne") return true;
+  const kc = (line.keyConnections && !Array.isArray(line.keyConnections) && typeof line.keyConnections === "object")
+    ? line.keyConnections
+    : null;
+  return !!(kc && kc.archived === true);
+}
+
+function getLineArchiveMeta(line) {
+  const kc = (line && line.keyConnections && !Array.isArray(line.keyConnections) && typeof line.keyConnections === "object")
+    ? line.keyConnections
+    : {};
+  return {
+    archived: isLineArchived(line),
+    retiredPeriod: String((line && line.retiredPeriod) || kc.retiredPeriod || "").trim(),
+    retiredNote: String((line && line.retiredNote) || kc.retiredNote || "").trim()
+  };
+}
+
 function doesLineMatchCategoryFilter(line, category) {
   const cat = String(category || "all").trim();
   if (!cat || cat.toLowerCase() === "all") return true;
@@ -148,7 +171,7 @@ function renderLinesFilterBar(cfg = null) {
     const isActive = activeLineCategory === f.category;
     const safeCat = String(f.category || "all").replace(/'/g, "\\'");
     const count = c.showCounts && Array.isArray(linesData)
-      ? linesData.filter(l => doesLineMatchCategoryFilter(l, f.category)).length
+      ? linesData.filter(l => !isLineArchived(l) && doesLineMatchCategoryFilter(l, f.category)).length
       : null;
     return `<button onclick="filterLinesByCategory('${safeCat}', this)" class="line-category-btn ${isActive ? "active" : ""} px-3 py-1.5 rounded-xl font-bold transition">${escapeLineHtml(f.label)}${count !== null ? ` <span class="opacity-75 text-[10px]">(${count})</span>` : ""}</button>`;
   }).join("");
@@ -242,15 +265,37 @@ const LINE_COLORS = {
 };
 
 function getLineBadgeStyle(ref) {
+  const refStr = String(ref || '').trim();
+  const refLow = refStr.toLowerCase();
+  if (typeof linesData !== 'undefined' && Array.isArray(linesData)) {
+    const matched = linesData.find(l => l && (
+      String(l.number || '').trim().toLowerCase() === refLow ||
+      String(l.id || '').trim().toLowerCase() === refLow ||
+      String(l.name || '').trim().toLowerCase() === refLow
+    ));
+    if (matched && matched.color) {
+      return { bg: matched.color, text: matched.textColor || '#FFFFFF' };
+    }
+  }
   const key = Object.keys(LINE_COLORS).find(k =>
-    k.toLowerCase() === ref.toLowerCase() ||
-    ref.toLowerCase().includes(k.toLowerCase())
+    k.toLowerCase() === refLow ||
+    refLow.includes(k.toLowerCase())
   );
   if (key) return LINE_COLORS[key];
   let hash = 0;
-  for (let i = 0; i < ref.length; i++) hash = ref.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < refStr.length; i++) hash = refStr.charCodeAt(i) + ((hash << 5) - hash);
   const hue = Math.abs(hash) % 360;
   return { bg: `hsl(${hue},60%,38%)`, text: "#fff" };
+}
+
+function getLineWeekendFrequency(line) {
+  if (!line || typeof line !== 'object') return '';
+  const direct = line.weekendFrequency || line.frequencyWeekend || '';
+  if (direct && String(direct).trim()) return String(direct).trim();
+  const kc = (line.keyConnections && !Array.isArray(line.keyConnections) && typeof line.keyConnections === 'object')
+    ? line.keyConnections
+    : null;
+  return kc && kc.weekendFrequency ? String(kc.weekendFrequency).trim() : '';
 }
 
 function getLineCardTitle(line) {
@@ -344,97 +389,184 @@ function filterLinesByCategory(category, btnEl) {
 
 function renderLines() {
   const container = document.getElementById("lines-container");
+  const oldCountEl = document.getElementById("lines-old-count");
+  const oldCount = Array.isArray(linesData) ? linesData.filter(l => isLineArchived(l)).length : 0;
+  if (oldCountEl) oldCountEl.textContent = String(oldCount);
+
+  if (container) {
+    const displayCfg = getLinesDisplayConfig();
+    applyLinesDisplayConfig(displayCfg);
+    linesData = sortLinesByOrder(linesData);
+
+    const activeLines = linesData.filter(l => !isLineArchived(l));
+    const filtered = activeLines.filter(line => doesLineMatchCategoryFilter(line, activeLineCategory));
+
+    container.className = "space-y-10";
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800"><p class="text-lg font-bold text-slate-500">Aucune ligne active dans cette catégorie.</p></div>`;
+    } else {
+      const gridVariantCls = displayCfg.viewLayout === "compact"
+        ? "naotc-grid naotc-grid-compact"
+        : (displayCfg.viewLayout === "grid2" ? "naotc-grid naotc-grid-2" : "naotc-grid");
+
+      const expandLine6Variants = (list) => {
+        const out = [];
+        list.forEach(l => {
+          if (l.id === "6" || l.number === "6") {
+            out.push({
+              ...l,
+              id: l.id,
+              number: "6A",
+              customTitle: "6A HÉROUVILLE Saint-Clair",
+              color: l.color || "#FFDD00",
+              textColor: l.textColor || "#000000"
+            });
+            out.push({
+              ...l,
+              id: l.id,
+              number: "6B",
+              customTitle: "6B HÉROUVILLE Saint-Clair",
+              color: l.color || "#FFDD00",
+              textColor: l.textColor || "#000000"
+            });
+          } else {
+            out.push(l);
+          }
+        });
+        return out;
+      };
+
+      let html = "";
+
+      if (!displayCfg.groupByMode) {
+        const allExpanded = expandLine6Variants(filtered);
+        html += `
+          <section>
+            <div class="${gridVariantCls}">
+              ${allExpanded.map(l => renderNaotcSelectorCard(l)).join("")}
+            </div>
+          </section>
+        `;
+      } else {
+        const tramLines = filtered.filter(l => l.category === "Tramway");
+        const busLines = filtered.filter(l => l.category !== "Tramway");
+
+        if (tramLines.length > 0) {
+          html += `
+            <section>
+              <h3 class="naotc-section-title">Lignes du réseau Tramway</h3>
+              <div class="${gridVariantCls}">
+                ${tramLines.map(l => renderNaotcSelectorCard(l)).join("")}
+              </div>
+            </section>
+          `;
+        }
+
+        if (busLines.length > 0) {
+          const busListToRender = expandLine6Variants(busLines);
+          html += `
+            <section>
+              <h3 class="naotc-section-title">Lignes du réseau Bus</h3>
+              <div class="${gridVariantCls}">
+                ${busListToRender.map(l => renderNaotcSelectorCard(l)).join("")}
+              </div>
+            </section>
+          `;
+        }
+      }
+
+      container.innerHTML = html;
+    }
+  }
+
+  renderOldLines();
+  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
+  lucide.createIcons();
+}
+
+function renderOldLines() {
+  const container = document.getElementById("old-lines-container");
   if (!container) return;
 
-  const displayCfg = getLinesDisplayConfig();
-  applyLinesDisplayConfig(displayCfg);
-  linesData = sortLinesByOrder(linesData);
+  const query = (document.getElementById("old-lines-search")?.value || "").trim().toLowerCase();
+  const archivedLines = (Array.isArray(linesData) ? linesData : []).filter(l => isLineArchived(l));
+  const filtered = archivedLines.filter(l => {
+    if (!query) return true;
+    const meta = getLineArchiveMeta(l);
+    return String(l.number || "").toLowerCase().includes(query) ||
+      String(l.name || "").toLowerCase().includes(query) ||
+      String(l.terminusA || "").toLowerCase().includes(query) ||
+      String(l.terminusB || "").toLowerCase().includes(query) ||
+      String(l.category || "").toLowerCase().includes(query) ||
+      meta.retiredPeriod.toLowerCase().includes(query) ||
+      meta.retiredNote.toLowerCase().includes(query);
+  });
 
-  const filtered = linesData.filter(line => doesLineMatchCategoryFilter(line, activeLineCategory));
-
-  container.className = "space-y-10";
-
-  if (filtered.length === 0) {
-    container.innerHTML = `<div class="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800"><p class="text-lg font-bold text-slate-500">Aucune ligne dans cette catégorie.</p></div>`;
+  if (archivedLines.length === 0) {
+    container.innerHTML = `
+      <div class="text-center py-16 px-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center mx-auto">
+          <i data-lucide="archive" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Aucune ancienne ligne archivée pour le moment</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          Pour archiver une ligne qui n'est plus exploitée (ou en créer une), rendez-vous dans <strong>Espace Admin → Lignes &amp; Plans</strong> et sélectionnez le statut <strong>Ancienne ligne (Plus exploitée)</strong>.
+        </p>
+      </div>
+    `;
+    if (typeof lucide !== "undefined") lucide.createIcons({ nodes: [container] });
     return;
   }
 
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="text-center py-12 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800"><p class="text-sm font-bold text-slate-500">Aucune ancienne ligne ne correspond à "${escapeLineHtml(query)}".</p></div>`;
+    return;
+  }
+
+  const displayCfg = getLinesDisplayConfig();
   const gridVariantCls = displayCfg.viewLayout === "compact"
     ? "naotc-grid naotc-grid-compact"
     : (displayCfg.viewLayout === "grid2" ? "naotc-grid naotc-grid-2" : "naotc-grid");
 
-  const expandLine6Variants = (list) => {
-    const out = [];
-    list.forEach(l => {
-      if (l.id === "6" || l.number === "6") {
-        out.push({
-          ...l,
-          id: l.id,
-          number: "6A",
-          customTitle: "6A HÉROUVILLE Saint-Clair",
-          color: l.color || "#FFDD00",
-          textColor: l.textColor || "#000000"
-        });
-        out.push({
-          ...l,
-          id: l.id,
-          number: "6B",
-          customTitle: "6B HÉROUVILLE Saint-Clair",
-          color: l.color || "#FFDD00",
-          textColor: l.textColor || "#000000"
-        });
-      } else {
-        out.push(l);
-      }
-    });
-    return out;
-  };
+  container.innerHTML = `
+    <section>
+      <div class="${gridVariantCls}">
+        ${filtered.map(l => renderOldLineSelectorCard(l)).join("")}
+      </div>
+    </section>
+  `;
+  if (typeof lucide !== "undefined") lucide.createIcons({ nodes: [container] });
+}
 
-  let html = "";
-
-  if (!displayCfg.groupByMode) {
-    const allExpanded = expandLine6Variants(filtered);
-    html += `
-      <section>
-        <div class="${gridVariantCls}">
-          ${allExpanded.map(l => renderNaotcSelectorCard(l)).join("")}
+function renderOldLineSelectorCard(line) {
+  const title = line.customTitle || getLineCardTitle(line);
+  const meta = getLineArchiveMeta(line);
+  return `
+    <div class="naotc-select-card group border-amber-200/80 dark:border-amber-900/60" onclick="openLineModal('${line.id}')" title="Consulter l'archive de l'ancienne ligne ${escapeLineHtml(line.number)}">
+      <div class="flex items-start gap-3.5 mb-3">
+        <span class="naotc-badge-square opacity-90" style="background:${line.color || '#64748B'};color:${line.textColor || '#FFFFFF'};">
+          ${escapeLineHtml(line.number)}
+        </span>
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span class="px-2 py-0.5 rounded-md bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 text-[10px] font-extrabold">Ancienne ligne</span>
+            ${meta.retiredPeriod ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold">${escapeLineHtml(meta.retiredPeriod)}</span>` : ''}
+          </div>
+          <h4 class="naotc-card-title break-words" title="${escapeLineHtml(title)}">
+            ${escapeLineHtml(title)}
+          </h4>
         </div>
-      </section>
-    `;
-  } else {
-    // Grouper par réseau Tramway vs Bus
-    const tramLines = filtered.filter(l => l.category === "Tramway");
-    const busLines = filtered.filter(l => l.category !== "Tramway");
-
-    // 1. SECTION TRAMWAY
-    if (tramLines.length > 0) {
-      html += `
-        <section>
-          <h3 class="naotc-section-title">Lignes du réseau Tramway</h3>
-          <div class="${gridVariantCls}">
-            ${tramLines.map(l => renderNaotcSelectorCard(l)).join("")}
-          </div>
-        </section>
-      `;
-    }
-
-    // 2. SECTION BUS
-    if (busLines.length > 0) {
-      const busListToRender = expandLine6Variants(busLines);
-      html += `
-        <section>
-          <h3 class="naotc-section-title">Lignes du réseau Bus</h3>
-          <div class="${gridVariantCls}">
-            ${busListToRender.map(l => renderNaotcSelectorCard(l)).join("")}
-          </div>
-        </section>
-      `;
-    }
-  }
-
-  container.innerHTML = html;
-  if (typeof refreshCurrentHeroBanner === 'function') refreshCurrentHeroBanner();
-  lucide.createIcons();
+      </div>
+      ${meta.retiredNote ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3 line-clamp-2">${escapeLineHtml(meta.retiredNote)}</p>` : ''}
+      <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80">
+        <button type="button" onclick="event.stopPropagation(); openLineModal('${line.id}')" class="naotc-btn-discover">
+          <span>Consulter l'archive</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
+        </button>
+      </div>
+    </div>
+  `;
 }
 
 /**
@@ -446,7 +578,7 @@ function renderNaotcSelectorCard(line) {
   return `
     <div class="naotc-select-card group" onclick="openLineModal('${line.id}')" title="Cliquer pour voir le plan et les détails de la ligne ${line.number}">
       <div class="flex items-start gap-3.5 mb-4">
-        <span class="naotc-badge-square" style="background:${line.color};color:${line.textColor};">
+        <span class="naotc-badge-square" style="background:${line.color};color:${line.textColor || '#FFFFFF'};">
           ${line.number}
         </span>
         <div class="flex-1 min-w-0">
@@ -489,7 +621,7 @@ function renderNaotcCard(line, showHeader = true) {
 <div class="naotc-line-card" id="naotc-${line.id}">
   ${showHeader ? `
     <div class="naotc-header">
-      <div class="naotc-badge-square" style="background:${line.color};color:${line.textColor};">${line.number}</div>
+      <div class="naotc-badge-square" style="background:${line.color};color:${line.textColor || '#FFFFFF'};">${line.number}</div>
       <div class="naotc-direction">
         <div>
           <div class="naotc-terminus-city">${getCityPrefix(startLabel)}</div>
@@ -1269,6 +1401,7 @@ function renderLineModalBody(line) {
   const isVertical = lineOrientation === "vertical";
   const planHtml = isVertical ? renderNaotcPlanVertical(line, stops) : renderNaotcPlan(line, stops);
 
+  const archiveMeta = getLineArchiveMeta(line);
   mc.innerHTML = `
   <div class="p-4 sm:p-8 rounded-t-2xl sm:rounded-t-3xl text-white relative overflow-hidden flex-shrink-0" style="background:linear-gradient(135deg,${line.color} 0%,#0F172A 100%);">
     <div class="flex items-center justify-between absolute top-3.5 right-3.5 sm:top-4 sm:right-4 gap-2 z-10">
@@ -1280,20 +1413,32 @@ function renderLineModalBody(line) {
       </button>
     </div>
     <div class="flex items-center gap-3 sm:gap-4 mb-4 pr-20 sm:pr-24">
-      <span class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl font-black text-xl sm:text-2xl shadow-xl flex items-center gap-2 border border-white/20 flex-shrink-0" style="background:${line.color};color:${line.textColor};"><i data-lucide="${icon}" class="w-5 h-5 sm:w-6 sm:h-6"></i> ${line.number}</span>
+      <span class="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-2xl font-black text-xl sm:text-2xl shadow-xl flex items-center gap-2 border border-white/20 flex-shrink-0" style="background:${line.color};color:${line.textColor || '#FFFFFF'};"><i data-lucide="${icon}" class="w-5 h-5 sm:w-6 sm:h-6"></i> ${line.number}</span>
       <div class="min-w-0 flex-1">
-        <span class="text-[11px] sm:text-xs font-bold text-white/80 uppercase tracking-widest block truncate">${line.category} &bull; Twisto Caen la mer</span>
+        <span class="text-[11px] sm:text-xs font-bold text-white/80 uppercase tracking-widest block truncate">${line.category} &bull; Twisto Caen la mer${archiveMeta.archived ? ' &bull; Ancienne ligne' : ''}</span>
         <h2 class="text-xl sm:text-3xl font-extrabold leading-tight break-words">${line.name}</h2>
       </div>
     </div>
+    ${archiveMeta.archived ? `
+      <div class="mb-3 px-3.5 py-2.5 rounded-xl bg-amber-500/20 border border-amber-300/40 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2">
+        <span class="font-extrabold flex items-center gap-1.5"><i data-lucide="archive" class="w-4 h-4 text-amber-300"></i> Ancienne ligne — Plus exploitée${archiveMeta.retiredPeriod ? ` (${escapeLineHtml(archiveMeta.retiredPeriod)})` : ''}</span>
+        ${archiveMeta.retiredNote ? `<span class="text-white/90">${escapeLineHtml(archiveMeta.retiredNote)}</span>` : ''}
+      </div>
+    ` : ''}
     <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/20">
       <button type="button" onclick="closeLineModal(); openPlanEditorForLine('${line.id}')" class="px-3 py-1 bg-white/20 hover:bg-white/30 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-white border border-white/30"><i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Éditer le Plan</button>
     </div>
-    <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/15 text-center text-xs sm:text-sm">
-      <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Arrêts</span><span class="font-bold break-words">${totalStopsCount}</span></div>
-      <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Fréquence</span><span class="font-bold break-words">${line.frequency}</span></div>
-      <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Catégorie</span><span class="font-bold break-words">${line.category}</span></div>
-    </div>
+    ${(() => {
+      const weekendFreq = getLineWeekendFrequency(line);
+      return `
+        <div class="grid ${weekendFreq ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2 mt-4 pt-4 border-t border-white/15 text-center text-xs sm:text-sm">
+          <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Arrêts</span><span class="font-bold break-words">${totalStopsCount}</span></div>
+          <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">${weekendFreq ? 'Fréq. Semaine' : 'Fréquence'}</span><span class="font-bold break-words">${line.frequency || '-'}</span></div>
+          ${weekendFreq ? `<div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Fréq. Week-end</span><span class="font-bold break-words">${weekendFreq}</span></div>` : ''}
+          <div class="min-w-0"><span class="text-[11px] sm:text-xs text-white/70 block">Catégorie</span><span class="font-bold break-words">${line.category}</span></div>
+        </div>
+      `;
+    })()}
   </div>
   <div class="p-3.5 sm:p-8 space-y-5 sm:space-y-6 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-b-2xl sm:rounded-b-3xl line-modal-body-scroll flex-1 min-h-0 overflow-y-auto">
     <div class="min-w-0">

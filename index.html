@@ -127,6 +127,9 @@
           <button onclick="switchTab('lines')" data-tab="lines" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
             <i data-lucide="git-branch" class="w-3.5 h-3.5 flex-shrink-0"></i> Lignes / Affectations
           </button>
+          <button onclick="switchTab('old-lines')" data-tab="old-lines" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="archive" class="w-3.5 h-3.5 flex-shrink-0"></i> Anciennes lignes
+          </button>
           <button onclick="switchTab('movements')" data-tab="movements" class="nav-link px-2.5 2xl:px-3 py-1.5 rounded-xl text-[11.5px] 2xl:text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
             <i data-lucide="repeat" class="w-3.5 h-3.5 flex-shrink-0"></i> Mouvements
           </button>
@@ -172,12 +175,15 @@
     </div>
 
     <!-- Mobile / Tablet Navigation Bar -->
-    <div id="mobile-nav-bar" class="xl:hidden grid grid-cols-6 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 text-[10px] sm:text-xs">
+    <div id="mobile-nav-bar" class="xl:hidden grid grid-cols-7 bg-white/95 dark:bg-slate-900/95 border-t border-slate-200 dark:border-slate-800 px-1 py-1.5 text-[10px] sm:text-xs">
       <button onclick="switchTab('fleet')" data-tab="fleet" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-emerald-600 dark:text-emerald-400 font-bold whitespace-nowrap truncate">
         <i data-lucide="layout-grid" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Parc</span>
       </button>
       <button onclick="switchTab('lines')" data-tab="lines" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
         <i data-lucide="git-branch" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Lignes</span>
+      </button>
+      <button onclick="switchTab('old-lines')" data-tab="old-lines" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
+        <i data-lucide="archive" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Archives</span>
       </button>
       <button onclick="switchTab('movements')" data-tab="movements" class="nav-link flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-1 text-slate-500 dark:text-slate-400 whitespace-nowrap truncate">
         <i data-lucide="repeat" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0"></i> <span>Mouvements</span>
@@ -526,6 +532,9 @@
             <button onclick="filterLinesByCategory('Scolaire', this)" class="line-category-btn px-3 py-1.5 rounded-xl font-bold transition">🎓 Scolaires (100-138)</button>
             <button onclick="filterLinesByCategory('Flex', this)" class="line-category-btn px-3 py-1.5 rounded-xl font-bold transition">🚐 Navettes & Flex</button>
           </div>
+          <button id="lines-old-lines-shortcut" type="button" onclick="switchTab('old-lines')" class="px-3 py-2 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition" title="Consulter les anciennes lignes qui ne sont plus exploitées">
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i> Anciennes lignes (<span id="lines-old-count">0</span>)
+          </button>
           <button id="lines-edit-display-btn" type="button" onclick="if(typeof openLinesDisplayEditor==='function') openLinesDisplayEditor();" class="hidden px-3 py-2 bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition" title="Modifier l'affichage et les filtres des lignes">
             <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Modifier l'affichage
           </button>
@@ -537,6 +546,37 @@
         <!-- Dynamically injected by lines.js -->
       </div>
 
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 2b: ARCHIVED / DISCONTINUED LINES (ANCIENNES LIGNES)                -->
+    <!-- ======================================================================= -->
+    <div id="tab-old-lines" class="tab-content hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-2xl font-black text-slate-900 dark:text-white">Anciennes Lignes (Plus Exploitées)</h2>
+            <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-500/20">Archives Historiques</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Lignes supprimées, remplacées ou restructurées du réseau Twisto et des réseaux normands, avec leurs anciens tracés et plans thermomètres.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div class="relative flex-1 sm:w-56">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="old-lines-search" oninput="if(typeof renderOldLines==='function') renderOldLines();" placeholder="Rechercher une ancienne ligne..." class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <button type="button" onclick="switchTab('lines')" class="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5"></i> Lignes actuelles
+          </button>
+        </div>
+      </div>
+
+      <div id="old-lines-container" class="space-y-8">
+        <!-- Dynamically injected by lines.js -->
+      </div>
     </div>
 
     <!-- ======================================================================= -->
@@ -830,6 +870,7 @@
   <script src="assets/js/supabase.js"></script>
   <script src="assets/js/fleet.js"></script>
   <script src="assets/js/lines.js"></script>
+  <script src="assets/js/plan-scanner.js?v=3"></script>
   <script src="assets/js/admin.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
