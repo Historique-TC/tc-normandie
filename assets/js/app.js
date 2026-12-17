@@ -66,11 +66,58 @@ function updateThemeIcon() {
 }
 
 /* --- NAVIGATION & TAB ROUTING --- */
+const SEO_TAB_META = {
+  fleet: {
+    title: 'TC Normandie — État de Parc Bus & Tramways Twisto (Caen), Astuce, LiA, Nomad',
+    desc: 'État de parc complet, fiches techniques, affectations, plans de lignes et photos des bus et tramways Twisto (Caen la mer), Astuce (Rouen), LiA (Le Havre) et Nomad Car.'
+  },
+  lines: {
+    title: 'Lignes & Plans Thermomètres Twisto (Caen la mer) — TC Normandie',
+    desc: 'Plans thermomètres interactifs, arrêts, accessibilité PMR et véhicules affectés sur les lignes Tramway T1-T3, Lianes 1-4, bus urbains et scolaires Twisto.'
+  },
+  'old-lines': {
+    title: 'Anciennes Lignes & Archives Réseau Twisto — TC Normandie',
+    desc: 'Patrimoine et archives des anciennes lignes de bus et tramway du réseau Twisto (Caen) avec leurs anciens tracés et plans.'
+  },
+  movements: {
+    title: 'Mouvements, Livraisons & Réformes de Parc — TC Normandie',
+    desc: 'Journal chronologique des arrivées de bus neufs, transferts inter-réseaux et réformes sur Twisto, Astuce Rouen, LiA Le Havre et Nomad Car.'
+  },
+  news: {
+    title: 'Le MAG & Actualités Transports Normandie — TC Normandie',
+    desc: 'Dossiers, nouveautés réseaux, projets tramway et actualités des transports en commun en Normandie.'
+  },
+  gallery: {
+    title: 'Galerie Photo Bus & Tramways Normandie — TC Normandie',
+    desc: 'Photothèque haute résolution des bus et tramways Twisto, Astuce, LiA et Nomad capturés par la communauté.'
+  },
+  about: {
+    title: 'Équipe, Contact & Signalements — TC Normandie',
+    desc: 'Présentation de l\'équipe TC Normandie et chat communautaire pour signaler un problème, proposer une info ou partager une photo.'
+  }
+};
+
+function updateDocumentSeoMeta(title, desc) {
+  if (title) document.title = title;
+  if (desc) {
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) metaDesc.setAttribute('content', desc);
+  }
+}
+
 function initNavigation() {
-  // Check hash on load
-  const hash = window.location.hash.replace('#', '') || 'fleet';
-  if (['fleet', 'lines', 'old-lines', 'movements', 'news', 'gallery', 'about'].includes(hash)) {
-    switchTab(hash, false);
+  const urlParams = new URLSearchParams(window.location.search);
+  const querySearch = urlParams.get('q');
+  if (querySearch) {
+    const fleetSearch = document.getElementById('fleet-search');
+    if (fleetSearch) fleetSearch.value = querySearch;
+    if (typeof activeFilters !== 'undefined') activeFilters.search = querySearch;
+  }
+  const tabParam = urlParams.get('tab');
+  const hash = window.location.hash.replace('#', '');
+  const initialTab = tabParam || hash || 'fleet';
+  if (['fleet', 'lines', 'old-lines', 'movements', 'news', 'gallery', 'about'].includes(initialTab)) {
+    switchTab(initialTab, false);
   }
 }
 
@@ -234,11 +281,15 @@ function switchTab(tabId, updateHash = true) {
     target.classList.remove('hidden');
   }
 
-  // Set active state on current nav links
-  document.querySelectorAll(`.nav-link[data-tab="${tabId}"]`).forEach(link => {
+  // Set active state on current nav links (highlight Lignes when viewing Archives/old-lines)
+  const navTabKey = tabId === 'old-lines' ? 'lines' : tabId;
+  document.querySelectorAll(`.nav-link[data-tab="${navTabKey}"]`).forEach(link => {
     link.classList.remove('text-slate-600', 'dark:text-slate-400');
     link.classList.add('text-emerald-600', 'dark:text-emerald-400', 'font-bold');
   });
+
+  const seoMeta = SEO_TAB_META[currentActiveTab] || SEO_TAB_META.fleet;
+  updateDocumentSeoMeta(seoMeta.title, seoMeta.desc);
 
   updateHeroBannerForTab(currentActiveTab);
 
@@ -1102,21 +1153,44 @@ function openAdminModalNews() {
 }
 
 /* --- TOAST NOTIFICATIONS --- */
-function showToast(message) {
+let _appToastTimer = null;
+
+function showToast(message, iconName = null) {
   let toast = document.getElementById('app-toast');
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'app-toast';
-    toast.className = 'fixed bottom-6 right-6 z-50 px-5 py-3 bg-slate-900/95 text-white dark:bg-emerald-600 text-sm font-semibold rounded-2xl shadow-2xl backdrop-blur-md flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 border border-white/10';
+    toast.className = 'fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 sm:max-w-md px-4 sm:px-5 py-3 bg-slate-900/95 text-white dark:bg-emerald-600 text-xs sm:text-sm font-semibold rounded-2xl shadow-2xl backdrop-blur-md flex items-center gap-2.5 transform translate-y-24 opacity-0 transition-all duration-300 border border-white/10 pointer-events-none';
     document.body.appendChild(toast);
   }
 
-  toast.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i> ${message}`;
-  lucide.createIcons();
+  let raw = String(message || '').trim();
+  let resolvedIcon = iconName;
+  let iconColor = 'text-emerald-400 dark:text-white';
+  if (/^🔄\s*/.test(raw)) {
+    raw = raw.replace(/^🔄\s*/, '');
+    if (!resolvedIcon) resolvedIcon = 'refresh-cw';
+  } else if (/^✅\s*/.test(raw)) {
+    raw = raw.replace(/^✅\s*/, '');
+    if (!resolvedIcon) resolvedIcon = 'check';
+  } else if (/^⚠️\s*/.test(raw)) {
+    raw = raw.replace(/^⚠️\s*/, '');
+    if (!resolvedIcon) resolvedIcon = 'alert-triangle';
+    iconColor = 'text-amber-400 dark:text-amber-200';
+  } else if (/^❌\s*/.test(raw)) {
+    raw = raw.replace(/^❌\s*/, '');
+    if (!resolvedIcon) resolvedIcon = 'x-circle';
+    iconColor = 'text-red-400 dark:text-red-200';
+  }
+  if (!resolvedIcon) resolvedIcon = 'check';
 
-  toast.classList.remove('translate-y-20', 'opacity-0');
-  setTimeout(() => {
-    toast.classList.add('translate-y-20', 'opacity-0');
+  toast.innerHTML = `<i data-lucide="${resolvedIcon}" class="w-4 h-4 flex-shrink-0 ${iconColor}"></i> <span class="leading-snug">${raw}</span>`;
+  if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [toast] });
+
+  toast.classList.remove('translate-y-24', 'opacity-0');
+  if (_appToastTimer) clearTimeout(_appToastTimer);
+  _appToastTimer = setTimeout(() => {
+    toast.classList.add('translate-y-24', 'opacity-0');
   }, 3500);
 }
 

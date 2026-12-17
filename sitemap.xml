@@ -2,44 +2,62 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://historique-tc.github.io/tc-normandie/</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/#fleet</loc>
-    <lastmod>2026-12-01</lastmod>
+    <loc>https://historique-tc.github.io/tc-normandie/?tab=lines</loc>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/#lines</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://historique-tc.github.io/tc-normandie/?tab=movements</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/#movements</loc>
-    <lastmod>2026-12-01</lastmod>
+    <loc>https://historique-tc.github.io/tc-normandie/?tab=news</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://historique-tc.github.io/tc-normandie/?tab=gallery</loc>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/#news</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://historique-tc.github.io/tc-normandie/#gallery</loc>
-    <lastmod>2026-12-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://historique-tc.github.io/tc-normandie/#about</loc>
-    <lastmod>2026-12-01</lastmod>
+    <loc>https://historique-tc.github.io/tc-normandie/?tab=about</loc>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://historique-tc.github.io/tc-normandie/?network=Twisto</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://historique-tc.github.io/tc-normandie/?network=Astuce%20(Rouen)</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://historique-tc.github.io/tc-normandie/?network=LiA%20(Le%20Havre)</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://historique-tc.github.io/tc-normandie/?network=Nomad%20Car%20(Normandie)</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>

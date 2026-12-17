@@ -1399,8 +1399,14 @@ function openVehicleModal(id) {
   const modalContent = document.getElementById('vehicle-modal-content');
   if (!modal || !modalContent) return;
 
-  // Update URL hash for sharing
+  // Update URL hash for sharing & SEO title
   window.history.replaceState(null, '', `?bus=${vehicle.number}`);
+  if (typeof updateDocumentSeoMeta === 'function') {
+    updateDocumentSeoMeta(
+      `${vehicle.type || 'Bus'} N° ${vehicle.number} — ${vehicle.model || ''} (${vehicle.network || 'Twisto'}) | TC Normandie`,
+      `Fiche technique, immatriculation, affectations de lignes et historique du ${vehicle.type || 'bus'} N° ${vehicle.number} (${vehicle.model || ''}) sur le réseau ${vehicle.network || 'Twisto'}.`
+    );
+  }
 
   const isTram = vehicle.type === 'Tramway';
   const isActif = isVehicleActiveStatus(vehicle.status);
@@ -1554,7 +1560,7 @@ function openVehicleModal(id) {
           </div>
           ${!isActif && reformInfo.date ? `
             <div class="p-3.5 bg-red-50/70 dark:bg-red-950/30 rounded-xl border border-red-200/70 dark:border-red-900/60">
-              <span class="text-xs text-red-500 dark:text-red-400 block mb-0.5">Date de ${statusLabel.toLowerCase()}</span>
+              <span class="text-xs text-red-500 dark:text-red-400 block mb-0.5">Date de ${/^r[ée]form[ée]$/i.test(statusLabel) ? 'réforme' : statusLabel.toLowerCase()}</span>
               <span class="font-bold text-sm text-red-700 dark:text-red-300">${formatDate(reformInfo.date)}</span>
             </div>
           ` : ''}
@@ -1941,6 +1947,10 @@ function closeVehicleModal() {
   if (modal) modal.classList.add('hidden');
   document.body.classList.remove('overflow-hidden');
   window.history.replaceState(null, '', window.location.pathname);
+  if (typeof updateDocumentSeoMeta === 'function' && typeof SEO_TAB_META !== 'undefined') {
+    const m = SEO_TAB_META[typeof currentActiveTab !== 'undefined' ? currentActiveTab : 'fleet'] || SEO_TAB_META.fleet;
+    updateDocumentSeoMeta(m.title, m.desc);
+  }
 }
 
 function getVehicleGalleryItems(vehicle) {

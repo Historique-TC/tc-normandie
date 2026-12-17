@@ -888,6 +888,8 @@ async function saveRolesPermissionsToSupabase(rolesMap) {
   }
 }
 
+let _lastLinesDisplayConfigUpdatedAt = '';
+
 async function fetchLinesDisplayConfigFromSupabase() {
   const sb = getSupabase();
   if (!sb) return null;
@@ -898,6 +900,7 @@ async function fetchLinesDisplayConfigFromSupabase() {
       .eq('id', '__lines_display_config__')
       .maybeSingle();
     if (error || !data || !data.content) return null;
+    if (data.updated_at) _lastLinesDisplayConfigUpdatedAt = String(data.updated_at);
     const parsed = JSON.parse(data.content);
     return (parsed && typeof parsed === 'object') ? sanitizeObjectMojibake(parsed) : null;
   } catch (err) {
@@ -1156,12 +1159,15 @@ function getCollabSyncStatus() {
   };
 }
 
-function notifyCollabToast(message) {
+function notifyCollabToast(message, visitorMessage = '') {
   const now = Date.now();
   if (now - _lastCollabToastAt < 2500) return;
+  const isStaff = (typeof isAdminAuthenticated === 'function' && isAdminAuthenticated());
+  const finalMsg = isStaff ? message : visitorMessage;
+  if (!finalMsg) return;
   _lastCollabToastAt = now;
-  if (typeof showToast === 'function' && message) {
-    showToast(message);
+  if (typeof showToast === 'function') {
+    showToast(finalMsg);
   }
 }
 
@@ -1357,7 +1363,10 @@ function refreshUiAfterRemoteTableUpdate(table, changedId = null, meta = {}) {
   }
 
   if (!meta.silent && meta.label) {
-    notifyCollabToast(`🔄 Mis à jour en direct (${meta.label}${meta.by ? ' par ' + meta.by : ''})`);
+    notifyCollabToast(
+      `🔄 Mis à jour en direct (${meta.label}${meta.by ? ' par ' + meta.by : ''})`,
+      '🔄 Données actualisées en direct'
+    );
   }
 }
 
@@ -1435,19 +1444,31 @@ async function pollSupabaseNewerChanges() {
       { table: 'movements', list: typeof movementsData !== 'undefined' ? movementsData : [] }
     ];
     for (const c of checks) {
-      if (!Array.isArray(c.list)) continue;
+      if (!Array.isArray(c.list) || c.list.length === 0) continue;
       const localMap = new Map();
       c.list.forEach(item => {
         if (item && item.id) localMap.set(String(item.id), item.updated_at || item.updatedAt || '');
       });
       const remoteMap = await fetchRemoteUpdatedAtMap(c.table);
       const changedIds = [];
+      let linesDisplayConfigChanged = false;
       remoteMap.forEach((remoteAt, rid) => {
-        if (c.table === 'news' && (rid.startsWith('__admin_') || rid.startsWith('chatmsg-'))) return;
+        if (c.table === 'news') {
+          if (rid === '__lines_display_config__') {
+            if (remoteAt && isRemoteStrictlyNewer(remoteAt, _lastLinesDisplayConfigUpdatedAt, 1500)) {
+              linesDisplayConfigChanged = true;
+            }
+            return;
+          }
+          if (rid.startsWith('__') || rid.startsWith('chatmsg-')) return;
+        }
         if (!localMap.has(rid) || isRemoteStrictlyNewer(remoteAt, localMap.get(rid), 1500)) {
           changedIds.push(rid);
         }
       });
+      if (linesDisplayConfigChanged) {
+        await syncSingleRowFromSupabase('news', '__lines_display_config__', { silent: true });
+      }
       if (changedIds.length > 0) {
         if (changedIds.length <= 8) {
           for (const rid of changedIds) {
@@ -1552,7 +1573,14 @@ function initSupabaseRealtimeCollab() {
       const { table, action, id, label, by } = payload;
       if (table === 'all' || action === 'bulk_sync') {
         await refreshAllFromSupabase({ silent: true });
-        notifyCollabToast(`🔄 Synchronisation reçue (${by || 'Collègue'})`);
+        notifyCollabToast(
+          `🔄 Synchronisation reçue (${by || 'Collègue'})`,
+          '🔄 Données actualisées en direct'
+        );
+        return;
+      }
+      if (id === '__lines_display_config__' || String(id || '').startsWith('__admin_')) {
+        await syncSingleRowFromSupabase(table, id, { silent: true });
         return;
       }
       if (action === 'delete' && id) {

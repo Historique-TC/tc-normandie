@@ -194,22 +194,108 @@ function levenshteinDist(a, b) {
   return dp[m][n];
 }
 
-function fuzzyCorrectStopName(rawName, vocab) {
+const GENERIC_STOP_TOKENS = new Set([
+  'c', 'cc', 'centre', 'commercial', 'commerc', 'mairie', 'eglise', 'lycee', 'college',
+  'gymnase', 'parc', 'place', 'gare', 'quai', 'campus', 'hopital', 'cimetiere', 'route',
+  'piscine', 'residence', 'cite', 'za', 'zi', 'pole', 'st', 'ste', 'saint', 'sainte',
+  'de', 'du', 'des', 'la', 'le', 'les', 'd', 'l', 'en', 'sur', 'au', 'aux', 'et', 'a',
+  '1', '2', '3', '4', '5', 'jean', 'charles'
+]);
+
+function getDistinctiveStopTokens(normStr) {
+  return String(normStr || '')
+    .split(' ')
+    .map(t => t.trim())
+    .filter(t => t.length >= 3 && !GENERIC_STOP_TOKENS.has(t));
+}
+
+function hasCompatibleDistinctiveTokens(normA, normB) {
+  const tokA = getDistinctiveStopTokens(normA);
+  const tokB = getDistinctiveStopTokens(normB);
+  if (tokA.length === 0 || tokB.length === 0) return true;
+  // Vérifier que le mot distinctif principal de l'OCR correspond bien à un mot distinctif du candidat
+  const primaryA = tokA[0];
+  let bestPrimarySim = 0;
+  for (const tb of tokB) {
+    if (tb === primaryA) return true;
+    const mLen = Math.max(tb.length, primaryA.length);
+    const sim = 1 - (levenshteinDist(primaryA, tb) / mLen);
+    if (sim > bestPrimarySim) bestPrimarySim = sim;
+  }
+  return bestPrimarySim >= 0.72;
+}
+
+function cleanOcrStopArtifacts(rawName) {
   let clean = String(rawName || '')
     .replace(/[|_•·~^*=+[\]{}<>«»"\\\/©®™%$€@#]/g, ' ')
-    .replace(/^\s*[-–.,:;!]+\s*/, '')
-    .replace(/\s*[-–.,:;!]+\s*$/, '')
+    .replace(/^\s*[-–.,:;!()&]+\s*/, '')
+    .replace(/\s*[-–.,:;!&]+\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!clean) return '';
 
-  // Supprimer les codes de correspondances isolés en fin/début (ex: "12 10 8", "T1 T2", "6")
+  // Supprimer les codes de correspondances isolés en fin/début (ex: "12 10 8", "T1 T2")
   clean = clean.replace(/(?:\b(?:T[1-4]|N[1-3]|C[1-9]|F[1-9]|SNCF|TER|[0-9]{1,2}(?:EX)?)\b\s*){2,}$/i, '').trim();
   clean = clean.replace(/^(?:\b(?:T[1-4]|N[1-3]|SNCF|[0-9]{1,2}(?:EX)?)\b\s*){2,}/i, '').trim();
+
+  // Supprimer les petits artefacts OCR en début (ex: "Z o Parc Tertiaire", "x Le Bois", "7 Reine Mathilde")
+  clean = clean.replace(/^[0-9]{1,2}\s+(?=[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ][a-zàâäéèêëîïôöùûüç]{2,})/, '').trim();
+  clean = clean.replace(/^(?:[A-Za-zÀ-ÿ]{1,2}\s+){1,2}(?=(?:Le|La|Les|L'|D'|Du|De|Au|[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ][a-zàâäéèêëîïôöùûüç]{2,}))/, (prefix) => {
+    const pLow = prefix.trim().toLowerCase();
+    if (/^(le|la|les|du|de|des|au|st|ste|c\.?|ifs)$/.test(pLow)) return prefix;
+    return '';
+  }).trim();
+
+  // Supprimer les fragments de labels voisins en fin de chaîne (ex: "( . a", "PA (", "& wv", "& w")
+  clean = clean.replace(/\s*\([^)]*$/, '').trim();
+  clean = clean.replace(/\s+[A-Z]{1,3}\s*\(?$/, (m) => (/^(CHR|IFS|ZAC|SNCF|TER)$/i.test(m.trim()) ? m : '')).trim();
+  clean = clean.replace(/\s+(?:&|\.)\s*[A-Za-z.]{0,4}$/, '').trim();
+  clean = clean.replace(/\s+[a-z]{1,2}$/, (m) => (/^(de|du|la|le|et|en|au)$/i.test(m.trim()) ? m : '')).trim();
+  clean = clean.replace(/\s*[-–.,:;!()&]+\s*$/, '').trim();
+
+  // Corrections OCR typiques sur plans français / Twisto
+  clean = clean
+    .replace(/\bC\.?\s*Commerc\.?$/i, 'C. Commercial')
+    .replace(/^(?:1|l|\|)FS\b/i, 'IFS')
+    .replace(/£glise/gi, 'Église')
+    .replace(/\bCo[lt]{1,3}[èe]ge\b/gi, 'Collège')
+    .replace(/\bVar[ñn]?ignon\b/gi, 'Varignon')
+    .replace(/\bChartes\b/gi, 'Charles')
+    .replace(/\bCarretettes\b/gi, 'Carrelettes')
+    .replace(/\bFresnet\b/gi, 'Fresnel')
+    .replace(/\bLapa[ir]te\b/gi, 'Laporte')
+    .replace(/\bValais\b/gi, 'Valois')
+    .replace(/\bLe\s+Vat\b/gi, 'Le Val')
+    .replace(/\bFleury\s+Maine\b/gi, 'Fleury Mairie')
+    .replace(/\buisse\s+Normande\b/gi, 'Suisse Normande')
+    .replace(/\bNnrmande\b/gi, 'Normande')
+    .replace(/\b(?:Lavigene|Langene|tavigene|tangene)\b/gi, 'Lavigerie')
+    .replace(/\bVateuse\b/gi, 'Valeuse')
+    .replace(/\bCHRIS\b/g, 'CHR')
+    .replace(/\bBranvitle\b/gi, 'Branville')
+    .replace(/\bDrabkar\b/gi, 'Drakkar')
+    .replace(/\btyautey\b/gi, 'Lyautey')
+    .replace(/\bGues\s+de\b/gi, 'Guesde')
+    .replace(/\bMa[îi]her[bd]e\b/gi, 'Malherbe')
+    .replace(/\bd['’]Harcnurt\b/gi, "d'Harcourt")
+    .replace(/\bd['’]F\s*au\b/gi, "d'Eau")
+    .replace(/\bLours\b/gi, 'Louis')
+    .replace(/\s+(?:[—\-_]+|e{2,}|L\.?\d+)$/i, '')
+    .replace(/\s+\d{2,6}$/, '')
+    .replace(/(?<=\S\s+\S+)\s+[6789]$/, '')
+    .trim();
+  return clean;
+}
+
+function fuzzyCorrectStopName(rawName, vocab) {
+  const clean = cleanOcrStopArtifacts(rawName);
   if (!clean) return '';
 
   const norm = normalizeStopMatchStr(clean);
   if (!norm || norm.length < 2) return clean;
+
+  const normNums = norm.match(/\d+/g) || [];
+  const normWords = norm.split(' ').filter(Boolean);
 
   let bestMatch = null;
   let bestScore = 0;
@@ -217,8 +303,23 @@ function fuzzyCorrectStopName(rawName, vocab) {
     const cNorm = normalizeStopMatchStr(candidate);
     if (!cNorm) continue;
     if (cNorm === norm) return candidate;
+
+    // Ne jamais confondre des numéros différents (ex: "Campus 3" vs "Campus 2", "Quai 1" vs "Quai 2")
+    const cNums = cNorm.match(/\d+/g) || [];
+    if (normNums.length > 0 || cNums.length > 0) {
+      if (normNums.join(',') !== cNums.join(',')) continue;
+    }
+
+    if (!hasCompatibleDistinctiveTokens(norm, cNorm)) continue;
+    if (norm.length >= 7 && (cNorm.startsWith(norm) || norm.startsWith(cNorm))) {
+      const lenRatio = Math.min(norm.length, cNorm.length) / Math.max(norm.length, cNorm.length);
+      if (lenRatio >= 0.72 && lenRatio > bestScore) {
+        bestScore = Math.max(lenRatio, 0.80);
+        bestMatch = candidate;
+      }
+    }
     const maxLen = Math.max(cNorm.length, norm.length);
-    if (Math.abs(cNorm.length - norm.length) > Math.max(5, maxLen * 0.42)) continue;
+    if (Math.abs(cNorm.length - norm.length) > Math.max(4, maxLen * 0.35)) continue;
     const dist = levenshteinDist(norm, cNorm);
     const sim = 1 - (dist / maxLen);
     if (sim > bestScore) {
@@ -226,7 +327,8 @@ function fuzzyCorrectStopName(rawName, vocab) {
       bestMatch = candidate;
     }
   }
-  if (bestMatch && bestScore >= 0.70) {
+  const minThreshold = (normWords.length <= 1 && norm.length <= 12) ? 0.86 : 0.78;
+  if (bestMatch && bestScore >= minThreshold) {
     return bestMatch;
   }
   return clean;
@@ -252,10 +354,7 @@ function isCorrespondenceBadgeText(str) {
 function isLegendOrZoneHeader(str) {
   const s = String(str || '').trim();
   if (!s) return true;
-  if (/^(horaires valables|arrêt accessible|arret accessible|dans les deux sens|mobilité réduite|mobilite reduite|sens unique|terminus|édition|edition|twisto)/i.test(s)) {
-    return true;
-  }
-  if (/^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ\s\-']{2,26}$/.test(s) && !s.includes(' - ') && !/quai|gare|c\.?\s*comm|jean vilar|campus/i.test(s)) {
+  if (/^(horaires valables|arrêt accessible|arret accessible|dans les deux sens|mobilité réduite|mobilite reduite|sens unique|terminus|édition|edition|twisto|correspondance|document non contractuel|légende|legende)/i.test(s)) {
     return true;
   }
   return false;
@@ -364,11 +463,16 @@ function analyzeTrackGeometryFromCanvas(canvas, preferredLineColor = '') {
     };
   }
 
+  const trackChroma = Math.max(trackRgb.r, trackRgb.g, trackRgb.b) - Math.min(trackRgb.r, trackRgb.g, trackRgb.b);
   const isTrackPixel = (x, y) => {
     if (x < 0 || x >= w || y < 0 || y >= h) return false;
     const idx = (y * w + x) * 4;
     const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-    return colorDist(r, g, b, trackRgb.r, trackRgb.g, trackRgb.b) < 72;
+    if (trackChroma >= 28) {
+      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      if ((maxC - minC) < 22) return false;
+    }
+    return colorDist(r, g, b, trackRgb.r, trackRgb.g, trackRgb.b) < 70;
   };
 
   const getPixelInfo = (x, y) => {
@@ -505,93 +609,292 @@ function analyzeTrackGeometryFromCanvas(canvas, preferredLineColor = '') {
     }
   }
 
-  // 4. Détecter TOUS les arrêts sur chaque bande + les boucles/détours dessous
+  // 4. Détecter TOUS les arrêts sur chaque bande (simple rail ou double rail Twisto) + boucles/détours
   const rawStops = [];
-  const minStopDist = Math.max(14, Math.round(w * 0.015));
+  const minStopDist = Math.max(20, Math.round(w * 0.015));
 
   mergedBands.forEach((band, bandIdx) => {
     const yC = band.yCenter;
     const halfT = Math.max(2, Math.ceil(band.thickness / 2));
 
-    // Mesurer la luminance et la saturation médianes exactes sur cette rangée
+    // A0) Déterminer si cette bande est un tracé double-rail (2 filets colorés parallèles séparés par un cœur clair)
+    const rowFracs = [];
+    const spanSampleW = Math.max(1, Math.floor((band.xMax - band.xMin - 20) / 3));
+    for (let y = Math.max(0, band.yMin - 1); y <= Math.min(h - 1, band.yMax + 1); y++) {
+      let hits = 0;
+      let total = 0;
+      for (let x = band.xMin + 10; x <= band.xMax - 10; x += 3) {
+        total++;
+        if (isTrackPixel(x, y)) hits++;
+      }
+      rowFracs.push({ y, frac: total > 0 ? hits / total : 0 });
+    }
+    let topPeakY = yC, topPeakFrac = 0;
+    let botPeakY = yC, botPeakFrac = 0;
+    rowFracs.forEach(rf => {
+      if (rf.y <= yC && rf.frac >= topPeakFrac) {
+        topPeakFrac = rf.frac;
+        topPeakY = rf.y;
+      }
+      if (rf.y >= yC && rf.frac >= botPeakFrac) {
+        botPeakFrac = rf.frac;
+        botPeakY = rf.y;
+      }
+    });
+    let midMinFrac = 1;
+    rowFracs.forEach(rf => {
+      if (rf.y > topPeakY && rf.y < botPeakY && rf.frac < midMinFrac) {
+        midMinFrac = rf.frac;
+      }
+    });
+    const isDualRail = (botPeakY - topPeakY >= 3) && topPeakFrac >= 0.25 && botPeakFrac >= 0.25 && midMinFrac < 0.62 * Math.min(topPeakFrac, botPeakFrac);
+    band.isDualRail = isDualRail;
+    band.railTopOffset = isDualRail ? (topPeakY - yC) : 0;
+    band.railBotOffset = isDualRail ? (botPeakY - yC) : 0;
+
+    // Mesurer la luminance et la saturation médianes exactes sur les rails colorés
     const sampleLums = [];
     const sampleSats = [];
+    const sampleYs = isDualRail ? [topPeakY, botPeakY] : [yC];
     for (let x = band.xMin; x <= band.xMax; x += 3) {
-      const pInfo = getPixelInfo(x, yC);
-      if (pInfo.dist < 72) {
-        sampleLums.push(pInfo.lum);
-        sampleSats.push(pInfo.sat);
-      }
+      sampleYs.forEach(sy => {
+        const pInfo = getPixelInfo(x, sy);
+        if (pInfo.dist < 72) {
+          sampleLums.push(pInfo.lum);
+          sampleSats.push(pInfo.sat);
+        }
+      });
     }
     sampleLums.sort((a, b) => a - b);
     sampleSats.sort((a, b) => a - b);
     const medTrackLum = sampleLums.length > 0 ? sampleLums[Math.floor(sampleLums.length / 2)] : 140;
     const medTrackSat = sampleSats.length > 0 ? sampleSats[Math.floor(sampleSats.length / 2)] : 0.45;
 
-    // A) Calculer le profil colonne par colonne le long de la barre
+    // A1) Détecter d'abord les boucles / crochets en sens unique sous la barre et leurs jambes verticales
+    const detourYMin = yC + halfT + Math.max(10, Math.round(h * 0.022));
+    const detourYMax = Math.min(h - 10, yC + Math.max(64, Math.round(h * 0.13)));
+    const detourHits = [];
+    for (let y = detourYMin; y <= detourYMax; y += 2) {
+      let runStart = -1;
+      for (let x = band.xMin + 12; x < band.xMax - 12; x++) {
+        if (isTrackPixel(x, y)) {
+          if (runStart === -1) runStart = x;
+        } else {
+          if (runStart !== -1 && (x - runStart) >= 8 && (x - runStart) <= w * 0.11) {
+            detourHits.push({ x: Math.round((runStart + x) / 2), xMin: runStart, xMax: x - 1, y });
+          }
+          runStart = -1;
+        }
+      }
+    }
+    const detourClusters = [];
+    detourHits.sort((a, b) => a.x - b.x).forEach(dh => {
+      const prev = detourClusters[detourClusters.length - 1];
+      if (prev && Math.abs(dh.x - prev.x) < Math.max(24, w * 0.032)) {
+        prev.xSum += dh.x;
+        prev.yMax = Math.max(prev.yMax, dh.y);
+        prev.xMin = Math.min(prev.xMin, dh.xMin);
+        prev.xMax = Math.max(prev.xMax, dh.xMax);
+        prev.count++;
+        prev.x = Math.round(prev.xSum / prev.count);
+      } else {
+        detourClusters.push({ x: dh.x, xSum: dh.x, xMin: dh.xMin, xMax: dh.xMax, yMax: dh.y, count: 1 });
+      }
+    });
+
+    const validDetours = [];
+    const detourLegXs = [];
+    detourClusters.forEach(dc => {
+      if (dc.count < 2) return;
+      // Localiser les jambes verticales gauche/droite montant vers la barre principale
+      let legLeft = null;
+      let legRight = null;
+      const scanTop = band.yMax + 2;
+      const scanBot = Math.max(scanTop + 4, dc.yMax - 2);
+      for (let lx = Math.max(band.xMin + 8, dc.x - Math.round(w * 0.055)); lx <= dc.x; lx++) {
+        let vHits = 0;
+        let vTot = 0;
+        for (let ly = scanTop; ly <= scanBot; ly += 2) {
+          vTot++;
+          if (isTrackPixel(lx, ly) || isTrackPixel(lx + 1, ly)) vHits++;
+        }
+        if (vTot > 0 && vHits / vTot >= 0.45) {
+          legLeft = lx;
+          break;
+        }
+      }
+      for (let rx = Math.min(band.xMax - 8, dc.x + Math.round(w * 0.055)); rx >= dc.x; rx--) {
+        let vHits = 0;
+        let vTot = 0;
+        for (let ly = scanTop; ly <= scanBot; ly += 2) {
+          vTot++;
+          if (isTrackPixel(rx, ly) || isTrackPixel(rx - 1, ly)) vHits++;
+        }
+        if (vTot > 0 && vHits / vTot >= 0.45) {
+          legRight = rx;
+          break;
+        }
+      }
+      // Un vrai détour en U possède les deux jambes verticales reliées à la barre principale
+      if (legLeft === null || legRight === null || (legRight - legLeft) < 10) return;
+      detourLegXs.push(legLeft);
+      detourLegXs.push(legRight);
+
+      let blueHits = 0;
+      for (let py = dc.yMax - 6; py <= Math.min(h - 2, dc.yMax + 16); py += 2) {
+        for (let px = dc.x - 8; px <= dc.x + 8; px += 2) {
+          if (isBluePmrPixel(px, py)) blueHits++;
+        }
+      }
+      validDetours.push({
+        x: Math.round((legLeft + legRight) / 2),
+        yMax: dc.yMax,
+        xLeft: legLeft,
+        xRight: legRight,
+        pmr: blueHits >= 2
+      });
+    });
+
+    // B) Calculer le profil colonne par colonne le long de la barre
     const xFrom = Math.max(6, band.xMin - 6);
     const xTo = Math.min(w - 7, band.xMax + 6);
+
+    // Passe B0 : estimer le centre Y géométrique lissé de la barre (centroïde des pixels du tracé)
+    const rawColY = [];
+    const ySearchPad = halfT + 3;
+    for (let x = xFrom; x <= xTo; x++) {
+      let ySum = 0;
+      let yCnt = 0;
+      for (let dy = -ySearchPad; dy <= ySearchPad; dy++) {
+        if (isTrackPixel(x, yC + dy)) {
+          ySum += (yC + dy);
+          yCnt++;
+        }
+      }
+      rawColY.push(yCnt >= 3 ? Math.round(ySum / yCnt) : null);
+    }
+
+    const smoothColY = new Array(rawColY.length).fill(yC);
+    for (let i = 0; i < rawColY.length; i++) {
+      const vals = [];
+      for (let j = Math.max(0, i - 24); j <= Math.min(rawColY.length - 1, i + 24); j++) {
+        if (rawColY[j] !== null) vals.push(rawColY[j]);
+      }
+      if (vals.length > 0) {
+        vals.sort((a, b) => a - b);
+        smoothColY[i] = vals[Math.floor(vals.length / 2)];
+      }
+    }
+
     const colInfo = [];
 
     for (let x = xFrom; x <= xTo; x++) {
-      // Suivre le centre exact de la barre à ce X (tolère ±3px de décalage/inclinaison)
-      let localYC = yC;
-      let bestRowDist = 999;
-      for (let dy = -3; dy <= 3; dy++) {
-        const d = getPixelDistToTrack(x, yC + dy);
-        if (d < bestRowDist) {
-          bestRowDist = d;
-          localYC = yC + dy;
-        }
-      }
-      if (bestRowDist > 75) localYC = yC;
-
-      // Luminosité max et saturation min UNIQUEMENT au cœur strict de la barre (dy = -1..+1) pour ne pas toucher le fond blanc
-      const coreHalf = Math.min(2, Math.max(1, Math.floor((halfT - 1) / 2)));
-      let maxCoreLum = 0;
-      let minCoreSat = 1;
-      let maxCoreDist = 0;
-      let trackCoreHits = 0;
-      for (let dy = -coreHalf; dy <= coreHalf; dy++) {
-        const pInfo = getPixelInfo(x, localYC + dy);
-        if (pInfo.lum > maxCoreLum) maxCoreLum = pInfo.lum;
-        if (pInfo.sat < minCoreSat) minCoreSat = pInfo.sat;
-        if (pInfo.dist > maxCoreDist) maxCoreDist = pInfo.dist;
-        if (pInfo.dist < 72) trackCoreHits++;
-      }
+      const localYC = smoothColY[x - xFrom];
 
       // Extension verticale au-dessus et en-dessous (gros point plein de terminus / majeur)
       let topExt = 0, botExt = 0;
+      let outerArcHits = 0;
       for (let dy = halfT + 2; dy <= halfT + 11; dy++) {
-        if (isTrackPixel(x, localYC - dy)) topExt++;
-        if (isTrackPixel(x, localYC + dy)) botExt++;
+        const upTrack = isTrackPixel(x, localYC - dy);
+        const dnTrack = isTrackPixel(x, localYC + dy);
+        if (upTrack) topExt++;
+        if (dnTrack) botExt++;
+        if (dy <= halfT + 5 && (upTrack || dnTrack || isDarkNeutralPixel(x, localYC - dy) || isDarkNeutralPixel(x, localYC + dy))) {
+          outerArcHits++;
+        }
       }
 
-      // Point bleu PMR sous le tracé
-      let blueHits = 0;
+      // Point sombre/noir sur la barre (terminus noir ou point plein sombre)
+      let darkDotHits = 0;
+      for (let dy = -halfT - 1; dy <= halfT + 1; dy++) {
+        if (isDarkNeutralPixel(x, localYC + dy)) darkDotHits++;
+      }
+
+      // Point bleu PMR sous le tracé (et compact au-dessus pour arrêts sens unique sur rail supérieur)
+      let blueHitsBelow = 0;
       for (let py = localYC + halfT + 3; py <= Math.min(h - 2, localYC + halfT + 30); py += 2) {
-        if (isBluePmrPixel(x, py)) blueHits++;
+        if (isBluePmrPixel(x, py)) blueHitsBelow++;
+      }
+      let blueHitsAbove = 0;
+      for (let py = Math.max(0, localYC - halfT - 18); py <= Math.max(0, localYC - halfT - 3); py += 2) {
+        if (isBluePmrPixel(x, py)) blueHitsAbove++;
       }
 
       // Ancrage de texte noir incliné juste au-dessus de la barre
       let textAnchorHits = 0;
-      for (let ty = Math.max(0, localYC - halfT - 28); ty <= Math.max(0, localYC - halfT - 4); ty += 2) {
+      for (let ty = Math.max(0, localYC - halfT - 30); ty <= Math.max(0, localYC - halfT - 4); ty += 2) {
         if (isDarkNeutralPixel(x, ty)) textAnchorHits++;
       }
 
-      const lumBoost = maxCoreLum - medTrackLum;
-      const satDrop = medTrackSat - minCoreSat;
-      const isHollowSignal = (lumBoost >= 18 && maxCoreDist >= 22) || (satDrop >= 0.14 && lumBoost >= 10);
-      const isBigFilledSignal = (topExt >= 2 && botExt >= 2 && maxCoreLum < Math.max(210, medTrackLum + 55));
-      const isTrackGap = trackCoreHits === 0 && topExt === 0 && botExt === 0;
+      let isHollowSignal = false;
+      let bothRailsBrokenWhite = false;
+      let isTrackGap = false;
+      let maxCoreLum = 0;
+
+      if (isDualRail) {
+        const yTopR = localYC + band.railTopOffset;
+        const yBotR = localYC + band.railBotOffset;
+        let topMinDist = 999, topMaxLum = 0, topHits = 0;
+        let botMinDist = 999, botMaxLum = 0, botHits = 0;
+        for (let ddy = -1; ddy <= 1; ddy++) {
+          const pT = getPixelInfo(x, yTopR + ddy);
+          if (pT.dist < topMinDist) topMinDist = pT.dist;
+          if (pT.lum > topMaxLum) topMaxLum = pT.lum;
+          if (pT.dist < 72) topHits++;
+
+          const pB = getPixelInfo(x, yBotR + ddy);
+          if (pB.dist < botMinDist) botMinDist = pB.dist;
+          if (pB.lum > botMaxLum) botMaxLum = pB.lum;
+          if (pB.dist < 72) botHits++;
+        }
+        const midInfo = getPixelInfo(x, localYC);
+        maxCoreLum = Math.max(topMaxLum, botMaxLum, midInfo.lum);
+        const whiteThresh = Math.max(182, medTrackLum + 22);
+        const topBroken = topHits === 0 && topMaxLum >= whiteThresh && topMinDist >= 42;
+        const botBroken = botHits === 0 && botMaxLum >= whiteThresh && botMinDist >= 42;
+        bothRailsBrokenWhite = topBroken && botBroken && midInfo.lum >= whiteThresh - 10;
+        const oneRailStop = (topBroken || botBroken) && (outerArcHits >= 1 || blueHitsBelow >= 2 || blueHitsAbove >= 2);
+        isHollowSignal = bothRailsBrokenWhite || oneRailStop;
+        isTrackGap = topHits === 0 && botHits === 0 && topExt === 0 && botExt === 0;
+      } else {
+        // Sur tracé simple : un rond blanc creux éclaire TOUT le cœur strict (dy = -1..+1) -> on utilise minCoreLum (le pixel le plus sombre du cœur)
+        // pour ne jamais déclencher sur la bordure anti-aliasée d'une barre continue.
+        const coreHalf = 1;
+        let minCoreLum = 255;
+        let maxCoreSat = 0;
+        let minCoreDist = 999;
+        let trackCoreHits = 0;
+        for (let dy = -coreHalf; dy <= coreHalf; dy++) {
+          const pInfo = getPixelInfo(x, localYC + dy);
+          if (pInfo.lum < minCoreLum) minCoreLum = pInfo.lum;
+          if (pInfo.sat > maxCoreSat) maxCoreSat = pInfo.sat;
+          if (pInfo.dist < minCoreDist) minCoreDist = pInfo.dist;
+          if (pInfo.dist < 70 && isTrackPixel(x, localYC + dy)) trackCoreHits++;
+          if (pInfo.lum > maxCoreLum) maxCoreLum = pInfo.lum;
+        }
+        const lumBoost = minCoreLum - medTrackLum;
+        const satDrop = medTrackSat - maxCoreSat;
+        isHollowSignal =
+          (trackCoreHits === 0 && minCoreLum >= Math.max(185, medTrackLum + 28) && minCoreDist >= 40) ||
+          (lumBoost >= 24 && minCoreDist >= 32 && satDrop >= 0.16);
+        bothRailsBrokenWhite = isHollowSignal;
+        isTrackGap = trackCoreHits === 0 && topExt === 0 && botExt === 0;
+      }
+
+      const isBigFilledSignal =
+        (topExt >= 2 && botExt >= 2 && maxCoreLum < Math.max(210, medTrackLum + 55)) ||
+        (darkDotHits >= Math.max(3, Math.round(band.thickness * 0.55)));
 
       colInfo.push({
         x,
         y: localYC,
         isHollowSignal,
+        bothRailsBrokenWhite,
         isBigFilledSignal,
         isTrackGap,
-        blueHits,
+        blueHitsBelow,
+        blueHitsAbove,
+        outerArcHits,
         textAnchorHits
       });
     }
@@ -609,14 +912,18 @@ function analyzeTrackGeometryFromCanvas(canvas, preferredLineColor = '') {
             xSum: c.x,
             count: 1,
             filledHits: c.isBigFilledSignal ? 1 : 0,
-            gapHits: c.isTrackGap ? 1 : 0
+            bothBrokenHits: c.bothRailsBrokenWhite ? 1 : 0,
+            gapHits: c.isTrackGap ? 1 : 0,
+            arcHits: c.outerArcHits > 0 ? 1 : 0
           };
-        } else if (c.x - g.xEnd <= 4) {
+        } else if (c.x - g.xEnd <= 6) {
           g.xEnd = c.x;
           g.xSum += c.x;
           g.count++;
           if (c.isBigFilledSignal) g.filledHits++;
+          if (c.bothRailsBrokenWhite) g.bothBrokenHits++;
           if (c.isTrackGap) g.gapHits++;
+          if (c.outerArcHits > 0) g.arcHits++;
         } else {
           dotGroups.push(g);
           g = {
@@ -625,7 +932,9 @@ function analyzeTrackGeometryFromCanvas(canvas, preferredLineColor = '') {
             xSum: c.x,
             count: 1,
             filledHits: c.isBigFilledSignal ? 1 : 0,
-            gapHits: c.isTrackGap ? 1 : 0
+            bothBrokenHits: c.bothRailsBrokenWhite ? 1 : 0,
+            gapHits: c.isTrackGap ? 1 : 0,
+            arcHits: c.outerArcHits > 0 ? 1 : 0
           };
         }
       }
@@ -636,21 +945,39 @@ function analyzeTrackGeometryFromCanvas(canvas, preferredLineColor = '') {
     dotGroups.forEach(dg => {
       const width = dg.xEnd - dg.xStart + 1;
       const cx = Math.round(dg.xSum / dg.count);
-      // Ignorer les larges brèches blanches d'ouverture d'un U de détour (elles ont un arrêt dédié dessous)
-      if (dg.gapHits >= Math.max(10, Math.round(w * 0.011)) && dg.filledHits === 0) {
+      // Ignorer les larges brèches blanches d'ouverture d'un U de détour
+      if (dg.gapHits >= Math.max(12, Math.round(w * 0.013)) && dg.filledHits === 0) {
         return;
       }
-      // Ignorer le virage vertical tout à droite / gauche s'il fait > 20px sans texte au-dessus
+
       const nearCenterIdx = cx - xFrom;
-      let pmrCount = 0;
+      let pmrBelowCount = 0;
+      let pmrAboveCount = 0;
       let textCount = 0;
-      for (let k = Math.max(0, nearCenterIdx - 5); k <= Math.min(colInfo.length - 1, nearCenterIdx + 12); k++) {
-        if (k <= nearCenterIdx + 5) pmrCount += colInfo[k].blueHits;
+      for (let k = Math.max(0, nearCenterIdx - 6); k <= Math.min(colInfo.length - 1, nearCenterIdx + 12); k++) {
+        if (k <= nearCenterIdx + 6) {
+          pmrBelowCount += colInfo[k].blueHitsBelow;
+          pmrAboveCount += colInfo[k].blueHitsAbove;
+        }
         textCount += colInfo[k].textAnchorHits;
       }
-
+      const pmrCount = Math.max(pmrBelowCount, pmrAboveCount);
       const isBig = dg.filledHits >= 2 || width >= Math.max(10, band.thickness * 1.9);
+
+      const insideDetourSpan = validDetours.some(vd => cx > vd.xLeft + 8 && cx < vd.xRight - 8);
+      // Ignorer la flèche directionnelle (← / →) à l'intérieur d'une ouverture de détour sans arrêt sur le rail principal
+      if (insideDetourSpan && pmrCount < 2 && textCount < 3) {
+        return;
+      }
+
+      // Rejeter les faux positifs aux angles d'embranchement d'une boucle U de détour (ex: raccordement sans arrêt)
+      const nearDetourLeg = detourLegXs.some(lx => Math.abs(cx - lx) <= Math.max(10, Math.round(w * 0.008)));
+      if (nearDetourLeg && pmrCount < 2 && dg.bothBrokenHits < 2 && !isBig) {
+        return;
+      }
+
       if (!isBig && width <= 1 && textCount < 2 && pmrCount < 2) return;
+      if (!isBig && dg.bothBrokenHits === 0 && pmrCount < 2 && dg.arcHits === 0) return;
       // Ignorer un faux positif sur le virage vertical tout à droite sans label au-dessus
       if (isRightSerpentine && cx > band.xMax - Math.max(22, band.thickness * 3.2) && textCount < 2 && pmrCount < 2) return;
 
@@ -665,100 +992,81 @@ function analyzeTrackGeometryFromCanvas(canvas, preferredLineColor = '') {
         return;
       }
 
+      let stopDirection = 'both';
+      if (insideDetourSpan && (pmrAboveCount >= 2 || dg.bothBrokenHits === 0)) {
+        stopDirection = (bandIdx % 2 === 1 && isRightSerpentine) ? 'reverse' : 'forward';
+      }
+
       const centerSample = colInfo[Math.max(0, Math.min(colInfo.length - 1, cx - xFrom))];
       bandConfirmed.push({
         trackIdx: bandIdx,
+        bandYMin: band.yMin,
+        bandYMax: band.yMax,
         x: cx,
         y: centerSample ? centerSample.y : yC,
         dotStyle: isBig ? 'terminus' : 'minor',
-        direction: 'both',
+        direction: stopDirection,
         pmr: pmrCount >= 2,
         isDetour: false
       });
     });
 
-    // B) Seconde passe : combler d'éventuels arrêts manqués dans un grand trou (si point bleu PMR + texte au-dessus)
-    for (let i = 0; i < colInfo.length; i++) {
-      const c = colInfo[i];
-      if (c.blueHits < 2) continue;
-      // Regrouper les bleus voisins
-      let bxSum = c.x, bCount = 1, bEnd = c.x;
-      while (i + 1 < colInfo.length && colInfo[i + 1].x - bEnd <= 6 && (colInfo[i + 1].blueHits >= 1 || colInfo[i].blueHits >= 2)) {
-        i++;
-        if (colInfo[i].blueHits >= 1) {
-          bxSum += colInfo[i].x;
-          bCount++;
-          bEnd = colInfo[i].x;
+    // B2) Seconde passe : combler d'éventuels arrêts manqués (si point bleu PMR dessous OU dessus + texte au-dessus)
+    const fillMissingFromBlue = (useAbove) => {
+      for (let i = 0; i < colInfo.length; i++) {
+        const c = colInfo[i];
+        const hits = useAbove ? c.blueHitsAbove : c.blueHitsBelow;
+        if (hits < 2) continue;
+        let bxSum = c.x, bCount = 1, bEnd = c.x;
+        while (i + 1 < colInfo.length && colInfo[i + 1].x - bEnd <= 6 && ((useAbove ? colInfo[i + 1].blueHitsAbove : colInfo[i + 1].blueHitsBelow) >= 1 || hits >= 2)) {
+          i++;
+          const nHits = useAbove ? colInfo[i].blueHitsAbove : colInfo[i].blueHitsBelow;
+          if (nHits >= 1) {
+            bxSum += colInfo[i].x;
+            bCount++;
+            bEnd = colInfo[i].x;
+          }
+        }
+        const bx = Math.round(bxSum / bCount);
+        const already = bandConfirmed.some(s => Math.abs(s.x - bx) < minStopDist);
+        if (!already) {
+          let hasText = 0;
+          for (let k = Math.max(0, bx - xFrom - 3); k <= Math.min(colInfo.length - 1, bx - xFrom + 14); k++) {
+            hasText += colInfo[k].textAnchorHits;
+          }
+          const nearLeg = detourLegXs.some(lx => Math.abs(bx - lx) <= 8);
+          if (hasText >= 2 && !nearLeg) {
+            const insideDetour = validDetours.some(vd => bx > vd.xLeft + 8 && bx < vd.xRight - 8);
+            bandConfirmed.push({
+              trackIdx: bandIdx,
+              bandYMin: band.yMin,
+              bandYMax: band.yMax,
+              x: bx,
+              y: yC,
+              dotStyle: 'minor',
+              direction: (useAbove && insideDetour) ? ((bandIdx % 2 === 1 && isRightSerpentine) ? 'reverse' : 'forward') : 'both',
+              pmr: true,
+              isDetour: false
+            });
+          }
         }
       }
-      const bx = Math.round(bxSum / bCount);
-      const already = bandConfirmed.some(s => Math.abs(s.x - bx) < minStopDist);
-      if (!already) {
-        let hasText = 0;
-        for (let k = Math.max(0, bx - xFrom - 2); k <= Math.min(colInfo.length - 1, bx - xFrom + 14); k++) {
-          hasText += colInfo[k].textAnchorHits;
-        }
-        if (hasText >= 2) {
-          bandConfirmed.push({
-            trackIdx: bandIdx,
-            x: bx,
-            y: yC,
-            dotStyle: 'minor',
-            direction: 'both',
-            pmr: true,
-            isDetour: false
-          });
-        }
-      }
-    }
+    };
+    fillMissingFromBlue(false);
+    fillMissingFromBlue(true);
 
     bandConfirmed.forEach(s => rawStops.push(s));
 
-    // C) Détecter les boucles / crochets en sens unique sous la barre (ex: Hérouville Piscine, Place de la Mare Quai 1)
-    const detourYMin = yC + halfT + Math.max(12, Math.round(h * 0.025));
-    const detourYMax = Math.min(h - 10, yC + Math.max(60, Math.round(h * 0.12)));
-    const detourHits = [];
-    for (let y = detourYMin; y <= detourYMax; y += 2) {
-      let runStart = -1;
-      for (let x = band.xMin + 15; x < band.xMax - 15; x++) {
-        if (isTrackPixel(x, y)) {
-          if (runStart === -1) runStart = x;
-        } else {
-          if (runStart !== -1 && (x - runStart) >= 10 && (x - runStart) <= w * 0.08) {
-            detourHits.push({ x: Math.round((runStart + x) / 2), y });
-          }
-          runStart = -1;
-        }
-      }
-    }
-    const detourClusters = [];
-    detourHits.sort((a, b) => a.x - b.x).forEach(dh => {
-      const prev = detourClusters[detourClusters.length - 1];
-      if (prev && Math.abs(dh.x - prev.x) < Math.max(24, w * 0.03)) {
-        prev.xSum += dh.x;
-        prev.yMax = Math.max(prev.yMax, dh.y);
-        prev.count++;
-        prev.x = Math.round(prev.xSum / prev.count);
-      } else {
-        detourClusters.push({ x: dh.x, xSum: dh.x, yMax: dh.y, count: 1 });
-      }
-    });
-
-    detourClusters.forEach(dc => {
-      if (dc.count < 2) return;
-      let blueHits = 0;
-      for (let py = dc.yMax - 6; py <= Math.min(h - 2, dc.yMax + 14); py += 2) {
-        for (let px = dc.x - 6; px <= dc.x + 6; px += 2) {
-          if (isBluePmrPixel(px, py)) blueHits++;
-        }
-      }
+    validDetours.forEach(vd => {
       rawStops.push({
         trackIdx: bandIdx,
-        x: dc.x,
-        y: dc.yMax,
+        bandYMin: band.yMin,
+        bandYMax: band.yMax,
+        x: vd.x,
+        y: vd.yMax,
         dotStyle: 'minor',
         direction: (bandIdx % 2 === 1 && isRightSerpentine) ? 'forward' : 'reverse',
-        pmr: blueHits >= 2,
+        pmr: vd.pmr,
         isDetour: true
       });
     });
@@ -842,7 +1150,12 @@ async function scanPdfPlanFile(file, preferredLineColor) {
     const labelItems = items.filter(it => {
       if (isCorrespondenceBadgeText(it.str)) return false;
       if (isLegendOrZoneHeader(it.str)) return false;
-      return geom.bands.some(b => it.y >= (b.yCenter - canvas.height * 0.25) && it.y <= (b.yCenter + canvas.height * 0.16));
+      const onBand = geom.bands.some(b => {
+        const belowHorizZone = Math.abs(it.angle) < 10 && it.y > b.yCenter + 12 && it.y < b.yCenter + canvas.height * 0.09;
+        if (belowHorizZone && /^[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ\s\-']{2,30}$/.test(it.str)) return false;
+        return it.y >= (b.yCenter - canvas.height * 0.28) && it.y <= (b.yCenter + canvas.height * 0.16);
+      });
+      return onBand;
     });
 
     const clusters = [];
@@ -983,7 +1296,7 @@ function stripColoredBadgesAndBinarize(ctx, w, h, scaleFactor = 2.0) {
     }
   }
 
-  // 3. Convertir le texte noir/gris ClearType restant avec fort contraste sur fond blanc pur
+  // 3. Convertir le texte noir/gris ClearType restant avec contraste fort (lettres nettes et noires même sur JPEG compressé)
   for (let i = 0; i < w * h; i++) {
     const p = i * 4;
     if (dilated[i]) {
@@ -992,8 +1305,8 @@ function stripColoredBadgesAndBinarize(ctx, w, h, scaleFactor = 2.0) {
     }
     const r = px[p], g = px[p + 1], b = px[p + 2];
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    if (lum < 185) {
-      const v = lum <= 85 ? 0 : Math.min(255, Math.round((lum - 85) * 2.55));
+    if (lum < 200) {
+      const v = lum <= 138 ? 0 : Math.min(255, Math.round((lum - 138) * 4.0));
       px[p] = v; px[p + 1] = v; px[p + 2] = v;
     } else {
       px[p] = 255; px[p + 1] = 255; px[p + 2] = 255;
@@ -1002,25 +1315,281 @@ function stripColoredBadgesAndBinarize(ctx, w, h, scaleFactor = 2.0) {
   ctx.putImageData(idata, 0, 0);
 }
 
-function buildSingleStopOcrCanvas(sourceCanvas, st, angleDeg, avgStopSpacing = 60) {
+function findStopTextInkAnchor(sourceCanvas, st) {
+  const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+  const w = sourceCanvas.width;
+  const h = sourceCanvas.height;
+  const bandTop = st.bandYMin ? (st.bandYMin - 3) : (st.y - 10);
+  if (st.isDetour) {
+    return { ax: st.x + Math.round(w * 0.005), ay: st.y + Math.round(h * 0.022), bandTop: st.y - 6 };
+  }
+  const xMin = Math.max(0, Math.round(st.x - Math.max(12, w * 0.008)));
+  const xMax = Math.min(w - 1, Math.round(st.x + Math.max(18, w * 0.014)));
+  const yMin = Math.max(0, Math.round(bandTop - Math.max(26, h * 0.036)));
+  const yMax = Math.max(yMin + 2, Math.round(bandTop - 2));
+  const img = ctx.getImageData(xMin, yMin, Math.max(1, xMax - xMin + 1), Math.max(1, yMax - yMin + 1));
+  const px = img.data;
+  const bw = img.width;
+  const bh = img.height;
+
+  // Repérer le bord GAUCHE et la ligne de base de la première lettre (évite de rogner la 1ère lettre)
+  let minInkX = w;
+  let sumY = 0, cnt = 0;
+  for (let y = Math.max(0, bh - Math.round(bh * 0.65)); y < bh; y++) {
+    for (let x = 0; x < bw; x++) {
+      const idx = (y * bw + x) * 4;
+      const r = px[idx], g = px[idx + 1], b = px[idx + 2];
+      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum < 155 && sat < 0.35) {
+        const absX = xMin + x;
+        if (absX < minInkX) minInkX = absX;
+        sumY += yMin + y;
+        cnt++;
+      }
+    }
+  }
+  if (cnt >= 3 && minInkX < w) {
+    return {
+      ax: Math.max(0, minInkX - 2),
+      ay: Math.round(sumY / cnt),
+      bandTop
+    };
+  }
+  return { ax: Math.max(0, st.x - 4), ay: bandTop - 7, bandTop };
+}
+
+function isolateMainLabelInStrip(ctx, w, h, pad, yTargetRatio = 0.56, isDetour = false, scaleFactor = 2.0) {
+  const idata = ctx.getImageData(0, 0, w, h);
+  const px = idata.data;
+  const bin = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4;
+    if ((0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2]) < 180) {
+      bin[i] = 1;
+    }
+  }
+
+  // 1. Extraire les composantes connexes (8-voisins)
+  const visited = new Uint8Array(w * h);
+  const comps = [];
+  const stack = new Int32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const start = y * w + x;
+      if (!bin[start] || visited[start]) continue;
+      let sp = 0;
+      stack[sp++] = start;
+      visited[start] = 1;
+      let minX = x, maxX = x, minY = y, maxY = y, area = 0;
+      const pixels = [];
+      while (sp > 0) {
+        const idx = stack[--sp];
+        const cy = (idx / w) | 0;
+        const cx = idx - cy * w;
+        pixels.push(idx);
+        area++;
+        if (cx < minX) minX = cx;
+        if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy;
+        if (cy > maxY) maxY = cy;
+        for (let dy = -1; dy <= 1; dy++) {
+          const ny = cy + dy;
+          if (ny < 0 || ny >= h) continue;
+          const row = ny * w;
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = cx + dx;
+            if (nx < 0 || nx >= w) continue;
+            const nIdx = row + nx;
+            if (bin[nIdx] && !visited[nIdx]) {
+              visited[nIdx] = 1;
+              stack[sp++] = nIdx;
+            }
+          }
+        }
+      }
+      comps.push({ minX, maxX, minY, maxY, area, pixels });
+    }
+  }
+  if (comps.length === 0) return;
+
+  // 2. Effacer les fragments coupés contre le bord haut/bas, les traits de rappel et les textes hors bande
+  const innerTop = pad + 3;
+  const innerBot = h - pad - 3;
+  const targetY = Math.round(h * yTargetRatio);
+
+  const coreComps = comps.filter(c => {
+    const touchesEdge = c.minY <= innerTop || c.maxY >= innerBot;
+    if (touchesEdge && (c.maxY - c.minY) < 28 && Math.abs(((c.minY + c.maxY) / 2) - targetY) > 16) return false;
+    return c.area >= 5;
+  });
+
+  const anchorSideX = isDetour ? (w - pad - 24) : (pad + 20);
+  const anchorComps = coreComps.filter(c => Math.abs(((c.minX + c.maxX) / 2) - anchorSideX) < Math.max(120, w * 0.36));
+  const upAllowance = isDetour ? Math.round(h * 0.44) : Math.round(h * 0.36);
+  const dnAllowance = isDetour ? Math.round(h * 0.46) : Math.round(h * 0.44);
+  let bandYMin = Math.max(innerTop, targetY - upAllowance);
+  let bandYMax = Math.min(innerBot, targetY + dnAllowance);
+  if (!isDetour && anchorComps.length > 0) {
+    const nearTarget = anchorComps.filter(c => {
+      const cMidY = (c.minY + c.maxY) / 2;
+      return cMidY >= targetY - upAllowance && cMidY <= targetY + dnAllowance;
+    });
+    if (nearTarget.length > 0) {
+      bandYMin = Math.min(...nearTarget.map(c => c.minY)) - Math.round(h * 0.14);
+      bandYMax = Math.max(targetY + Math.round(h * 0.34), Math.max(...nearTarget.map(c => c.maxY)) + Math.round(h * 0.24));
+    }
+  }
+
+  const clearComp = (c) => {
+    for (let k = 0; k < c.pixels.length; k++) {
+      const p = c.pixels[k] * 4;
+      px[p] = 255; px[p + 1] = 255; px[p + 2] = 255;
+      bin[c.pixels[k]] = 0;
+    }
+  };
+
+  let changed = false;
+  comps.forEach(c => {
+    const cMidY = (c.minY + c.maxY) / 2;
+    const cw = c.maxX - c.minX + 1;
+    const ch = c.maxY - c.minY + 1;
+    const touchesTopOrBotClip = (c.minY <= pad + 1 && cMidY < bandYMin) || (c.maxY >= h - pad - 1 && cMidY > bandYMax);
+    const outsideBand = (c.maxY < bandYMin - 4) || (c.minY > bandYMax + 4);
+    const isLeaderLine = (cw >= Math.round(14 * scaleFactor) && ch <= Math.round(5 * scaleFactor)) ||
+      (cw >= Math.round(16 * scaleFactor) && ch <= Math.round(16 * scaleFactor) && c.area <= Math.max(cw, ch) * 3.6);
+    if (touchesTopOrBotClip || outsideBand || isLeaderLine) {
+      clearComp(c);
+      changed = true;
+    }
+  });
+
+  // 3. Troncature au premier grand espace blanc horizontal (>= 28px scaled) après le début du nom d'arrêt
+  //    Supprime les textes d'en-tête ("Horaires", "2026") ou d'une autre rangée situés plus loin dans le strip.
+  const colHasInk = new Uint8Array(w);
+  for (let x = pad; x < w - pad; x++) {
+    for (let y = pad; y < h - pad; y++) {
+      if (bin[y * w + x]) {
+        colHasInk[x] = 1;
+        break;
+      }
+    }
+  }
+  const maxWordGap = Math.round(22 * scaleFactor);
+  if (isDetour) {
+    let seenText = false;
+    let gapRun = 0;
+    let cutLeftX = pad;
+    for (let x = w - pad - 1; x >= pad; x--) {
+      if (colHasInk[x]) {
+        seenText = true;
+        gapRun = 0;
+      } else if (seenText) {
+        gapRun++;
+        if (gapRun >= maxWordGap) {
+          cutLeftX = x + gapRun - 2;
+          break;
+        }
+      }
+    }
+    if (cutLeftX > pad) {
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < cutLeftX; x++) {
+          const p = (y * w + x) * 4;
+          if (px[p] < 255 || px[p + 1] < 255 || px[p + 2] < 255) {
+            px[p] = 255; px[p + 1] = 255; px[p + 2] = 255;
+            changed = true;
+          }
+        }
+      }
+    }
+  } else {
+    let seenText = false;
+    let gapRun = 0;
+    let cutRightX = w - pad;
+    for (let x = pad; x < w - pad; x++) {
+      if (colHasInk[x]) {
+        seenText = true;
+        gapRun = 0;
+      } else if (seenText) {
+        gapRun++;
+        if (gapRun >= maxWordGap) {
+          cutRightX = x - gapRun + 2;
+          break;
+        }
+      }
+    }
+    if (cutRightX < w - pad) {
+      for (let y = 0; y < h; y++) {
+        for (let x = cutRightX; x < w; x++) {
+          const p = (y * w + x) * 4;
+          if (px[p] < 255 || px[p + 1] < 255 || px[p + 2] < 255) {
+            px[p] = 255; px[p + 1] = 255; px[p + 2] = 255;
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+
+  if (changed) ctx.putImageData(idata, 0, 0);
+}
+
+function buildSingleStopOcrCanvas(sourceCanvas, st, angleDeg, avgStopSpacing = 60, bands = []) {
   const srcW = sourceCanvas.width;
   const srcH = sourceCanvas.height;
-  const stripLen = Math.max(220, Math.round(Math.min(srcH * 0.34, srcW * 0.26)));
   const rad = (angleDeg * Math.PI) / 180;
+  const anchor = findStopTextInkAnchor(sourceCanvas, st);
+
+  // Limiter la longueur pour ne pas mordre sur la rangée voisine ou l'en-tête
+  let maxVertClear = anchor.ay - 4;
+  if (st.isDetour && Array.isArray(bands) && bands[st.trackIdx + 1]) {
+    const nextBand = bands[st.trackIdx + 1];
+    maxVertClear = Math.max(60, (nextBand.yMin - Math.round(srcH * 0.11)) - anchor.ay);
+  } else if (!st.isDetour && Array.isArray(bands) && st.trackIdx > 0 && bands[st.trackIdx - 1]) {
+    const prevBand = bands[st.trackIdx - 1];
+    maxVertClear = Math.max(70, anchor.ay - (prevBand.yMax + Math.round(srcH * 0.04)));
+  }
+  const sinA = Math.max(0.35, Math.sin(rad));
+  const maxDiagByRow = angleDeg > 15 ? Math.round(maxVertClear / sinA) : Math.round(srcW * 0.25);
+  const stripLen = Math.max(175, Math.min(maxDiagByRow, Math.round(Math.min(srcH * 0.42, srcW * 0.32))));
+
   const perpSpacing = angleDeg > 15 ? avgStopSpacing * Math.sin(rad) : avgStopSpacing;
-  const safeHalfBySpacing = Math.max(16, Math.min(30, Math.round(perpSpacing * 0.44)));
+  const safeHalfBySpacing = Math.max(18, Math.min(34, Math.round(perpSpacing * 0.49)));
   const stripHalfThick = st.isDetour
-    ? Math.max(19, Math.min(32, Math.round(safeHalfBySpacing * 1.15)))
+    ? Math.max(30, Math.min(48, Math.round(safeHalfBySpacing * 1.65)))
     : safeHalfBySpacing;
   const pad = 20;
-  const scaleFactor = Math.min(3.0, Math.max(1.8, 340 / Math.max(140, stripLen)));
+  const scaleFactor = Math.min(3.2, Math.max(2.0, 360 / Math.max(140, stripLen)));
   const innerW = Math.round(stripLen * scaleFactor);
   const innerH = Math.round(stripHalfThick * 2 * scaleFactor);
 
+  // Copier une version où le tracé principal (ou point détour) et ses points sont masqués en blanc pur
+  const cleanSrc = document.createElement('canvas');
+  cleanSrc.width = srcW;
+  cleanSrc.height = srcH;
+  const cCtx = cleanSrc.getContext('2d');
+  cCtx.drawImage(sourceCanvas, 0, 0);
+  cCtx.fillStyle = '#FFFFFF';
+  if (st.isDetour) {
+    cCtx.fillRect(Math.max(0, st.x - 28), Math.max(0, st.y - 24), 56, 28);
+  } else if (anchor.bandTop > 0) {
+    cCtx.fillRect(
+      Math.max(0, st.x - 70),
+      Math.max(0, anchor.bandTop - 2),
+      230,
+      Math.min(srcH - Math.max(0, anchor.bandTop - 2), (st.bandYMax || anchor.bandTop + 20) - anchor.bandTop + 34)
+    );
+  }
+
+  const yOriginInStrip = st.isDetour ? stripHalfThick : Math.round(stripHalfThick * 0.90);
   const temp = document.createElement('canvas');
   temp.width = innerW + pad * 2;
   temp.height = innerH + pad * 2;
   const tCtx = temp.getContext('2d', { willReadFrequently: true });
+  tCtx.imageSmoothingEnabled = true;
+  tCtx.imageSmoothingQuality = 'high';
   tCtx.fillStyle = '#FFFFFF';
   tCtx.fillRect(0, 0, temp.width, temp.height);
 
@@ -1031,18 +1600,19 @@ function buildSingleStopOcrCanvas(sourceCanvas, st, angleDeg, avgStopSpacing = 6
   tCtx.translate(pad, pad);
   tCtx.scale(scaleFactor, scaleFactor);
   if (st.isDetour && angleDeg > 15) {
-    tCtx.translate(stripLen - 8, stripHalfThick);
+    tCtx.translate(stripLen - 22, yOriginInStrip);
     tCtx.rotate(rad);
-    tCtx.translate(-st.x, -(st.y + 18));
+    tCtx.translate(-anchor.ax, -anchor.ay);
   } else {
-    tCtx.translate(8, stripHalfThick);
+    tCtx.translate(16, yOriginInStrip);
     tCtx.rotate(rad);
-    tCtx.translate(-st.x, -(st.y - 8));
+    tCtx.translate(-anchor.ax, -anchor.ay);
   }
-  tCtx.drawImage(sourceCanvas, 0, 0);
+  tCtx.drawImage(cleanSrc, 0, 0);
   tCtx.restore();
 
   stripColoredBadgesAndBinarize(tCtx, temp.width, temp.height, scaleFactor);
+  isolateMainLabelInStrip(tCtx, temp.width, temp.height, pad, yOriginInStrip / (stripHalfThick * 2), !!st.isDetour, scaleFactor);
   return temp;
 }
 
@@ -1131,16 +1701,17 @@ async function scanImageWithGeminiVision(dataUrl, apiKey) {
   return JSON.parse(cleaned);
 }
 
-async function detectBestOcrAngle(worker, canvas, stops, avgStopSpacing) {
+async function detectBestOcrAngle(worker, canvas, stops, avgStopSpacing, bands = []) {
   if (planScannerAngleMode !== 'auto') {
     const parsed = parseInt(planScannerAngleMode, 10);
     return Number.isNaN(parsed) ? 60 : parsed;
   }
   const sampleIndices = [
-    0,
-    Math.floor(stops.length / 5),
+    Math.min(1, Math.max(0, stops.length - 1)),
+    Math.floor(stops.length / 4),
     Math.floor(stops.length / 2),
-    Math.floor((stops.length * 3) / 4)
+    Math.floor((stops.length * 3) / 4),
+    Math.max(0, stops.length - 2)
   ].filter((v, idx, arr) => v >= 0 && v < stops.length && arr.indexOf(v) === idx);
   const candidateAngles = [60, 52, 45, 0];
   let bestAngle = 60;
@@ -1149,7 +1720,7 @@ async function detectBestOcrAngle(worker, canvas, stops, avgStopSpacing) {
   for (const ang of candidateAngles) {
     let score = 0;
     for (const sIdx of sampleIndices) {
-      const crop = buildSingleStopOcrCanvas(canvas, stops[sIdx], ang, avgStopSpacing);
+      const crop = buildSingleStopOcrCanvas(canvas, stops[sIdx], ang, avgStopSpacing, bands);
       const res = await worker.recognize(crop);
       const txt = String(res?.data?.text || '').replace(/\s+/g, ' ').trim();
       const conf = Number(res?.data?.confidence || 0);
@@ -1180,12 +1751,14 @@ async function scanImagePlanFile(file, preferredLineColor) {
     i.src = dataUrl;
   });
 
-  const targetMinW = 1600;
-  const scale = img.width < targetMinW ? Math.min(2.5, targetMinW / Math.max(1, img.width)) : 1;
+  const targetMinW = 2200;
+  const scale = img.width < targetMinW ? Math.min(2.6, targetMinW / Math.max(1, img.width)) : 1;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.width * scale);
   canvas.height = Math.round(img.height * scale);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
   const geom = analyzeTrackGeometryFromCanvas(canvas, preferredLineColor);
@@ -1245,14 +1818,14 @@ async function scanImagePlanFile(file, preferredLineColor) {
     const avgStopSpacing = Math.max(36, Math.round(avgBandW / avgStopsPerBand));
 
     setPlanScannerProgress('Détection de l\'angle du texte...', 38);
-    const chosenAngle = await detectBestOcrAngle(worker, canvas, geom.stops, avgStopSpacing);
+    const chosenAngle = await detectBestOcrAngle(worker, canvas, geom.stops, avgStopSpacing, geom.bands || []);
 
     for (let i = 0; i < geom.stops.length; i++) {
       const st = geom.stops[i];
       const pct = 40 + Math.round(((i + 1) / geom.stops.length) * 58);
       setPlanScannerProgress(`Lecture de l'arrêt ${i + 1} / ${geom.stops.length} (angle ${chosenAngle}°)...`, pct);
 
-      const crop = buildSingleStopOcrCanvas(canvas, st, chosenAngle, avgStopSpacing);
+      const crop = buildSingleStopOcrCanvas(canvas, st, chosenAngle, avgStopSpacing, geom.bands || []);
       const ocrRes = await worker.recognize(crop);
       let rawLine = String(ocrRes?.data?.text || '').replace(/\r?\n+/g, ' ').trim();
       let cleaned = fuzzyCorrectStopName(rawLine, vocab);
@@ -1272,7 +1845,7 @@ async function scanImagePlanFile(file, preferredLineColor) {
           alphaLen = alphaPsm7;
         }
         if (alphaLen < 3 && chosenAngle > 10) {
-          const altCrop = buildSingleStopOcrCanvas(canvas, st, chosenAngle - 4, avgStopSpacing);
+          const altCrop = buildSingleStopOcrCanvas(canvas, st, chosenAngle - 5, avgStopSpacing, geom.bands || []);
           const retryAlt = await worker.recognize(altCrop);
           const rawAlt = String(retryAlt?.data?.text || '').replace(/\r?\n+/g, ' ').trim();
           const cleanedAlt = fuzzyCorrectStopName(rawAlt, vocab);
