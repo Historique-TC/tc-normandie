@@ -1,0 +1,39 @@
+name: Generate Vehicle SEO Pages & Sitemap
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
+  push:
+    branches:
+      - main
+    paths:
+      - 'data/fleet.json'
+      - 'scripts/generate-seo.ps1'
+
+permissions:
+  contents: write
+
+jobs:
+  build-seo:
+    if: "!contains(github.event.head_commit.message, 'chore(seo):')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate vehicle HTML pages, photos & sitemap.xml
+        shell: pwsh
+        run: ./scripts/generate-seo.ps1
+
+      - name: Commit & push updated SEO files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vehicules assets/img/vehicules sitemap.xml
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(seo): regenerate vehicle pages, photos & sitemap"
+            git push
+          else
+            echo "No SEO changes detected."
+          fi

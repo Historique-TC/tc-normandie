@@ -12,22 +12,23 @@
   <meta name="author" content="Nolhanbj" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#00875A" />
-  <link rel="canonical" href="https://historique-tc.github.io/tc-normandie/" />
+  <link rel="canonical" id="canonical-link" href="https://historique-tc.github.io/tc-normandie/" />
 
-  <!-- Open Graph / Facebook / WhatsApp -->
+  <!-- Open Graph / Facebook / WhatsApp / Discord -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="TC Normandie" />
   <meta property="og:url" content="https://historique-tc.github.io/tc-normandie/" />
   <meta property="og:title" content="TC Normandie — État de Parc &amp; Lignes Twisto Caen, Astuce, LiA, Nomad" />
   <meta property="og:description" content="Base de données interactive, état de parc complet, plans thermomètres, mouvements et galerie photo des bus et tramways de Normandie (Twisto, Astuce, LiA, Nomad)." />
-  <meta property="og:image" content="https://historique-tc.github.io/tc-normandie/assets/img/no-photo-bus-tram.jpg" />
+  <meta property="og:image" content="https://historique-tc.github.io/tc-normandie/assets/img/share-preview.jpg" />
+  <meta property="og:image:alt" content="Bus Twisto Irisbus Crealis 12 — TC Normandie" />
   <meta property="og:locale" content="fr_FR" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="TC Normandie — État de Parc Twisto Caen &amp; Réseaux Normands" />
   <meta name="twitter:description" content="État de parc, plans de lignes, affectations, mouvements et photothèque des bus et tramways de Normandie." />
-  <meta name="twitter:image" content="https://historique-tc.github.io/tc-normandie/assets/img/no-photo-bus-tram.jpg" />
+  <meta name="twitter:image" content="https://historique-tc.github.io/tc-normandie/assets/img/share-preview.jpg" />
 
   <!-- Schema.org JSON-LD Structured Data for Google -->
   <script type="application/ld+json">
@@ -52,7 +53,7 @@
           "@id": "https://historique-tc.github.io/tc-normandie/#organization",
           "name": "TC Normandie",
           "url": "https://historique-tc.github.io/tc-normandie/",
-          "logo": "https://historique-tc.github.io/tc-normandie/assets/img/no-photo-bus-tram.jpg",
+          "logo": "https://historique-tc.github.io/tc-normandie/assets/img/share-preview.jpg",
           "founder": {
             "@type": "Person",
             "name": "Nolhanbj"
@@ -898,6 +899,7 @@
 
       <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 font-semibold">
         <a href="?tab=fleet" onclick="switchTab('fleet'); return false;" class="hover:text-emerald-600 transition">Parc</a>
+        <a href="vehicules/" class="hover:text-emerald-600 transition">Annuaire Fiches</a>
         <a href="?tab=lines" onclick="switchTab('lines'); return false;" class="hover:text-emerald-600 transition">Lignes</a>
         <a href="?tab=movements" onclick="switchTab('movements'); return false;" class="hover:text-emerald-600 transition">Mouvements</a>
         <a href="?tab=news" onclick="switchTab('news'); return false;" class="hover:text-emerald-600 transition">Le MAG</a>

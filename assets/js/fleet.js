@@ -22,6 +22,45 @@ function hasVehiclePhoto(v) {
   return p.length > 0 && !p.includes('no-photo-bus-tram.jpg');
 }
 
+function toSeoSlugPart(str, fallback = 'item') {
+  const clean = String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return clean || fallback;
+}
+
+function getVehicleNetworkSlug(network) {
+  const n = String(network || '');
+  if (/twisto/i.test(n)) return 'twisto';
+  if (/astuce/i.test(n)) return 'astuce';
+  if (/\blia\b/i.test(n)) return 'lia';
+  if (/nomad/i.test(n)) return 'nomad-car';
+  return toSeoSlugPart(n, 'reseau');
+}
+
+function getVehicleSeoSlug(vehicle) {
+  if (!vehicle) return '';
+  const netSlug = getVehicleNetworkSlug(vehicle.network);
+  const numSlug = toSeoSlugPart(vehicle.number, 'vehicule');
+  const base = `${netSlug}-${numSlug}`;
+  const list = Array.isArray(fleetData) ? fleetData : [];
+  const sameBase = list
+    .filter(v => `${getVehicleNetworkSlug(v.network)}-${toSeoSlugPart(v.number, 'vehicule')}` === base)
+    .sort((a, b) => String(a.id || '').localeCompare(String(b.id || '')));
+  if (sameBase.length > 1 && sameBase[0] && String(sameBase[0].id) !== String(vehicle.id)) {
+    return `${base}-${toSeoSlugPart(vehicle.id, 'id')}`;
+  }
+  return base;
+}
+
+function getVehicleSeoPagePath(vehicle) {
+  const slug = getVehicleSeoSlug(vehicle);
+  return slug ? `vehicules/${slug}.html` : '#fleet';
+}
+
 function getVehicleEngine(v) {
   if (!v) return '';
   if (v.engine && String(v.engine).trim()) return String(v.engine).trim();
@@ -1158,7 +1197,7 @@ function renderVehicleNaotc(vehicles) {
                       </span>
                     </td>
                     <td class="text-right">
-                      <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Voir fiche →</span>
+                      <a href="${getVehicleSeoPagePath(v)}" onclick="event.preventDefault(); event.stopPropagation(); openVehicleModal('${v.id}');" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Voir fiche →</a>
                     </td>
                   </tr>
                 `;
@@ -1284,9 +1323,9 @@ function renderVehicleCard(v) {
               ${linesHtml}
             </div>
           </div>
-          <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+          <a href="${getVehicleSeoPagePath(v)}" onclick="event.preventDefault(); event.stopPropagation(); openVehicleModal('${v.id}');" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
             Détails <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-          </span>
+          </a>
         </div>
       </div>
     </div>
@@ -1352,9 +1391,9 @@ function renderVehicleTable(vehicles) {
                 </span>
               </td>
               <td class="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">
-                <button class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-lg text-xs font-semibold transition whitespace-nowrap">
+                <a href="${getVehicleSeoPagePath(v)}" onclick="event.preventDefault(); event.stopPropagation(); openVehicleModal('${v.id}');" class="inline-block px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 rounded-lg text-xs font-semibold transition whitespace-nowrap">
                   Voir fiche
-                </button>
+                </a>
               </td>
             </tr>
           `;
@@ -1400,11 +1439,14 @@ function openVehicleModal(id) {
   if (!modal || !modalContent) return;
 
   // Update URL hash for sharing & SEO title
+  const seoPath = getVehicleSeoPagePath(vehicle);
+  const seoCanonical = `https://historique-tc.github.io/tc-normandie/${seoPath}`;
   window.history.replaceState(null, '', `?bus=${vehicle.number}`);
   if (typeof updateDocumentSeoMeta === 'function') {
     updateDocumentSeoMeta(
       `${vehicle.type || 'Bus'} N° ${vehicle.number} — ${vehicle.model || ''} (${vehicle.network || 'Twisto'}) | TC Normandie`,
-      `Fiche technique, immatriculation, affectations de lignes et historique du ${vehicle.type || 'bus'} N° ${vehicle.number} (${vehicle.model || ''}) sur le réseau ${vehicle.network || 'Twisto'}.`
+      `Fiche technique, immatriculation, affectations de lignes et historique du ${vehicle.type || 'bus'} N° ${vehicle.number} (${vehicle.model || ''}) sur le réseau ${vehicle.network || 'Twisto'}.`,
+      seoCanonical
     );
   }
 
@@ -1949,7 +1991,7 @@ function closeVehicleModal() {
   window.history.replaceState(null, '', window.location.pathname);
   if (typeof updateDocumentSeoMeta === 'function' && typeof SEO_TAB_META !== 'undefined') {
     const m = SEO_TAB_META[typeof currentActiveTab !== 'undefined' ? currentActiveTab : 'fleet'] || SEO_TAB_META.fleet;
-    updateDocumentSeoMeta(m.title, m.desc);
+    updateDocumentSeoMeta(m.title, m.desc, 'https://historique-tc.github.io/tc-normandie/');
   }
 }
 

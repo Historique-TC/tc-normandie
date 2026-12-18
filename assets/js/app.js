@@ -97,11 +97,23 @@ const SEO_TAB_META = {
   }
 };
 
-function updateDocumentSeoMeta(title, desc) {
-  if (title) document.title = title;
+function updateDocumentSeoMeta(title, desc, canonicalUrl) {
+  if (title) {
+    document.title = title;
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', title);
+  }
   if (desc) {
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) metaDesc.setAttribute('content', desc);
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', desc);
+  }
+  if (canonicalUrl) {
+    const canonicalEl = document.getElementById('canonical-link') || document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
   }
 }
 
