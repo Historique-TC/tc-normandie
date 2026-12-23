@@ -33,9 +33,17 @@ let tempVehicleExtraPhotos = [];     // [{ url, author, line, date, network, inf
 let tempMainPhotoMeta = { line: '', date: '', network: '', info: '', author: '' };
 let showLineAssignmentsCopyPanel = false;
 let showLineAssignmentsImportPanel = false;
+let lineAssignmentsImportSearch = '';
 let lineAssignmentsCopyMode = 'replace';
 let lineAssignmentsCopySearch = '';
 let selectedCopyTargetVehicleIds = new Set();
+let showOperatorsCopyPanel = false;
+let showOperatorsImportPanel = false;
+let operatorsImportSearch = '';
+let operatorsCopySearch = '';
+let operatorsCopyIncludePast = true;
+let operatorsCopyMode = 'replace';
+let selectedOpCopyTargetVehicleIds = new Set();
 let tempVehicleEngine = '';
 let tempVehicleGearbox = '';
 let tempVehicleBattery = '';
@@ -1295,8 +1303,14 @@ function loadVehicleForEdit(id) {
   const target = fleetData.find(v => v.id === id || v.number === id);
   showLineAssignmentsCopyPanel = false;
   showLineAssignmentsImportPanel = false;
+  lineAssignmentsImportSearch = '';
   lineAssignmentsCopySearch = '';
   selectedCopyTargetVehicleIds = new Set();
+  showOperatorsCopyPanel = false;
+  showOperatorsImportPanel = false;
+  operatorsImportSearch = '';
+  operatorsCopySearch = '';
+  selectedOpCopyTargetVehicleIds = new Set();
   if (target) {
     if (typeof setCollabEditingSession === 'function') {
       setCollabEditingSession('vehicles', target.id, target.updated_at || target.updatedAt);
@@ -1378,8 +1392,14 @@ function loadVehicleForEdit(id) {
     tempMainPhotoMeta = { line: '', date: '', network: '', info: '', author: '' };
     showLineAssignmentsCopyPanel = false;
     showLineAssignmentsImportPanel = false;
+    lineAssignmentsImportSearch = '';
     lineAssignmentsCopySearch = '';
     selectedCopyTargetVehicleIds = new Set();
+    showOperatorsCopyPanel = false;
+    showOperatorsImportPanel = false;
+    operatorsImportSearch = '';
+    operatorsCopySearch = '';
+    selectedOpCopyTargetVehicleIds = new Set();
     tempVehicleEngine = '';
     tempVehicleGearbox = '';
     tempVehicleBattery = '';
@@ -1510,8 +1530,14 @@ function startNewVehicleForm() {
   tempMainPhotoMeta = { line: '', date: '', network: '', info: '', author: '' };
   showLineAssignmentsCopyPanel = false;
   showLineAssignmentsImportPanel = false;
+  lineAssignmentsImportSearch = '';
   lineAssignmentsCopySearch = '';
   selectedCopyTargetVehicleIds = new Set();
+  showOperatorsCopyPanel = false;
+  showOperatorsImportPanel = false;
+  operatorsImportSearch = '';
+  operatorsCopySearch = '';
+  selectedOpCopyTargetVehicleIds = new Set();
   tempVehicleEngine = '';
   tempVehicleGearbox = '';
   tempVehicleBattery = '';
@@ -1577,6 +1603,26 @@ function getVehicleFormHtml(editId = null, presets = null) {
           <i data-lucide="tag" class="w-4 h-4 text-emerald-600"></i> 1. Identité & Exploitation
         </h4>
 
+        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Réseau de transport *</label>
@@ -1628,6 +1674,26 @@ function getVehicleFormHtml(editId = null, presets = null) {
               <label class="block text-[11px] font-bold text-red-700 dark:text-red-300 mb-1">Précision / Motif (optionnel)</label>
               <input type="text" id="adm-reform-note" value="${escapeMagAttr(tempVehicleReformInfo.note || '')}" placeholder="ex: Retiré suite à l'arrivée des Urbanway GNV, ferraillé..." class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800 rounded-lg outline-none focus:ring-2 focus:ring-red-500" />
             </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
           </div>
         </div>
 
@@ -1959,8 +2025,10 @@ function getVehicleFormHtml(editId = null, presets = null) {
             ? galleryData.find(g => g && g.url === cleanMainUrl)
             : null;
           const resolvedAuthor = v
-            ? (v.photoAuthor || tempMainPhotoMeta.author || (v.photos && v.photos[0] ? v.photos[0].author : '') || (galleryMatch && galleryMatch.author) || 'Alexs_14')
-            : (getAdminUsername() || 'Alexs_14');
+            ? (cleanMainUrl
+                ? (v.photoAuthor || tempMainPhotoMeta.author || (v.photos && v.photos[0] ? v.photos[0].author : '') || (galleryMatch && galleryMatch.author) || '')
+                : (v.photoAuthor || tempMainPhotoMeta.author || ''))
+            : '';
           return `
             <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -1979,7 +2047,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
                 </div>
                 <div class="sm:col-span-3">
                   <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">&copy; Photographe</label>
-                  <input type="text" id="adm-author" value="${escapeMagAttr(resolvedAuthor)}" placeholder="ex: Alexs_14" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                  <input type="text" id="adm-author" value="${escapeMagAttr(resolvedAuthor)}" placeholder="Nom du photographe (optionnel)" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ligne (logo auto)</label>
@@ -1987,7 +2055,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date</label>
-                  <input type="date" id="adm-photo-date" value="${escapeMagAttr(tempMainPhotoMeta.date || '')}" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
+                  <input type="date" id="adm-photo-date" value="${normalizeDateInputValue(tempMainPhotoMeta.date || '')}" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
                 </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
@@ -2517,9 +2585,61 @@ function getVehicleParsedAssignments(vehicle) {
   });
 }
 
+function compareVehiclesByNumberAsc(a, b) {
+  const numA = String((a && a.number) || '').trim();
+  const numB = String((b && b.number) || '').trim();
+  const parsedA = parseInt(numA.replace(/[^\d]/g, ''), 10);
+  const parsedB = parseInt(numB.replace(/[^\d]/g, ''), 10);
+  const hasA = Number.isFinite(parsedA);
+  const hasB = Number.isFinite(parsedB);
+  if (hasA && hasB && parsedA !== parsedB) return parsedA - parsedB;
+  return numA.localeCompare(numB, 'fr', { numeric: true, sensitivity: 'base' });
+}
+
+function getLineAssignmentImportCandidates() {
+  const q = String(lineAssignmentsImportSearch || '').trim().toLowerCase();
+  const base = (typeof fleetData !== 'undefined' && Array.isArray(fleetData))
+    ? fleetData.filter(v => v && Array.isArray(v.lines) && v.lines.length > 0 && v.id !== editingVehicleId)
+    : [];
+  const filtered = !q ? base : base.filter(v => {
+    const numStr = String(v.number || '').trim().toLowerCase();
+    const numNoZero = numStr.replace(/^0+/, '');
+    const qNoZero = q.replace(/^0+/, '');
+    return numStr.includes(q) ||
+      (qNoZero && numNoZero.includes(qNoZero)) ||
+      String(v.model || '').toLowerCase().includes(q) ||
+      String(v.network || '').toLowerCase().includes(q);
+  });
+  return filtered.sort(compareVehiclesByNumberAsc);
+}
+
+function renderLineAssignmentImportOptionsHtml(candidates) {
+  if (!candidates || candidates.length === 0) {
+    return `<option value="">Aucun véhicule trouvé</option>`;
+  }
+  const q = String(lineAssignmentsImportSearch || '').trim().toLowerCase();
+  const qNoZero = q.replace(/^0+/, '');
+  return candidates.map(v => {
+    const numStr = String(v.number || '').trim().toLowerCase();
+    const numNoZero = numStr.replace(/^0+/, '');
+    const isExact = q && (numStr === q || (qNoZero && numNoZero === qNoZero));
+    return `<option value="${escapeMagAttr(v.id)}" ${isExact ? 'selected' : ''}>N° ${escapeMagAttr(v.number)} — ${escapeMagAttr(v.model || '')} (${escapeMagAttr(v.network || '')}) [${v.lines.slice(0, 3).join(', ')}${v.lines.length > 3 ? '...' : ''}]</option>`;
+  }).join('');
+}
+
+function refreshLineAssignmentImportSelect() {
+  const sel = document.getElementById('adm-import-assign-source');
+  if (!sel) return;
+  const candidates = getLineAssignmentImportCandidates();
+  sel.innerHTML = renderLineAssignmentImportOptionsHtml(candidates);
+}
+
 function toggleLineAssignmentsImportPanel() {
   showLineAssignmentsImportPanel = !showLineAssignmentsImportPanel;
-  if (showLineAssignmentsImportPanel) showLineAssignmentsCopyPanel = false;
+  if (showLineAssignmentsImportPanel) {
+    showLineAssignmentsCopyPanel = false;
+    lineAssignmentsImportSearch = '';
+  }
   refreshLineAssignmentsPanels();
 }
 
@@ -2539,9 +2659,10 @@ function refreshLineAssignmentsPanels() {
 
 function renderLineAssignmentsImportPanelHtml() {
   if (!showLineAssignmentsImportPanel) return '';
-  const candidates = (typeof fleetData !== 'undefined' && Array.isArray(fleetData))
+  const allCandidates = (typeof fleetData !== 'undefined' && Array.isArray(fleetData))
     ? fleetData.filter(v => v && Array.isArray(v.lines) && v.lines.length > 0 && v.id !== editingVehicleId)
     : [];
+  const candidates = getLineAssignmentImportCandidates();
   return `
     <div class="p-3 bg-sky-50/80 dark:bg-sky-950/30 rounded-xl border border-sky-200 dark:border-sky-800 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
@@ -2550,17 +2671,16 @@ function renderLineAssignmentsImportPanelHtml() {
         </span>
         <button type="button" onclick="toggleLineAssignmentsImportPanel()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Fermer</button>
       </div>
-      ${candidates.length === 0 ? `
+      ${allCandidates.length === 0 ? `
         <p class="text-[11px] text-slate-500 italic">Aucun autre véhicule avec des affectations renseignées.</p>
       ` : `
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-          <select id="adm-import-assign-source" class="sm:col-span-6 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 rounded-lg outline-none">
-            ${candidates.map(v => `
-              <option value="${escapeMagAttr(v.id)}">N° ${escapeMagAttr(v.number)} — ${escapeMagAttr(v.model || '')} (${escapeMagAttr(v.network || '')}) [${v.lines.slice(0, 3).join(', ')}${v.lines.length > 3 ? '...' : ''}]</option>
-            `).join('')}
+          <input type="text" id="adm-import-assign-search" value="${escapeMagAttr(lineAssignmentsImportSearch)}" oninput="lineAssignmentsImportSearch = this.value; refreshLineAssignmentImportSelect();" placeholder="Taper le N° (ex: 171)" class="sm:col-span-3 px-2.5 py-1.5 text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 rounded-lg outline-none focus:ring-2 focus:ring-sky-500" />
+          <select id="adm-import-assign-source" class="sm:col-span-5 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 rounded-lg outline-none">
+            ${renderLineAssignmentImportOptionsHtml(candidates)}
           </select>
-          <button type="button" onclick="importLineAssignmentsFromVehicle('replace')" class="sm:col-span-3 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[11px] font-bold transition">Remplacer</button>
-          <button type="button" onclick="importLineAssignmentsFromVehicle('append')" class="sm:col-span-3 px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 rounded-lg text-[11px] font-bold transition">+ Ajouter à la suite</button>
+          <button type="button" onclick="importLineAssignmentsFromVehicle('replace')" class="sm:col-span-2 px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[11px] font-bold transition">Remplacer</button>
+          <button type="button" onclick="importLineAssignmentsFromVehicle('append')" class="sm:col-span-2 px-2.5 py-1.5 bg-white dark:bg-slate-900 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 rounded-lg text-[11px] font-bold transition">+ Ajouter</button>
         </div>
       `}
     </div>
@@ -2597,7 +2717,7 @@ function getFilteredCopyTargetVehicles(currentEditId) {
       String(v.model || '').toLowerCase().includes(q) ||
       String(v.network || '').toLowerCase().includes(q) ||
       String(v.type || '').toLowerCase().includes(q);
-  });
+  }).sort(compareVehiclesByNumberAsc);
 }
 
 function renderLineAssignmentsCopyPanelHtml(currentEditId) {
@@ -2856,6 +2976,350 @@ function updatePastOperatorField(idx, field, value) {
   }
 }
 
+function getVehicleOperatorData(vehicle) {
+  if (!vehicle) return { operator: '', depot: '', period: '', pastOperators: [] };
+  const rawHistory = Array.isArray(vehicle.history) ? vehicle.history : [];
+  const opCur = rawHistory.find(h => h && h.type === 'operator_current');
+  const pastOps = rawHistory
+    .filter(h => h && h.type === 'operator_past')
+    .map(h => ({
+      operator: String(h.operator || '').trim(),
+      depot: String(h.depot || '').trim(),
+      period: String(h.period || '').trim()
+    }))
+    .filter(o => o.operator || o.depot || o.period);
+  return {
+    operator: String(vehicle.operator || '').trim(),
+    depot: String(vehicle.depot || '').trim(),
+    period: opCur ? String(opCur.period || '').trim() : '',
+    pastOperators: pastOps
+  };
+}
+
+function getOperatorsImportCandidates() {
+  const q = String(operatorsImportSearch || '').trim().toLowerCase();
+  const base = (typeof fleetData !== 'undefined' && Array.isArray(fleetData))
+    ? fleetData.filter(v => v && v.id !== editingVehicleId && (v.operator || v.depot || (Array.isArray(v.history) && v.history.some(h => h && (h.type === 'operator_current' || h.type === 'operator_past')))))
+    : [];
+  const filtered = !q ? base : base.filter(v => {
+    const numStr = String(v.number || '').trim().toLowerCase();
+    const numNoZero = numStr.replace(/^0+/, '');
+    const qNoZero = q.replace(/^0+/, '');
+    return numStr.includes(q) ||
+      (qNoZero && numNoZero.includes(qNoZero)) ||
+      String(v.model || '').toLowerCase().includes(q) ||
+      String(v.operator || '').toLowerCase().includes(q) ||
+      String(v.depot || '').toLowerCase().includes(q);
+  });
+  return filtered.sort(compareVehiclesByNumberAsc);
+}
+
+function renderOperatorsImportOptionsHtml(candidates) {
+  if (!candidates || candidates.length === 0) {
+    return `<option value="">Aucun véhicule trouvé</option>`;
+  }
+  const q = String(operatorsImportSearch || '').trim().toLowerCase();
+  const qNoZero = q.replace(/^0+/, '');
+  return candidates.map(v => {
+    const numStr = String(v.number || '').trim().toLowerCase();
+    const numNoZero = numStr.replace(/^0+/, '');
+    const isExact = q && (numStr === q || (qNoZero && numNoZero === qNoZero));
+    const opLabel = [v.operator || '', v.depot || ''].filter(Boolean).join(' • ') || 'Sans exploitant';
+    return `<option value="${escapeMagAttr(v.id)}" ${isExact ? 'selected' : ''}>N° ${escapeMagAttr(v.number)} — ${escapeMagAttr(v.model || '')} [${escapeMagAttr(opLabel)}]</option>`;
+  }).join('');
+}
+
+function refreshOperatorsImportSelect() {
+  const sel = document.getElementById('adm-import-op-source');
+  if (!sel) return;
+  sel.innerHTML = renderOperatorsImportOptionsHtml(getOperatorsImportCandidates());
+}
+
+function toggleOperatorsImportPanel() {
+  showOperatorsImportPanel = !showOperatorsImportPanel;
+  if (showOperatorsImportPanel) {
+    showOperatorsCopyPanel = false;
+    operatorsImportSearch = '';
+  }
+  refreshOperatorsPanels();
+}
+
+function toggleOperatorsCopyPanel() {
+  showOperatorsCopyPanel = !showOperatorsCopyPanel;
+  if (showOperatorsCopyPanel) showOperatorsImportPanel = false;
+  refreshOperatorsPanels();
+}
+
+function refreshOperatorsPanels() {
+  const imp = document.getElementById('adm-operators-import-panel');
+  if (imp) imp.innerHTML = renderOperatorsImportPanelHtml();
+  const cpy = document.getElementById('adm-operators-copy-panel');
+  if (cpy) cpy.innerHTML = renderOperatorsCopyPanelHtml(editingVehicleId);
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function renderOperatorsImportPanelHtml() {
+  if (!showOperatorsImportPanel) return '';
+  const candidates = getOperatorsImportCandidates();
+  return `
+    <div class="p-3 bg-sky-50/80 dark:bg-sky-950/30 rounded-xl border border-sky-200 dark:border-sky-800 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Importer exploitant, dépôt &amp; anciens depuis un autre véhicule
+        </span>
+        <button type="button" onclick="toggleOperatorsImportPanel()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Fermer</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+        <input type="text" id="adm-import-op-search" value="${escapeMagAttr(operatorsImportSearch)}" oninput="operatorsImportSearch = this.value; refreshOperatorsImportSelect();" placeholder="Taper le N° (ex: 171)" class="sm:col-span-3 px-2.5 py-1.5 text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 rounded-lg outline-none focus:ring-2 focus:ring-sky-500" />
+        <select id="adm-import-op-source" class="sm:col-span-5 px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 rounded-lg outline-none">
+          ${renderOperatorsImportOptionsHtml(candidates)}
+        </select>
+        <button type="button" onclick="importOperatorsFromVehicle('replace')" class="sm:col-span-2 px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[11px] font-bold transition">Tout importer</button>
+        <button type="button" onclick="importOperatorsFromVehicle('append_past')" class="sm:col-span-2 px-2.5 py-1.5 bg-white dark:bg-slate-900 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 rounded-lg text-[11px] font-bold transition">+ Anciens</button>
+      </div>
+    </div>
+  `;
+}
+
+function importOperatorsFromVehicle(mode = 'replace') {
+  const sel = document.getElementById('adm-import-op-source');
+  if (!sel || !sel.value) return;
+  const source = (fleetData || []).find(v => v && v.id === sel.value);
+  if (!source) return;
+  const data = getVehicleOperatorData(source);
+  if (mode === 'replace') {
+    const opEl = document.getElementById('adm-operator');
+    const depotEl = document.getElementById('adm-depot');
+    const periodEl = document.getElementById('adm-operator-period');
+    if (opEl) opEl.value = data.operator;
+    if (depotEl) depotEl.value = data.depot;
+    if (periodEl) periodEl.value = data.period;
+    tempVehicleCurrentOpPeriod = data.period;
+    tempVehiclePastOperators = data.pastOperators.map(o => ({ ...o }));
+    showToast(`Exploitant, dépôt${data.pastOperators.length ? ` et ${data.pastOperators.length} ancien(s)` : ''} importés depuis le N°${source.number} !`);
+  } else {
+    tempVehiclePastOperators = [...(tempVehiclePastOperators || []), ...data.pastOperators.map(o => ({ ...o }))];
+    showToast(`${data.pastOperators.length} ancien(s) exploitant(s) ajouté(s) depuis le N°${source.number} !`);
+  }
+  showOperatorsImportPanel = false;
+  refreshOperatorsPanels();
+  refreshPastOperatorsRows();
+}
+
+function getFilteredOpCopyTargetVehicles(currentEditId) {
+  const q = String(operatorsCopySearch || '').trim().toLowerCase();
+  return (typeof fleetData !== 'undefined' && Array.isArray(fleetData) ? fleetData : []).filter(v => {
+    if (!v || (currentEditId && (v.id === currentEditId || v.number === currentEditId))) return false;
+    if (!q) return true;
+    return String(v.number || '').toLowerCase().includes(q) ||
+      String(v.model || '').toLowerCase().includes(q) ||
+      String(v.network || '').toLowerCase().includes(q) ||
+      String(v.operator || '').toLowerCase().includes(q) ||
+      String(v.depot || '').toLowerCase().includes(q);
+  }).sort(compareVehiclesByNumberAsc);
+}
+
+function renderOperatorsCopyPanelHtml(currentEditId) {
+  if (!showOperatorsCopyPanel) return '';
+  const filtered = getFilteredOpCopyTargetVehicles(currentEditId);
+  const selectedCount = selectedOpCopyTargetVehicleIds.size;
+  const curOp = (document.getElementById('adm-operator')?.value || '').trim();
+  const curDepot = (document.getElementById('adm-depot')?.value || '').trim();
+  return `
+    <div class="p-3.5 bg-amber-50/80 dark:bg-amber-950/30 rounded-xl border border-amber-300 dark:border-amber-800 space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copier exploitant, dépôt &amp; anciens exploitants vers d'autres véhicules
+          </span>
+          <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+            À copier : <strong>${escapeMagAttr(curOp || '—')}${curDepot ? ` • ${escapeMagAttr(curDepot)}` : ''}</strong>${tempVehiclePastOperators.length > 0 ? ` + ${tempVehiclePastOperators.length} ancien(s)` : ''}
+          </p>
+        </div>
+        <button type="button" onclick="toggleOperatorsCopyPanel()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Fermer</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+        <input type="text" id="adm-op-copy-quick-nums" placeholder="Sélection rapide par N° (ex: 172, 173, 174 ou 172-180)" class="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none font-mono" />
+        <button type="button" onclick="selectQuickOpCopyTargetVehicles()" class="sm:col-span-2 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold transition">Cocher N°</button>
+        <select onchange="operatorsCopyMode = this.value;" class="sm:col-span-4 px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none">
+          <option value="replace" ${operatorsCopyMode === 'replace' ? 'selected' : ''}>Remplacer exploitant / dépôt / anciens</option>
+          <option value="append_past" ${operatorsCopyMode === 'append_past' ? 'selected' : ''}>Ajouter seulement les anciens</option>
+        </select>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <input type="text" value="${escapeMagAttr(operatorsCopySearch)}" oninput="operatorsCopySearch = this.value; refreshOperatorsCopyVehicleList();" placeholder="Filtrer la liste (n°, modèle, réseau, exploitant...)" class="flex-1 min-w-[180px] px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg outline-none" />
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="toggleAllFilteredOpCopyVehicles(true)" class="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100">Tout cocher</button>
+          <button type="button" onclick="toggleAllFilteredOpCopyVehicles(false)" class="px-2 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-bold text-slate-500 hover:bg-slate-100">Tout décocher</button>
+        </div>
+      </div>
+
+      <div id="adm-op-copy-target-list" class="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1.5 bg-white dark:bg-slate-900 rounded-xl border border-amber-200/80 dark:border-amber-900/50">
+        ${renderOpCopyTargetVehiclesItemsHtml(filtered)}
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <span id="adm-op-copy-selected-count" class="text-[11px] font-bold text-amber-800 dark:text-amber-300">${selectedCount} véhicule(s) sélectionné(s)</span>
+        <button type="button" onclick="applyOperatorsToSelectedVehicles()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Appliquer aux véhicules cochés
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderOpCopyTargetVehiclesItemsHtml(filteredList) {
+  if (!filteredList || filteredList.length === 0) {
+    return `<p class="col-span-full text-[11px] text-slate-400 italic p-2 text-center">Aucun véhicule correspondant.</p>`;
+  }
+  return filteredList.slice(0, 150).map(v => {
+    const checked = selectedOpCopyTargetVehicleIds.has(v.id);
+    const curOpLabel = [v.operator || '', v.depot || ''].filter(Boolean).join(' • ') || 'Non renseigné';
+    return `
+      <label class="flex items-center gap-2 p-2 rounded-lg border cursor-pointer transition text-xs ${checked ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-400 dark:border-emerald-700' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-amber-300'}">
+        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleOpCopyTargetVehicle('${escapeMagAttr(v.id)}', this.checked)" class="w-3.5 h-3.5 accent-emerald-600 flex-shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-slate-900 dark:text-white truncate">N° ${escapeMagAttr(v.number)} <span class="font-normal text-slate-500">• ${escapeMagAttr(v.model || '')}</span></div>
+          <div class="text-[10px] text-slate-400 truncate">${escapeMagAttr(v.network || '')} • ${escapeMagAttr(curOpLabel)}</div>
+        </div>
+      </label>
+    `;
+  }).join('');
+}
+
+function refreshOperatorsCopyVehicleList() {
+  const listEl = document.getElementById('adm-op-copy-target-list');
+  const countEl = document.getElementById('adm-op-copy-selected-count');
+  if (listEl) listEl.innerHTML = renderOpCopyTargetVehiclesItemsHtml(getFilteredOpCopyTargetVehicles(editingVehicleId));
+  if (countEl) countEl.textContent = `${selectedOpCopyTargetVehicleIds.size} véhicule(s) sélectionné(s)`;
+}
+
+function toggleOpCopyTargetVehicle(id, checked) {
+  if (!id) return;
+  if (checked) selectedOpCopyTargetVehicleIds.add(id);
+  else selectedOpCopyTargetVehicleIds.delete(id);
+  refreshOperatorsCopyVehicleList();
+}
+
+function toggleAllFilteredOpCopyVehicles(selectAll) {
+  getFilteredOpCopyTargetVehicles(editingVehicleId).forEach(v => {
+    if (selectAll) selectedOpCopyTargetVehicleIds.add(v.id);
+    else selectedOpCopyTargetVehicleIds.delete(v.id);
+  });
+  refreshOperatorsCopyVehicleList();
+}
+
+function selectQuickOpCopyTargetVehicles() {
+  const raw = document.getElementById('adm-op-copy-quick-nums')?.value || '';
+  const tokens = raw.split(/[,;\s]+/).map(t => t.trim()).filter(Boolean);
+  if (tokens.length === 0) return;
+  const wantedNumbers = new Set();
+  tokens.forEach(tok => {
+    const rangeMatch = tok.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rangeMatch) {
+      const start = parseInt(rangeMatch[1], 10);
+      const end = parseInt(rangeMatch[2], 10);
+      if (Number.isFinite(start) && Number.isFinite(end) && Math.abs(end - start) <= 200) {
+        const lo = Math.min(start, end);
+        const hi = Math.max(start, end);
+        for (let n = lo; n <= hi; n++) wantedNumbers.add(String(n));
+      }
+    } else {
+      wantedNumbers.add(tok.toLowerCase());
+    }
+  });
+  let matched = 0;
+  (fleetData || []).forEach(v => {
+    if (!v || (editingVehicleId && (v.id === editingVehicleId || v.number === editingVehicleId))) return;
+    const numLow = String(v.number || '').trim().toLowerCase();
+    const numNoZero = numLow.replace(/^0+/, '');
+    if (wantedNumbers.has(numLow) || (numNoZero && wantedNumbers.has(numNoZero))) {
+      selectedOpCopyTargetVehicleIds.add(v.id);
+      matched++;
+    }
+  });
+  refreshOperatorsCopyVehicleList();
+  showToast(matched > 0 ? `${matched} véhicule(s) coché(s) !` : 'Aucun numéro correspondant trouvé dans le parc.');
+}
+
+function applyOperatorsToSelectedVehicles() {
+  if (!requireAdminPermission('vehicle')) return;
+  if (selectedOpCopyTargetVehicleIds.size === 0) {
+    showToast('Sélectionnez au moins un véhicule cible.');
+    return;
+  }
+  const curOp = (document.getElementById('adm-operator')?.value || '').trim();
+  const curDepot = (document.getElementById('adm-depot')?.value || '').trim();
+  const curPeriod = (document.getElementById('adm-operator-period')?.value || '').trim();
+  const cleanPastOps = (tempVehiclePastOperators || [])
+    .map(o => ({
+      operator: String((o && o.operator) || '').trim(),
+      depot: String((o && o.depot) || '').trim(),
+      period: String((o && o.period) || '').trim()
+    }))
+    .filter(o => o.operator || o.depot || o.period);
+
+  const nowIso = new Date().toISOString();
+  let updatedCount = 0;
+  selectedOpCopyTargetVehicleIds.forEach(targetId => {
+    const idx = fleetData.findIndex(v => v && v.id === targetId);
+    if (idx === -1) return;
+    const v = fleetData[idx];
+    const svcDate = v.inServiceDate || v.serviceDate || nowIso.split('T')[0];
+    const isActif = typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(v.status) : (v.status === 'Actuel');
+    const rawHist = Array.isArray(v.history) ? v.history : [];
+    const nextHist = operatorsCopyMode === 'append_past'
+      ? rawHist.filter(h => h && h.type !== 'last_modified')
+      : rawHist.filter(h => h && h.type !== 'operator_current' && h.type !== 'operator_past' && h.type !== 'last_modified');
+
+    nextHist.push({ type: 'last_modified', at: nowIso });
+    const nextOp = operatorsCopyMode === 'append_past' ? (v.operator || '') : curOp;
+    const nextDepot = operatorsCopyMode === 'append_past' ? (v.depot || '') : curDepot;
+    if (operatorsCopyMode !== 'append_past' && curPeriod && (curOp || curDepot)) {
+      nextHist.push({
+        type: 'operator_current',
+        date: svcDate,
+        operator: curOp,
+        depot: curDepot,
+        period: curPeriod,
+        event: `${isActif ? 'Exploitant actuel' : 'Dernier exploitant'} : ${curOp}${curDepot ? ` (${curDepot})` : ''} — ${curPeriod}`
+      });
+    }
+    cleanPastOps.forEach(op => {
+      nextHist.push({
+        type: 'operator_past',
+        date: svcDate,
+        operator: op.operator,
+        depot: op.depot,
+        period: op.period,
+        event: `Ancien exploitant : ${op.operator}${op.depot ? ` • ${op.depot}` : ''}${op.period ? ` (${op.period})` : ''}`
+      });
+    });
+
+    fleetData[idx] = {
+      ...v,
+      operator: nextOp,
+      depot: nextDepot,
+      history: nextHist,
+      updated_at: nowIso
+    };
+    if (typeof saveVehicleToSupabase === 'function') {
+      saveVehicleToSupabase(fleetData[idx]);
+    }
+    updatedCount++;
+  });
+  if (updatedCount > 0) {
+    cacheAdminJsonSafe('histo14_fleet_data', fleetData);
+    if (typeof renderFleet === 'function') renderFleet();
+    showOperatorsCopyPanel = false;
+    selectedOpCopyTargetVehicleIds = new Set();
+    refreshOperatorsPanels();
+    showToast(`Exploitant / dépôt copiés vers ${updatedCount} véhicule(s) !`);
+  }
+}
+
 function compressImageFileToDataUrl(file, maxWidth = 1200, quality = 0.8) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -2919,6 +3383,8 @@ async function handleLocalPhotoUpload(inputEl, target, index = 0) {
 function clearVehicleMainPhoto() {
   const urlInput = document.getElementById('adm-photo');
   if (urlInput) urlInput.value = '';
+  const authorInput = document.getElementById('adm-author');
+  if (authorInput) authorInput.value = '';
   const lineInput = document.getElementById('adm-photo-line');
   if (lineInput) lineInput.value = '';
   const dateInput = document.getElementById('adm-photo-date');
@@ -2941,7 +3407,7 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
   if (vehicle.photo && !vehicle.photo.includes('no-photo-bus-tram.jpg')) {
     photosToSync.push({
       url: vehicle.photo,
-      author: vehicle.photoAuthor || 'Alexs_14',
+      author: vehicle.photoAuthor || '',
       line: (mainMeta && mainMeta.line) || '',
       network: (mainMeta && mainMeta.network) || vehicle.network || 'Twisto',
       info: (mainMeta && mainMeta.info) || '',
@@ -2952,7 +3418,7 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
     if (p && p.url && p.url.trim() && !p.url.includes('no-photo-bus-tram.jpg')) {
       photosToSync.push({
         url: p.url.trim(),
-        author: (p.author || vehicle.photoAuthor || 'Alexs_14').trim(),
+        author: (p.author || vehicle.photoAuthor || '').trim(),
         line: (p.line || '').trim(),
         network: (p.network || vehicle.network || 'Twisto').trim(),
         info: (p.info || '').trim(),
@@ -2992,7 +3458,7 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
       const photoObj = {
         id: `photo-veh-${String(vehicle.id || vehicle.number).replace(/[^a-zA-Z0-9_-]/g, '')}-${Date.now()}-${idx}`,
         title,
-        author: item.author || 'Alexs_14',
+        author: item.author || '',
         location: packedLocation,
         network: item.network || vehicle.network || '',
         line: item.line || '',
@@ -3052,7 +3518,7 @@ function refreshExtraPhotosRows() {
 }
 
 function addExtraPhotoRow() {
-  tempVehicleExtraPhotos.push({ url: '', author: 'Alexs_14', line: '', date: '', network: '', info: '' });
+  tempVehicleExtraPhotos.push({ url: '', author: '', line: '', date: '', network: '', info: '' });
   refreshExtraPhotosRows();
 }
 
@@ -3662,6 +4128,26 @@ function getLineFormHtml(editId = null) {
         <h4 class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
           <i data-lucide="tag" class="w-4 h-4 text-emerald-600"></i> 1. Informations Générales & Indice
         </h4>
+
+        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -4680,7 +5166,27 @@ function getMagArticlesAdminHtml() {
         </div>
 
         <form id="adm-news-form" onsubmit="handleSaveNewsArticle(event, '${editArt ? escapeMagAttr(editArt.id) : ''}')" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Titre de l'article *</label>
               <input type="text" id="adm-art-title" required value="${editArt ? escapeMagAttr(editArt.title) : ''}" placeholder="ex: Transition BioGNV sur le réseau Twisto" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
@@ -4930,7 +5436,27 @@ function getMovementsAdminHtml() {
         </h4>
 
         <form id="adm-mov-form" onsubmit="handleSaveMovement(event)" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">N° de Parc *</label>
               <input type="text" id="adm-mov-num" required placeholder="ex: 5290" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-mono font-bold" />
@@ -4950,7 +5476,27 @@ function getMovementsAdminHtml() {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Origine *</label>
               <input type="text" id="adm-mov-orig" required placeholder="ex: Usine Iveco, Réseau Astuce..." class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -5328,7 +5874,27 @@ function getUsersTabContentHtml(accounts) {
         </h4>
 
         <form id="adm-user-form" onsubmit="handleSaveAdminUser(event, '${editingUserId || ''}')" class="space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Identifiant de connexion ${editingUserId ? '(laisser vide pour conserver)' : '*'}</label>
               <input type="text" id="adm-usr-username" ${editingUserId ? '' : 'required'} autocomplete="off" placeholder="${editingUserId ? 'Laisser vide = inchangé' : 'Identifiant privé'}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-semibold" />
@@ -5704,6 +6270,26 @@ function getBackupTabContentHtml() {
       <!-- Individual Exports Grid -->
       <div class="space-y-3">
         <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Téléchargement des Tables JSON Individuelles</h5>
+        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button type="button" onclick="downloadCurrentFleetJson()" class="p-3.5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between transition group text-left">
             <div>
@@ -6195,6 +6781,26 @@ function getSiteTabContentHtml() {
         <h4 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
           <i data-lucide="globe" class="w-4 h-4 text-emerald-600"></i> Identité du Site
         </h4>
+        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Nom du site</label>
@@ -6445,6 +7051,26 @@ function getAppearanceTabContentHtml() {
         <h4 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
           <i data-lucide="layout" class="w-4 h-4 text-violet-600"></i> Affichage par Défaut du Parc
         </h4>
+        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
+                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
+              </button>
+              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
+                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
+              </button>
+            </div>
+          </div>
+          <div id="adm-operators-import-panel">
+            ${renderOperatorsImportPanelHtml()}
+          </div>
+          <div id="adm-operators-copy-panel">
+            ${renderOperatorsCopyPanelHtml(editId)}
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label class="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start gap-3 cursor-pointer hover:border-violet-400 transition">
             <input type="radio" name="defaultFleetView" value="table" ${app.defaultFleetView === 'table' ? 'checked' : ''} class="mt-1 accent-violet-600" />
