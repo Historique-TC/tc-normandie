@@ -453,6 +453,14 @@ function initKeyboardShortcuts() {
   });
 }
 
+function cacheAppJsonSafe(key, data) {
+  if (typeof safeCacheJsonToLocalStorage === 'function') {
+    safeCacheJsonToLocalStorage(key, data);
+  } else {
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
+  }
+}
+
 /* --- MOVEMENTS MODULE --- */
 async function loadMovements() {
   try {
@@ -462,8 +470,8 @@ async function loadMovements() {
         const sbMovements = await fetchMovementsFromSupabase();
         if (sbMovements && Array.isArray(sbMovements) && sbMovements.length > 0) {
           movementsData = sbMovements;
-          localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
           renderMovements();
+          cacheAppJsonSafe('histo14_movements_data', movementsData);
           return;
         }
       } catch (err) {
@@ -480,8 +488,8 @@ async function loadMovements() {
 
     const res = await fetch('data/movements.json');
     movementsData = await res.json();
-    localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
     renderMovements();
+    cacheAppJsonSafe('histo14_movements_data', movementsData);
   } catch (e) {
     console.error('Erreur chargement mouvements:', e);
   }
@@ -557,8 +565,8 @@ async function loadNews() {
         const sbNews = await fetchNewsFromSupabase();
         if (sbNews && Array.isArray(sbNews) && sbNews.length > 0) {
           newsData = sbNews.filter(n => !isChatInternalNewsRow(n));
-          localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
           renderNews();
+          cacheAppJsonSafe('histo14_news_data', newsData);
           return;
         }
       } catch (err) {
@@ -575,8 +583,8 @@ async function loadNews() {
 
     const res = await fetch('data/news.json');
     newsData = (await res.json()).filter(n => !isChatInternalNewsRow(n));
-    localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
     renderNews();
+    cacheAppJsonSafe('histo14_news_data', newsData);
   } catch (e) {
     console.error('Erreur chargement actualités:', e);
   }
@@ -843,8 +851,8 @@ async function loadGallery() {
         const sbGallery = await fetchGalleryFromSupabase();
         if (sbGallery && Array.isArray(sbGallery) && sbGallery.length > 0) {
           galleryData = sbGallery;
-          localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
           renderGallery();
+          cacheAppJsonSafe('histo14_gallery_data', galleryData);
           return;
         }
       } catch (err) {
@@ -865,7 +873,7 @@ async function loadGallery() {
       }
     } else {
       galleryData = getDefaultGallery();
-      localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+      cacheAppJsonSafe('histo14_gallery_data', galleryData);
     }
     renderGallery();
   } catch (e) {
@@ -1276,9 +1284,9 @@ async function loadTeamChat(showFeedback = false) {
       const sbMsgs = await fetchTeamChatFromSupabase();
       if (Array.isArray(sbMsgs)) {
         teamChatData = sbMsgs;
-        localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
         renderTeamChat();
         refreshChatAdminViewIfOpen();
+        cacheAppJsonSafe(TEAM_CHAT_STORAGE_KEY, teamChatData);
         if (showFeedback) showToast('Chat actualisé !');
         return;
       }
@@ -1438,7 +1446,7 @@ async function handleSendTeamChat(e) {
   };
 
   teamChatData.unshift(msgObj);
-  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  cacheAppJsonSafe(TEAM_CHAT_STORAGE_KEY, teamChatData);
   renderTeamChat();
   refreshChatAdminViewIfOpen();
 
@@ -1466,7 +1474,7 @@ async function toggleTeamChatStatus(id) {
     msg.status = 'Traité';
     msg.resolvedAt = new Date().toISOString();
   }
-  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  cacheAppJsonSafe(TEAM_CHAT_STORAGE_KEY, teamChatData);
   renderTeamChat();
   refreshChatAdminViewIfOpen();
   if (typeof saveTeamChatMessageToSupabase === 'function') {
@@ -1482,7 +1490,7 @@ async function deleteTeamChatMsg(id) {
   if (!msg) return;
   msg.archived = true;
   msg.archivedAt = new Date().toISOString();
-  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  cacheAppJsonSafe(TEAM_CHAT_STORAGE_KEY, teamChatData);
   renderTeamChat();
   refreshChatAdminViewIfOpen();
   if (typeof saveTeamChatMessageToSupabase === 'function') {
@@ -1501,7 +1509,7 @@ async function restoreTeamChatMsg(id) {
     msg.status = 'Nouveau';
     msg.resolvedAt = null;
   }
-  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  cacheAppJsonSafe(TEAM_CHAT_STORAGE_KEY, teamChatData);
   renderTeamChat();
   refreshChatAdminViewIfOpen();
   if (typeof saveTeamChatMessageToSupabase === 'function') {
@@ -1514,7 +1522,7 @@ async function purgeTeamChatMsg(id) {
   if (typeof isAdminAuthenticated !== 'function' || !isAdminAuthenticated()) return;
   if (!confirm("Supprimer DÉFINITIVEMENT ce message même des archives du personnel ? Cette action est irréversible.")) return;
   teamChatData = teamChatData.filter(m => m.id !== id);
-  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  cacheAppJsonSafe(TEAM_CHAT_STORAGE_KEY, teamChatData);
   renderTeamChat();
   refreshChatAdminViewIfOpen();
   if (typeof deleteTeamChatMessageFromSupabase === 'function') {
@@ -1570,14 +1578,14 @@ async function publishChatPhotoToVehicle(msgId) {
   vehicle.history = vehicle.history.filter(h => h.type !== 'last_modified');
   vehicle.history.push({ type: 'last_modified', at: editIso });
 
-  localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+  cacheAppJsonSafe('histo14_fleet_data', fleetData);
   if (typeof saveVehicleToSupabase === 'function') saveVehicleToSupabase(vehicle);
   if (typeof syncVehiclePhotosToGallery === 'function') {
     syncVehiclePhotosToGallery(vehicle, { line: '', date: today }, [{ url: msg.photoUrl, author: msg.author, line: '', date: today }]);
   }
   msg.status = 'Traité';
   msg.resolvedAt = new Date().toISOString();
-  localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(teamChatData));
+  cacheAppJsonSafe(TEAM_CHAT_STORAGE_KEY, teamChatData);
   if (typeof saveTeamChatMessageToSupabase === 'function') await saveTeamChatMessageToSupabase(msg);
   renderTeamChat();
   refreshChatAdminViewIfOpen();

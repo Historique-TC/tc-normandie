@@ -62,6 +62,41 @@ let tempLineOldPlans = [];           // [{ date, operator, info, stops }]
 const ACCOUNTS_STORAGE_KEY = 'histo14_admin_accounts_v2';
 const PRESETS_STORAGE_KEY = 'histo14_vehicle_presets_v1';
 
+function setAdminStorageItemSafe(key, value) {
+  if (typeof safeSetLocalStorageItem === 'function') {
+    return safeSetLocalStorageItem(key, value);
+  }
+  try {
+    localStorage.setItem(key, String(value));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function cacheAdminJsonSafe(key, data) {
+  if (typeof safeCacheJsonToLocalStorage === 'function') {
+    return safeCacheJsonToLocalStorage(key, data);
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function normalizeDateInputValue(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const isoPrefix = s.match(/^(\d{4}-\d{2}-\d{2})T/);
+  if (isoPrefix) return isoPrefix[1];
+  const fr = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (fr) return `${fr[3]}-${fr[2].padStart(2, '0')}-${fr[1].padStart(2, '0')}`;
+  return '';
+}
+
 // Cache des comptes admin (évite les appels async répétés dans le rendu)
 let _cachedAdminAccounts = null;
 
@@ -367,12 +402,12 @@ function getPresets() {
       return parsed;
     } catch (e) { console.error(e); }
   }
-  localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(defaults));
+  cacheAdminJsonSafe(PRESETS_STORAGE_KEY, defaults);
   return defaults;
 }
 
 function savePresets(presets) {
-  localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(presets));
+  cacheAdminJsonSafe(PRESETS_STORAGE_KEY, presets);
 }
 
 function addPresetItem(category, value) {
@@ -554,7 +589,7 @@ function getAdminAccountsSync() {
           return sanitizeStoredAccount(raw, defaults);
         }).filter(Boolean);
         if (needsResave) {
-          localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(_cachedAdminAccounts));
+          cacheAdminJsonSafe(ACCOUNTS_STORAGE_KEY, _cachedAdminAccounts);
         }
         return _cachedAdminAccounts;
       }
@@ -608,7 +643,7 @@ async function syncAdminConfigFromSupabase(force = false) {
         }
         if (clean.length > 0) {
           _cachedAdminAccounts = clean;
-          localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(clean));
+          cacheAdminJsonSafe(ACCOUNTS_STORAGE_KEY, clean);
           if (typeof renderTeam === 'function') {
             teamData = clean;
             renderTeam();
@@ -620,8 +655,8 @@ async function syncAdminConfigFromSupabase(force = false) {
         Object.keys(DEFAULT_ROLES_PERMISSIONS).forEach(r => {
           if (!Array.isArray(merged[r])) merged[r] = [...DEFAULT_ROLES_PERMISSIONS[r]];
         });
-        localStorage.setItem('histo14_roles_perm_chat_seeded_v1', '1');
-        localStorage.setItem(ROLES_PERMISSIONS_STORAGE_KEY, JSON.stringify(merged));
+        setAdminStorageItemSafe('histo14_roles_perm_chat_seeded_v1', '1');
+        cacheAdminJsonSafe(ROLES_PERMISSIONS_STORAGE_KEY, merged);
       }
       _adminConfigSyncedFromSupabase = true;
       return true;
@@ -639,7 +674,7 @@ function saveAdminAccounts(accounts) {
   const defaults = getDefaultAdminAccounts();
   const clean = (accounts || []).map(a => sanitizeStoredAccount(a, defaults)).filter(Boolean);
   _cachedAdminAccounts = clean;
-  localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(clean));
+  cacheAdminJsonSafe(ACCOUNTS_STORAGE_KEY, clean);
   if (typeof renderTeam === 'function') {
     teamData = clean;
     renderTeam();
@@ -722,9 +757,9 @@ function getRolesPermissionsMap() {
               changed = true;
             }
           });
-          localStorage.setItem('histo14_roles_perm_chat_seeded_v1', '1');
+          setAdminStorageItemSafe('histo14_roles_perm_chat_seeded_v1', '1');
         }
-        if (changed) localStorage.setItem(ROLES_PERMISSIONS_STORAGE_KEY, JSON.stringify(parsed));
+        if (changed) cacheAdminJsonSafe(ROLES_PERMISSIONS_STORAGE_KEY, parsed);
         return parsed;
       }
     }
@@ -733,8 +768,8 @@ function getRolesPermissionsMap() {
 }
 
 function saveRolesPermissionsMap(map) {
-  localStorage.setItem('histo14_roles_perm_chat_seeded_v1', '1');
-  localStorage.setItem(ROLES_PERMISSIONS_STORAGE_KEY, JSON.stringify(map));
+  setAdminStorageItemSafe('histo14_roles_perm_chat_seeded_v1', '1');
+  cacheAdminJsonSafe(ROLES_PERMISSIONS_STORAGE_KEY, map);
   if (typeof saveRolesPermissionsToSupabase === 'function') {
     saveRolesPermissionsToSupabase(map).then(ok => {
       if (!ok && typeof showToast === 'function') {
@@ -1517,8 +1552,9 @@ function getVehicleFormHtml(editId = null, presets = null) {
     }
   }
 
+  const safeOnSubmitId = String(editId || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   return `
-    <form id="add-vehicle-form" onsubmit="handleSaveVehicle(event, '${editId || ''}')" class="space-y-5 max-h-[68vh] overflow-y-auto pr-1">
+    <form id="add-vehicle-form" novalidate onsubmit="handleSaveVehicle(event, '${safeOnSubmitId}')" class="space-y-5 max-h-[68vh] overflow-y-auto pr-1">
       
       <!-- Top Action Navigation -->
       <div class="flex items-center justify-between bg-slate-100 dark:bg-slate-800/80 p-3 rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -1728,11 +1764,11 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date de Livraison</label>
-            <input type="date" id="adm-delivery-date" value="${v ? v.deliveryDate || '' : ''}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <input type="date" id="adm-delivery-date" value="${normalizeDateInputValue(v ? v.deliveryDate : '')}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mise en Service *</label>
-            <input type="date" id="adm-service-date" required value="${v ? v.inServiceDate || v.serviceDate || '' : new Date().toISOString().split('T')[0]}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
+            <input type="date" id="adm-service-date" required value="${v ? (normalizeDateInputValue(v.inServiceDate || v.serviceDate) || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0]}" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold" />
           </div>
         </div>
       </div>
@@ -1981,7 +2017,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
       </div>
 
       <!-- FOOTER ACTIONS -->
-      <div class="pt-4 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 sticky bottom-0 bg-white dark:bg-slate-900 py-2">
+      <div class="pt-4 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 sticky bottom-0 z-20 bg-white dark:bg-slate-900 py-2">
         <div>
           ${isEditing ? `
             <button type="button" onclick="handleDeleteVehicle('${v.id}')" class="px-3 py-2 bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 hover:bg-red-200 rounded-xl text-xs font-bold flex items-center gap-1 transition">
@@ -1994,9 +2030,9 @@ function getVehicleFormHtml(editId = null, presets = null) {
           <button type="button" onclick="vehicleAdminSubView = 'list'; renderAdminModalContent();" class="px-4 py-2 text-slate-500 hover:text-slate-700 text-xs font-semibold">
             Annuler
           </button>
-          <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow-lg shadow-emerald-600/25">
+          <button type="submit" id="adm-vehicle-save-btn" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-wait text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow-lg shadow-emerald-600/25 cursor-pointer">
             <i data-lucide="${isEditing ? 'save' : 'plus-circle'}" class="w-4 h-4"></i>
-            ${isEditing ? 'Enregistrer les modifications' : 'Ajouter au parc'}
+            <span>${isEditing ? 'Enregistrer les modifications' : 'Ajouter au parc'}</span>
           </button>
         </div>
       </div>
@@ -2732,7 +2768,7 @@ function applyLineAssignmentsToSelectedVehicles() {
     updatedCount++;
   });
   if (updatedCount > 0) {
-    localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+    cacheAdminJsonSafe('histo14_fleet_data', fleetData);
     if (typeof renderFleet === 'function') renderFleet();
     showLineAssignmentsCopyPanel = false;
     selectedCopyTargetVehicleIds = new Set();
@@ -2972,7 +3008,7 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
     }
   });
 
-  localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+  cacheAdminJsonSafe('histo14_gallery_data', galleryData);
   if (typeof renderGallery === 'function') renderGallery();
   return addedCount;
 }
@@ -3035,303 +3071,350 @@ async function handleSaveVehicle(e, editId) {
   e.preventDefault();
   if (!requireAdminPermission('vehicle')) return;
 
-  if (editId && typeof checkSupabaseEditConflict === 'function') {
-    const conflict = await checkSupabaseEditConflict('vehicles', editId);
-    if (!conflict.ok) {
-      loadVehicleForEdit(editId);
-      renderAdminModalContent();
+  const statusVal = document.getElementById('adm-status')?.value || 'Actuel';
+  const isActifCheck = typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(statusVal) : (statusVal === 'Actuel');
+  const requiredChecks = [
+    { id: 'adm-network', label: 'Réseau de transport' },
+    { id: 'adm-number', label: 'Numéro de Parc principal' },
+    ...(isActifCheck ? [{ id: 'adm-operator', label: 'Exploitant actuel' }] : []),
+    { id: 'adm-brand', label: 'Marque / Constructeur' },
+    { id: 'adm-model', label: 'Modèle du Véhicule' },
+    { id: 'adm-service-date', label: 'Mise en Service' }
+  ];
+  for (const field of requiredChecks) {
+    const el = document.getElementById(field.id);
+    if (el && !String(el.value || '').trim()) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus();
+      showToast(`⚠️ Champ obligatoire manquant : ${field.label}`);
       return;
     }
   }
 
-  const network = document.getElementById('adm-network').value.trim() || 'Twisto';
-  const num = document.getElementById('adm-number').value.trim();
-  const brand = document.getElementById('adm-brand').value.trim();
-  const modelOnly = document.getElementById('adm-model').value.trim();
-  const status = document.getElementById('adm-status').value;
-  const isActif = typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(status) : (status === 'Actuel');
-  const operator = document.getElementById('adm-operator').value.trim();
-  const depotRaw = document.getElementById('adm-depot').value.trim();
-  const depot = depotRaw || '';
-  const operatorPeriodEl = document.getElementById('adm-operator-period');
-  const operatorPeriod = operatorPeriodEl ? operatorPeriodEl.value.trim() : '';
-  const reformDate = (document.getElementById('adm-reform-date')?.value || '').trim();
-  const reformNote = (document.getElementById('adm-reform-note')?.value || '').trim();
-  const type = (document.getElementById('adm-type')?.value || '').trim() || 'Bus Standard (12m)';
-  const energy = (document.getElementById('adm-energy')?.value || '').trim() || 'Diesel';
-  const engine = (document.getElementById('adm-engine')?.value || '').trim();
-  const gearbox = (document.getElementById('adm-gearbox')?.value || '').trim();
-  const battery = (document.getElementById('adm-battery')?.value || '').trim();
-  const siv = (document.getElementById('adm-siv')?.value || '').trim();
-  const livery = document.getElementById('adm-livery').value.trim() || `${network} 2026`;
-  const reg = document.getElementById('adm-registration').value.trim();
-  const length = document.getElementById('adm-length').value.trim() || '12 mètres';
-  const capacity = document.getElementById('adm-capacity').value.trim() || '102 places';
-  const doors = document.getElementById('adm-doors').value.trim() || '3 portes';
-  const vin = document.getElementById('adm-vin').value.trim();
-  const deliveryDate = document.getElementById('adm-delivery-date').value || document.getElementById('adm-service-date').value;
-  const serviceDate = document.getElementById('adm-service-date').value || new Date().toISOString().split('T')[0];
-  const author = document.getElementById('adm-author').value.trim();
-  const rawPhotoVal = document.getElementById('adm-photo').value.trim();
-  const photo = rawPhotoVal && !rawPhotoVal.includes('no-photo-bus-tram.jpg') ? rawPhotoVal : '';
-  const notes = document.getElementById('adm-notes').value.trim();
-  const shouldSyncGallery = document.getElementById('adm-photo-sync-gallery')?.checked !== false;
-
-  if (network) addPresetItem('networks', network);
-  if (type) addPresetItem('vehicleTypes', type);
-  if (energy) addPresetItem('energies', energy);
-  if (brand) addPresetItem('brands', brand);
-  if (modelOnly) addPresetItem('models', modelOnly);
-  if (operator) addPresetItem('operators', operator);
-  if (engine) addPresetItem('engines', engine);
-  if (gearbox) addPresetItem('gearboxes', gearbox);
-  if (battery) addPresetItem('batteries', battery);
-  if (siv) addPresetItem('sivs', siv);
-
-  const cleanAltNumbers = (tempVehicleAltNumbers || [])
-    .map(a => ({
-      number: String((a && a.number) || '').trim(),
-      label: String((a && a.label) || '').trim(),
-      period: String((a && a.period) || '').trim()
-    }))
-    .filter(a => a.number.length > 0);
-
-  const cleanGirouettes = ((tempVehiclePassengerInfo && tempVehiclePassengerInfo.girouettes) || [])
-    .map(g => ({
-      position: String((g && g.position) || 'Girouette').trim(),
-      label: String((g && g.label) || '').trim(),
-      style: String((g && g.style) || '').trim()
-    }))
-    .filter(g => g.label.length > 0);
-  cleanGirouettes.forEach(g => addPresetItem('girouettes', g.label));
-
-  const fullModelName = brand && !modelOnly.startsWith(brand) ? `${brand} ${modelOnly}` : modelOnly;
-  const { lines, assignmentMetaItems } = buildLineAssignmentsPayload(tempVehicleLineAssignments);
-
-  const hiddenMetaTypes = new Set([
-    'operator_current', 'operator_past', 'photo_gallery', 'photo_main_meta',
-    'engine_spec', 'gearbox_spec', 'battery_spec', 'vin_spec', 'last_modified',
-    'alt_numbers', 'passenger_info', 'line_assignments_meta', 'status_change'
-  ]);
-  const editIso = new Date().toISOString();
-  const baseHistory = tempVehicleHistory.length > 0
-    ? tempVehicleHistory.filter(h => h && !hiddenMetaTypes.has(h.type))
-    : [{ date: serviceDate, event: `Mise en service sur le réseau ${network}.` }];
-
-  baseHistory.push({
-    type: 'last_modified',
-    at: editIso
-  });
-
-  if (cleanAltNumbers.length > 0) {
-    baseHistory.push({
-      type: 'alt_numbers',
-      numbers: cleanAltNumbers
-    });
+  const saveBtn = document.getElementById('adm-vehicle-save-btn');
+  const originalSaveBtnHtml = saveBtn ? saveBtn.innerHTML : '';
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Enregistrement...</span>`;
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [saveBtn] });
   }
 
-  if (siv || cleanGirouettes.length > 0) {
-    baseHistory.push({
-      type: 'passenger_info',
-      siv: siv,
-      girouettes: cleanGirouettes
-    });
-  }
+  try {
+    if (editId && typeof checkSupabaseEditConflict === 'function') {
+      const conflict = await checkSupabaseEditConflict('vehicles', editId);
+      if (!conflict.ok) {
+        loadVehicleForEdit(editId);
+        renderAdminModalContent();
+        return;
+      }
+    }
 
-  if (assignmentMetaItems.length > 0) {
-    baseHistory.push({
-      type: 'line_assignments_meta',
-      items: assignmentMetaItems
-    });
-  }
+    const network = document.getElementById('adm-network').value.trim() || 'Twisto';
+    const num = document.getElementById('adm-number').value.trim();
+    const brand = document.getElementById('adm-brand').value.trim();
+    const modelOnly = document.getElementById('adm-model').value.trim();
+    const status = document.getElementById('adm-status').value;
+    const isActif = typeof isVehicleActiveStatus === 'function' ? isVehicleActiveStatus(status) : (status === 'Actuel');
+    const operator = document.getElementById('adm-operator').value.trim();
+    const depotRaw = document.getElementById('adm-depot').value.trim();
+    const depot = depotRaw || '';
+    const operatorPeriodEl = document.getElementById('adm-operator-period');
+    const operatorPeriod = operatorPeriodEl ? operatorPeriodEl.value.trim() : '';
+    const reformDate = (document.getElementById('adm-reform-date')?.value || '').trim();
+    const reformNote = (document.getElementById('adm-reform-note')?.value || '').trim();
+    const type = (document.getElementById('adm-type')?.value || '').trim() || 'Bus Standard (12m)';
+    const energy = (document.getElementById('adm-energy')?.value || '').trim() || 'Diesel';
+    const engine = (document.getElementById('adm-engine')?.value || '').trim();
+    const gearbox = (document.getElementById('adm-gearbox')?.value || '').trim();
+    const battery = (document.getElementById('adm-battery')?.value || '').trim();
+    const siv = (document.getElementById('adm-siv')?.value || '').trim();
+    const livery = document.getElementById('adm-livery').value.trim() || `${network} 2026`;
+    const reg = document.getElementById('adm-registration').value.trim();
+    const length = document.getElementById('adm-length').value.trim() || '12 mètres';
+    const capacity = document.getElementById('adm-capacity').value.trim() || '102 places';
+    const doors = document.getElementById('adm-doors').value.trim() || '3 portes';
+    const vin = document.getElementById('adm-vin').value.trim();
+    const deliveryDate = document.getElementById('adm-delivery-date').value || document.getElementById('adm-service-date').value;
+    const serviceDate = document.getElementById('adm-service-date').value || new Date().toISOString().split('T')[0];
+    const author = document.getElementById('adm-author').value.trim();
+    const rawPhotoVal = document.getElementById('adm-photo').value.trim();
+    const photo = rawPhotoVal && !rawPhotoVal.includes('no-photo-bus-tram.jpg') ? rawPhotoVal : '';
+    const notes = document.getElementById('adm-notes').value.trim();
+    const shouldSyncGallery = document.getElementById('adm-photo-sync-gallery')?.checked !== false;
 
-  if (!isActif) {
-    let statusEv = `Véhicule ${status.toLowerCase()} (retiré du service actif).`;
-    if (status === 'Cédé') statusEv = `Véhicule cédé / vendu à un tiers.`;
-    else if (status === 'Préservé') statusEv = `Véhicule préservé (collection).`;
-    if (reformNote) statusEv += ` ${reformNote}`;
-    baseHistory.push({
-      type: 'status_change',
-      status: status,
-      date: reformDate || '',
-      note: reformNote,
-      event: statusEv
-    });
-  }
+    if (network) addPresetItem('networks', network);
+    if (type) addPresetItem('vehicleTypes', type);
+    if (energy) addPresetItem('energies', energy);
+    if (brand) addPresetItem('brands', brand);
+    if (modelOnly) addPresetItem('models', modelOnly);
+    if (operator) addPresetItem('operators', operator);
+    if (engine) addPresetItem('engines', engine);
+    if (gearbox) addPresetItem('gearboxes', gearbox);
+    if (battery) addPresetItem('batteries', battery);
+    if (siv) addPresetItem('sivs', siv);
 
-  if (engine) {
-    baseHistory.push({
-      type: 'engine_spec',
-      engine: engine
-    });
-  }
+    const cleanAltNumbers = (tempVehicleAltNumbers || [])
+      .map(a => ({
+        number: String((a && a.number) || '').trim(),
+        label: String((a && a.label) || '').trim(),
+        period: String((a && a.period) || '').trim()
+      }))
+      .filter(a => a.number.length > 0);
 
-  if (gearbox) {
-    baseHistory.push({
-      type: 'gearbox_spec',
-      gearbox: gearbox
-    });
-  }
+    const cleanGirouettes = ((tempVehiclePassengerInfo && tempVehiclePassengerInfo.girouettes) || [])
+      .map(g => ({
+        position: String((g && g.position) || 'Girouette').trim(),
+        label: String((g && g.label) || '').trim(),
+        style: String((g && g.style) || '').trim()
+      }))
+      .filter(g => g.label.length > 0);
+    cleanGirouettes.forEach(g => addPresetItem('girouettes', g.label));
 
-  if (battery) {
-    baseHistory.push({
-      type: 'battery_spec',
-      battery: battery
-    });
-  }
+    const fullModelName = brand && !modelOnly.startsWith(brand) ? `${brand} ${modelOnly}` : modelOnly;
+    const { lines, assignmentMetaItems } = buildLineAssignmentsPayload(tempVehicleLineAssignments);
 
-  if (vin) {
-    baseHistory.push({
-      type: 'vin_spec',
-      vin: vin
-    });
-  }
+    const hiddenMetaTypes = new Set([
+      'operator_current', 'operator_past', 'photo_gallery', 'photo_main_meta',
+      'engine_spec', 'gearbox_spec', 'battery_spec', 'vin_spec', 'last_modified',
+      'alt_numbers', 'passenger_info', 'line_assignments_meta', 'status_change'
+    ]);
+    const editIso = new Date().toISOString();
+    const baseHistory = tempVehicleHistory.length > 0
+      ? tempVehicleHistory.filter(h => h && !hiddenMetaTypes.has(h.type))
+      : [{ date: serviceDate, event: `Mise en service sur le réseau ${network}.` }];
 
-  const mainPhotoLine = (document.getElementById('adm-photo-line')?.value || '').trim();
-  const mainPhotoDate = (document.getElementById('adm-photo-date')?.value || '').trim();
-  const mainPhotoNetwork = (document.getElementById('adm-photo-network')?.value || '').trim();
-  const mainPhotoInfo = (document.getElementById('adm-photo-info')?.value || '').trim();
-  if (photo && (author || mainPhotoLine || mainPhotoDate || mainPhotoNetwork || mainPhotoInfo)) {
     baseHistory.push({
-      type: 'photo_main_meta',
-      date: mainPhotoDate || serviceDate,
-      line: mainPhotoLine,
-      network: mainPhotoNetwork,
-      info: mainPhotoInfo,
-      author: author,
-      event: `Photo principale${mainPhotoLine ? ` (${mainPhotoLine})` : ''}`
+      type: 'last_modified',
+      at: editIso
     });
-  }
 
-  if (operatorPeriod && (operator || depot)) {
-    baseHistory.push({
-      type: 'operator_current',
-      date: serviceDate,
-      operator,
-      depot,
-      period: operatorPeriod,
-      event: `${isActif ? 'Exploitant actuel' : 'Dernier exploitant'} : ${operator}${depot ? ` (${depot})` : ''} — ${operatorPeriod}`
-    });
-  }
-
-  (tempVehiclePastOperators || [])
-    .filter(op => op && (op.operator || op.depot || op.period))
-    .forEach(op => {
+    if (cleanAltNumbers.length > 0) {
       baseHistory.push({
-        type: 'operator_past',
+        type: 'alt_numbers',
+        numbers: cleanAltNumbers
+      });
+    }
+
+    if (siv || cleanGirouettes.length > 0) {
+      baseHistory.push({
+        type: 'passenger_info',
+        siv: siv,
+        girouettes: cleanGirouettes
+      });
+    }
+
+    if (assignmentMetaItems.length > 0) {
+      baseHistory.push({
+        type: 'line_assignments_meta',
+        items: assignmentMetaItems
+      });
+    }
+
+    if (!isActif) {
+      let statusEv = `Véhicule ${status.toLowerCase()} (retiré du service actif).`;
+      if (status === 'Cédé') statusEv = `Véhicule cédé / vendu à un tiers.`;
+      else if (status === 'Préservé') statusEv = `Véhicule préservé (collection).`;
+      if (reformNote) statusEv += ` ${reformNote}`;
+      baseHistory.push({
+        type: 'status_change',
+        status: status,
+        date: reformDate || '',
+        note: reformNote,
+        event: statusEv
+      });
+    }
+
+    if (engine) {
+      baseHistory.push({
+        type: 'engine_spec',
+        engine: engine
+      });
+    }
+
+    if (gearbox) {
+      baseHistory.push({
+        type: 'gearbox_spec',
+        gearbox: gearbox
+      });
+    }
+
+    if (battery) {
+      baseHistory.push({
+        type: 'battery_spec',
+        battery: battery
+      });
+    }
+
+    if (vin) {
+      baseHistory.push({
+        type: 'vin_spec',
+        vin: vin
+      });
+    }
+
+    const mainPhotoLine = (document.getElementById('adm-photo-line')?.value || '').trim();
+    const mainPhotoDate = (document.getElementById('adm-photo-date')?.value || '').trim();
+    const mainPhotoNetwork = (document.getElementById('adm-photo-network')?.value || '').trim();
+    const mainPhotoInfo = (document.getElementById('adm-photo-info')?.value || '').trim();
+    if (photo && (author || mainPhotoLine || mainPhotoDate || mainPhotoNetwork || mainPhotoInfo)) {
+      baseHistory.push({
+        type: 'photo_main_meta',
+        date: mainPhotoDate || serviceDate,
+        line: mainPhotoLine,
+        network: mainPhotoNetwork,
+        info: mainPhotoInfo,
+        author: author,
+        event: `Photo principale${mainPhotoLine ? ` (${mainPhotoLine})` : ''}`
+      });
+    }
+
+    if (operatorPeriod && (operator || depot)) {
+      baseHistory.push({
+        type: 'operator_current',
         date: serviceDate,
-        operator: (op.operator || '').trim(),
-        depot: (op.depot || '').trim(),
-        period: (op.period || '').trim(),
-        event: `Ancien exploitant : ${(op.operator || '').trim()}${op.depot ? ` • ${op.depot.trim()}` : ''}${op.period ? ` (${op.period.trim()})` : ''}`
+        operator,
+        depot,
+        period: operatorPeriod,
+        event: `${isActif ? 'Exploitant actuel' : 'Dernier exploitant'} : ${operator}${depot ? ` (${depot})` : ''} — ${operatorPeriod}`
       });
-    });
+    }
 
-  (tempVehicleExtraPhotos || [])
-    .filter(p => p && p.url && p.url.trim().length > 0)
-    .forEach(p => {
-      baseHistory.push({
-        type: 'photo_gallery',
-        date: (p.date || serviceDate).trim(),
-        url: p.url.trim(),
-        author: (p.author || author || 'Spotteur').trim(),
-        line: (p.line || '').trim(),
-        network: (p.network || '').trim(),
-        info: (p.info || '').trim(),
-        event: `Photo ajoutée (${(p.author || author || 'Spotteur').trim()})`
+    (tempVehiclePastOperators || [])
+      .filter(op => op && (op.operator || op.depot || op.period))
+      .forEach(op => {
+        baseHistory.push({
+          type: 'operator_past',
+          date: serviceDate,
+          operator: (op.operator || '').trim(),
+          depot: (op.depot || '').trim(),
+          period: (op.period || '').trim(),
+          event: `Ancien exploitant : ${(op.operator || '').trim()}${op.depot ? ` • ${op.depot.trim()}` : ''}${op.period ? ` (${op.period.trim()})` : ''}`
+        });
       });
-    });
 
-  const updatedVehicleData = {
-    number: num,
-    altNumbers: cleanAltNumbers,
-    brand: brand,
-    model: fullModelName,
-    type: type,
-    network: network,
-    energy: energy,
-    engine: engine,
-    gearbox: gearbox,
-    battery: battery,
-    passengerInfo: (siv || cleanGirouettes.length > 0) ? { siv, girouettes: cleanGirouettes } : undefined,
-    reformDate: !isActif ? reformDate : '',
-    reformNote: !isActif ? reformNote : '',
-    status: status,
-    livery: livery,
-    registration: reg,
-    plate: reg,
-    vin: vin,
-    chassis: vin,
-    deliveryDate: deliveryDate,
-    serviceDate: serviceDate,
-    inServiceDate: serviceDate,
-    depot: depot,
-    operator: operator,
-    lines: lines,
-    capacity: capacity,
-    length: length,
-    doors: doors,
-    features: [...tempVehicleFeatures],
-    equipments: [...tempVehicleFeatures],
-    history: baseHistory,
-    photo: photo,
-    photoAuthor: photo ? author : '',
-    notes: notes,
-    updated_at: editIso
-  };
+    (tempVehicleExtraPhotos || [])
+      .filter(p => p && p.url && p.url.trim().length > 0)
+      .forEach(p => {
+        baseHistory.push({
+          type: 'photo_gallery',
+          date: (p.date || serviceDate).trim(),
+          url: p.url.trim(),
+          author: (p.author || author || 'Spotteur').trim(),
+          line: (p.line || '').trim(),
+          network: (p.network || '').trim(),
+          info: (p.info || '').trim(),
+          event: `Photo ajoutée (${(p.author || author || 'Spotteur').trim()})`
+        });
+      });
 
-  let savedVehicleObj = null;
-  if (editId) {
-    const index = fleetData.findIndex(v => v.id === editId || v.number === editId);
-    if (index !== -1) {
+    const updatedVehicleData = {
+      number: num,
+      altNumbers: cleanAltNumbers,
+      brand: brand,
+      model: fullModelName,
+      type: type,
+      network: network,
+      energy: energy,
+      engine: engine,
+      gearbox: gearbox,
+      battery: battery,
+      passengerInfo: (siv || cleanGirouettes.length > 0) ? { siv, girouettes: cleanGirouettes } : undefined,
+      reformDate: !isActif ? reformDate : '',
+      reformNote: !isActif ? reformNote : '',
+      status: status,
+      livery: livery,
+      registration: reg,
+      plate: reg,
+      vin: vin,
+      chassis: vin,
+      deliveryDate: deliveryDate,
+      serviceDate: serviceDate,
+      inServiceDate: serviceDate,
+      depot: depot,
+      operator: operator,
+      lines: lines,
+      capacity: capacity,
+      length: length,
+      doors: doors,
+      features: [...tempVehicleFeatures],
+      equipments: [...tempVehicleFeatures],
+      history: baseHistory,
+      photo: photo,
+      photoAuthor: photo ? author : '',
+      notes: notes,
+      updated_at: editIso
+    };
+
+    let savedVehicleObj = null;
+    let supabaseSaved = true;
+    if (editId) {
+      const index = fleetData.findIndex(v => v.id === editId || v.number === editId);
+      if (index === -1) {
+        showToast(`❌ Véhicule "${editId}" introuvable dans le parc (peut-être supprimé par un collègue).`);
+        return;
+      }
       fleetData[index] = {
         ...fleetData[index],
         ...updatedVehicleData,
-        id: editId
+        id: fleetData[index].id || editId
       };
       savedVehicleObj = fleetData[index];
-      localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+      cacheAdminJsonSafe('histo14_fleet_data', fleetData);
       if (typeof saveVehicleToSupabase === 'function') {
-        saveVehicleToSupabase(fleetData[index]);
+        supabaseSaved = await saveVehicleToSupabase(fleetData[index]);
       }
-      showToast(`Le véhicule n°${num} a été mis à jour avec succès !`);
+      showToast(supabaseSaved
+        ? `Le véhicule n°${num} a été mis à jour avec succès !`
+        : `⚠️ Véhicule n°${num} modifié localement, mais erreur d'envoi Supabase !`);
+    } else {
+      const newId = `${num}-${network.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      const newVehicle = {
+        id: newId,
+        ...updatedVehicleData
+      };
+      savedVehicleObj = newVehicle;
+      fleetData.unshift(newVehicle);
+      cacheAdminJsonSafe('histo14_fleet_data', fleetData);
+      if (typeof saveVehicleToSupabase === 'function') {
+        supabaseSaved = await saveVehicleToSupabase(newVehicle);
+      }
+      showToast(supabaseSaved
+        ? `Le véhicule n°${num} (${network}) a été ajouté au parc !`
+        : `⚠️ Véhicule n°${num} ajouté localement, mais erreur d'envoi Supabase !`);
     }
-  } else {
-    const newId = `${num}-${network.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-    const newVehicle = {
-      id: newId,
-      ...updatedVehicleData
-    };
-    savedVehicleObj = newVehicle;
-    fleetData.unshift(newVehicle);
-    localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
-    if (typeof saveVehicleToSupabase === 'function') {
-      saveVehicleToSupabase(newVehicle);
+
+    if (shouldSyncGallery && savedVehicleObj) {
+      const addedPhotos = syncVehiclePhotosToGallery(
+        savedVehicleObj,
+        { line: mainPhotoLine, date: mainPhotoDate, network: mainPhotoNetwork, info: mainPhotoInfo },
+        tempVehicleExtraPhotos
+      );
+      if (addedPhotos > 0) {
+        showToast(`${addedPhotos} photo(s) ajoutée(s) à la Galerie !`);
+      }
     }
-    showToast(`Le véhicule n°${num} (${network}) a été ajouté au parc !`);
-  }
 
-  if (shouldSyncGallery && savedVehicleObj) {
-    const addedPhotos = syncVehiclePhotosToGallery(
-      savedVehicleObj,
-      { line: mainPhotoLine, date: mainPhotoDate, network: mainPhotoNetwork, info: mainPhotoInfo },
-      tempVehicleExtraPhotos
-    );
-    if (addedPhotos > 0) {
-      showToast(`${addedPhotos} photo(s) ajoutée(s) à la Galerie !`);
+    updateFleetStats();
+    updateNetworkCardCounts();
+    if (typeof populateDynamicNetworkFilters === 'function') populateDynamicNetworkFilters();
+    renderFleet();
+    vehicleAdminSubView = 'list';
+    if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('vehicles');
+    renderAdminModalContent();
+
+    if (editId && savedVehicleObj) {
+      openVehicleModal(savedVehicleObj.id);
     }
-  }
-
-  updateFleetStats();
-  updateNetworkCardCounts();
-  if (typeof populateDynamicNetworkFilters === 'function') populateDynamicNetworkFilters();
-  renderFleet();
-  vehicleAdminSubView = 'list';
-  if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('vehicles');
-  renderAdminModalContent();
-
-  if (editId) {
-    openVehicleModal(editId);
+  } catch (err) {
+    console.error('[Admin] Erreur lors de la sauvegarde véhicule:', err);
+    showToast('❌ Erreur lors de l\'enregistrement : ' + (err && err.message ? err.message : 'erreur inattendue'));
+  } finally {
+    const btnStillThere = document.getElementById('adm-vehicle-save-btn');
+    if (btnStillThere) {
+      btnStillThere.disabled = false;
+      btnStillThere.innerHTML = originalSaveBtnHtml;
+      if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [btnStillThere] });
+    }
   }
 }
 
@@ -3339,7 +3422,7 @@ function handleDeleteVehicle(vehicleId) {
   if (!requireAdminPermission('vehicle')) return;
   if (confirm("Êtes-vous sûr de vouloir supprimer définitivement ce véhicule du parc ?")) {
     fleetData = fleetData.filter(v => v.id !== vehicleId && v.number !== vehicleId);
-    localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+    cacheAdminJsonSafe('histo14_fleet_data', fleetData);
     if (typeof deleteVehicleFromSupabase === 'function') {
       deleteVehicleFromSupabase(vehicleId);
     }
@@ -4076,8 +4159,7 @@ async function handleSaveLine(e, editId) {
     showToast(`La ligne ${num} a été créée avec succès !`);
   }
 
-  localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
-  localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
+  cacheAdminJsonSafe('histo14_lines_data_v3', linesData);
   if (typeof saveLineToSupabase === 'function') {
     saveLineToSupabase(lineObj);
   }
@@ -4091,8 +4173,7 @@ function handleDeleteLine(lineId) {
   if (!requireAdminPermission('line')) return;
   if (confirm("Êtes-vous sûr de vouloir supprimer cette ligne et son plan ?")) {
     linesData = linesData.filter(l => l.id !== lineId && l.number !== lineId);
-    localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
-    localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
+    cacheAdminJsonSafe('histo14_lines_data_v3', linesData);
     if (typeof deleteLineFromSupabase === 'function') {
       deleteLineFromSupabase(lineId);
     }
@@ -4342,7 +4423,7 @@ async function handleSaveGalleryPhoto(e, editId) {
     galleryData.unshift(photoObj);
   }
 
-  localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+  cacheAdminJsonSafe('histo14_gallery_data', galleryData);
   if (typeof saveGalleryToSupabase === 'function') {
     saveGalleryToSupabase(photoObj);
   }
@@ -4393,7 +4474,7 @@ async function handleSaveGalleryPhoto(e, editId) {
       }
     });
     if (fleetSynced) {
-      localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+      cacheAdminJsonSafe('histo14_fleet_data', fleetData);
       if (typeof renderFleet === 'function') renderFleet();
     }
   }
@@ -4409,7 +4490,7 @@ function handleDeleteGalleryPhoto(id) {
   if (!requireAdminPermission('photo')) return;
   if (confirm("Supprimer cette photo de la galerie ?")) {
     galleryData = galleryData.filter(p => p.id !== id);
-    localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+    cacheAdminJsonSafe('histo14_gallery_data', galleryData);
     if (typeof deleteGalleryFromSupabase === 'function') {
       deleteGalleryFromSupabase(id);
     }
@@ -4813,7 +4894,7 @@ async function handleSaveNewsArticle(e, editId) {
     newsData.unshift(article);
   }
 
-  localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
+  cacheAdminJsonSafe('histo14_news_data', newsData);
   if (typeof saveNewsToSupabase === 'function') {
     saveNewsToSupabase(article);
   }
@@ -4829,7 +4910,7 @@ function handleDeleteNewsArticle(id) {
   if (!requireAdminPermission('news')) return;
   if (confirm("Supprimer cet article ?")) {
     newsData = newsData.filter(a => a.id !== id);
-    localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
+    cacheAdminJsonSafe('histo14_news_data', newsData);
     if (typeof deleteNewsFromSupabase === 'function') {
       deleteNewsFromSupabase(id);
     }
@@ -4941,7 +5022,7 @@ function handleSaveMovement(e) {
   };
 
   movementsData.unshift(movObj);
-  localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
+  cacheAdminJsonSafe('histo14_movements_data', movementsData);
   if (typeof saveMovementToSupabase === 'function') {
     saveMovementToSupabase(movObj);
   }
@@ -4954,7 +5035,7 @@ function handleDeleteMovement(id) {
   if (!requireAdminPermission('news')) return;
   if (confirm("Supprimer ce mouvement de parc ?")) {
     movementsData = movementsData.filter(m => m.id !== id);
-    localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
+    cacheAdminJsonSafe('histo14_movements_data', movementsData);
     if (typeof deleteMovementFromSupabase === 'function') {
       deleteMovementFromSupabase(id);
     }
@@ -5821,11 +5902,11 @@ function handleImportJsonFile() {
         movementsData = data.movements || movementsData;
         galleryData = data.gallery || galleryData;
 
-        localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
-        localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
-        localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
-        localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
-        localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+        cacheAdminJsonSafe('histo14_fleet_data', fleetData);
+        cacheAdminJsonSafe('histo14_lines_data_v3', linesData);
+        cacheAdminJsonSafe('histo14_news_data', newsData);
+        cacheAdminJsonSafe('histo14_movements_data', movementsData);
+        cacheAdminJsonSafe('histo14_gallery_data', galleryData);
 
         if (data.presets) savePresets(data.presets);
         if (data.accounts && isMainAdminNolhanbj() && Array.isArray(data.accounts) && data.accounts.every(a => a && a.loginHash && Array.isArray(a.passHashes) && a.passHashes.length > 0)) {
@@ -5837,23 +5918,23 @@ function handleImportJsonFile() {
         // Single table detected
         if (data.length > 0 && data[0].model && (data[0].number || data[0].plate)) {
           fleetData = data;
-          localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+          cacheAdminJsonSafe('histo14_fleet_data', fleetData);
           showToast(`Parc de véhicules importé (${fleetData.length} véhicules) !`);
         } else if (data.length > 0 && data[0].terminusA) {
           linesData = data;
-          localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
+          cacheAdminJsonSafe('histo14_lines_data_v3', linesData);
           showToast(`Lignes importées (${linesData.length} lignes) !`);
         } else if (data.length > 0 && data[0].summary) {
           newsData = data;
-          localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
+          cacheAdminJsonSafe('histo14_news_data', newsData);
           showToast(`Actualités importées (${newsData.length} articles) !`);
         } else if (data.length > 0 && data[0].vehicleNumber) {
           movementsData = data;
-          localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
+          cacheAdminJsonSafe('histo14_movements_data', movementsData);
           showToast(`Mouvements importés (${movementsData.length} mouvements) !`);
         } else if (data.length > 0 && data[0].url) {
           galleryData = data;
-          localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+          cacheAdminJsonSafe('histo14_gallery_data', galleryData);
           showToast(`Galerie importée (${galleryData.length} photos) !`);
         }
       }
@@ -5969,7 +6050,7 @@ function getSiteSettings() {
         migrated = true;
       }
       if (migrated) {
-        localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(parsed));
+        cacheAdminJsonSafe(SITE_SETTINGS_KEY, parsed);
       }
       return parsed;
     }
@@ -6001,7 +6082,7 @@ function getSiteSettings() {
 }
 
 function saveSiteSettings(settings) {
-  localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(settings));
+  cacheAdminJsonSafe(SITE_SETTINGS_KEY, settings);
   applySiteSettings(settings);
 }
 
@@ -6258,7 +6339,7 @@ function getAppearanceSettings() {
 }
 
 function saveAppearanceSettings(settings) {
-  localStorage.setItem(APPEARANCE_SETTINGS_KEY, JSON.stringify(settings));
+  cacheAdminJsonSafe(APPEARANCE_SETTINGS_KEY, settings);
   applyAppearanceSettings(settings);
 }
 
@@ -7531,8 +7612,7 @@ async function savePlanEditorChanges() {
   if (validUntilInput) line.validUntil = validUntilInput.value.trim();
   line.updated_at = new Date().toISOString();
 
-  localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
-  localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
+  cacheAdminJsonSafe('histo14_lines_data_v3', linesData);
   if (typeof saveLineToSupabase === 'function') {
     saveLineToSupabase(line);
   }

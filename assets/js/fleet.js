@@ -593,9 +593,13 @@ async function initFleet() {
         const sbData = await fetchFleetFromSupabase();
         if (sbData && Array.isArray(sbData) && sbData.length > 0) {
           fleetData = sbData.map(hydrateVehicleTechSpecs);
-          localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
           loadedFromSupabase = true;
           console.info(`[TC Normandie] ${sbData.length} véhicules chargés depuis Supabase.`);
+          if (typeof safeCacheJsonToLocalStorage === 'function') {
+            safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
+          } else {
+            try { localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData)); } catch (e) {}
+          }
         }
       } catch (sbErr) {
         console.warn('[TC Normandie] Supabase indisponible, utilisation du cache local:', sbErr);
@@ -606,8 +610,12 @@ async function initFleet() {
       const FLEET_VERSION = "2026_v6_utf8_fix";
       const storedVersion = localStorage.getItem('histo14_fleet_version');
       if (storedVersion !== FLEET_VERSION) {
-        localStorage.removeItem('histo14_fleet_data');
-        localStorage.setItem('histo14_fleet_version', FLEET_VERSION);
+        try { localStorage.removeItem('histo14_fleet_data'); } catch (e) {}
+        if (typeof safeSetLocalStorageItem === 'function') {
+          safeSetLocalStorageItem('histo14_fleet_version', FLEET_VERSION);
+        } else {
+          try { localStorage.setItem('histo14_fleet_version', FLEET_VERSION); } catch (e) {}
+        }
         fleetData = [];
       } else {
         const localFleet = localStorage.getItem('histo14_fleet_data');
@@ -624,7 +632,11 @@ async function initFleet() {
         const response = await fetch('data/fleet.json?t=' + Date.now());
         const rawJson = await response.json();
         fleetData = Array.isArray(rawJson) ? rawJson.map(hydrateVehicleTechSpecs) : [];
-        localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+        if (typeof safeCacheJsonToLocalStorage === 'function') {
+          safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
+        } else {
+          try { localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData)); } catch (e) {}
+        }
       }
     }
 
@@ -1437,6 +1449,7 @@ function openVehicleModal(id) {
   const modal = document.getElementById('vehicle-modal');
   const modalContent = document.getElementById('vehicle-modal-content');
   if (!modal || !modalContent) return;
+  modal.dataset.vehicleId = String(vehicle.id || '');
 
   // Update URL hash for sharing & SEO title
   const seoPath = getVehicleSeoPagePath(vehicle);
@@ -1986,7 +1999,10 @@ function openVehicleModal(id) {
 
 function closeVehicleModal() {
   const modal = document.getElementById('vehicle-modal');
-  if (modal) modal.classList.add('hidden');
+  if (modal) {
+    modal.classList.add('hidden');
+    delete modal.dataset.vehicleId;
+  }
   document.body.classList.remove('overflow-hidden');
   window.history.replaceState(null, '', window.location.pathname);
   if (typeof updateDocumentSeoMeta === 'function' && typeof SEO_TAB_META !== 'undefined') {

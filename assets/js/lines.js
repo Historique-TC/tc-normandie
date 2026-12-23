@@ -73,9 +73,11 @@ function saveLinesDisplayConfig(cfg, syncCloud = true) {
   if (!Array.isArray(clean.filters) || clean.filters.length === 0) {
     clean.filters = getDefaultLinesDisplayConfig().filters;
   }
-  try {
-    localStorage.setItem(LINES_DISPLAY_CONFIG_KEY, JSON.stringify(clean));
-  } catch (e) {}
+  if (typeof safeCacheJsonToLocalStorage === 'function') {
+    safeCacheJsonToLocalStorage(LINES_DISPLAY_CONFIG_KEY, clean);
+  } else {
+    try { localStorage.setItem(LINES_DISPLAY_CONFIG_KEY, JSON.stringify(clean)); } catch (e) {}
+  }
   applyLinesDisplayConfig(clean);
   renderLines();
   if (syncCloud && typeof saveLinesDisplayConfigToSupabase === "function") {
@@ -189,9 +191,11 @@ function getCustomLinesOrder() {
 }
 
 function saveCustomLinesOrder(orderIds) {
-  try {
-    localStorage.setItem(LINES_ORDER_STORAGE_KEY, JSON.stringify(orderIds));
-  } catch (e) {}
+  if (typeof safeCacheJsonToLocalStorage === 'function') {
+    safeCacheJsonToLocalStorage(LINES_ORDER_STORAGE_KEY, orderIds);
+  } else {
+    try { localStorage.setItem(LINES_ORDER_STORAGE_KEY, JSON.stringify(orderIds)); } catch (e) {}
+  }
 }
 
 function getNaturalLineSortRank(line) {
@@ -348,9 +352,13 @@ async function initLines() {
         const sbLines = await fetchLinesFromSupabase();
         if (sbLines && Array.isArray(sbLines) && sbLines.length > 0) {
           linesData = sbLines;
-          localStorage.setItem("histo14_lines_data_v3", JSON.stringify(linesData));
           loadedFromSupabase = true;
           console.info(`[TC Normandie] ${sbLines.length} lignes chargées depuis Supabase.`);
+          if (typeof safeCacheJsonToLocalStorage === 'function') {
+            safeCacheJsonToLocalStorage("histo14_lines_data_v3", linesData);
+          } else {
+            try { localStorage.setItem("histo14_lines_data_v3", JSON.stringify(linesData)); } catch (e) {}
+          }
         }
       } catch (sbErr) {
         console.warn('[TC Normandie] Supabase lignes indisponible, repli local:', sbErr);
@@ -363,7 +371,11 @@ async function initLines() {
       if (!linesData || linesData.length < 5 || !linesData.some(l => l.connections)) {
         const res = await fetch("data/lines.json?t=" + Date.now());
         linesData = await res.json();
-        localStorage.setItem("histo14_lines_data_v3", JSON.stringify(linesData));
+        if (typeof safeCacheJsonToLocalStorage === 'function') {
+          safeCacheJsonToLocalStorage("histo14_lines_data_v3", linesData);
+        } else {
+          try { localStorage.setItem("histo14_lines_data_v3", JSON.stringify(linesData)); } catch (e) {}
+        }
       }
     }
     linesData = sortLinesByOrder(linesData);
@@ -371,7 +383,11 @@ async function initLines() {
       try {
         const sbDisplayCfg = await fetchLinesDisplayConfigFromSupabase();
         if (sbDisplayCfg) {
-          localStorage.setItem(LINES_DISPLAY_CONFIG_KEY, JSON.stringify(sbDisplayCfg));
+          if (typeof safeCacheJsonToLocalStorage === 'function') {
+            safeCacheJsonToLocalStorage(LINES_DISPLAY_CONFIG_KEY, sbDisplayCfg);
+          } else {
+            try { localStorage.setItem(LINES_DISPLAY_CONFIG_KEY, JSON.stringify(sbDisplayCfg)); } catch (e) {}
+          }
         }
       } catch (e) {}
     }
@@ -1627,7 +1643,11 @@ async function resetLinesToOfficialTwisto() {
   try {
     const res = await fetch("data/lines.json?t=" + Date.now());
     linesData = await res.json();
-    localStorage.setItem("histo14_lines_data_v3", JSON.stringify(linesData));
+    if (typeof safeCacheJsonToLocalStorage === 'function') {
+      safeCacheJsonToLocalStorage("histo14_lines_data_v3", linesData);
+    } else {
+      try { localStorage.setItem("histo14_lines_data_v3", JSON.stringify(linesData)); } catch (e) {}
+    }
     renderLines();
     if (typeof showToast === "function") showToast("Réseau Twisto synchronisé (" + linesData.length + " lignes) !");
   } catch (err) { console.error("Erreur sync Twisto:", err); }

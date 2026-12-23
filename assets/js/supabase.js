@@ -24,6 +24,85 @@ function getSupabase() {
 // Exposer globalement
 window.getSupabase = getSupabase;
 
+const _BULKY_CACHE_KEYS = [
+  'histo14_lines_data',
+  'histo14_gallery_data',
+  'histo14_news_data',
+  'histo14_fleet_data',
+  'histo14_lines_data_v3',
+  'histo14_movements_data'
+];
+
+function stripInlineBase64ForCache(val) {
+  if (typeof val === 'string') {
+    return val.startsWith('data:image/') && val.length > 512 ? '' : val;
+  }
+  if (Array.isArray(val)) return val.map(stripInlineBase64ForCache);
+  if (val && typeof val === 'object') {
+    const out = {};
+    for (const k of Object.keys(val)) {
+      out[k] = stripInlineBase64ForCache(val[k]);
+    }
+    return out;
+  }
+  return val;
+}
+
+function safeSetLocalStorageItem(key, value) {
+  if (typeof localStorage === 'undefined' || !key) return false;
+  try {
+    // Nettoyer l'ancienne clé dupliquée des lignes pour libérer du quota
+    if (key === 'histo14_lines_data_v3') {
+      try { localStorage.removeItem('histo14_lines_data'); } catch (e) {}
+    }
+    localStorage.setItem(key, String(value));
+    return true;
+  } catch (err) {
+    // QuotaExceededError ou stockage saturé : libérer d'abord les caches volumineux
+    try { localStorage.removeItem('histo14_lines_data'); } catch (e) {}
+    const isBulkyKey = _BULKY_CACHE_KEYS.includes(key);
+    if (!isBulkyKey) {
+      for (const k of _BULKY_CACHE_KEYS) {
+        try { localStorage.removeItem(k); } catch (e) {}
+        try {
+          localStorage.setItem(key, String(value));
+          return true;
+        } catch (retryErr) {}
+      }
+    } else {
+      for (const k of _BULKY_CACHE_KEYS) {
+        if (k === key) continue;
+        try { localStorage.removeItem(k); } catch (e) {}
+      }
+      try {
+        localStorage.setItem(key, String(value));
+        return true;
+      } catch (retryErr) {}
+    }
+    console.warn(`[Cache] Impossible d'écrire "${key}" dans localStorage (quota dépassé), fonctionnement en mémoire/Supabase uniquement.`);
+    return false;
+  }
+}
+
+function safeCacheJsonToLocalStorage(key, data) {
+  if (typeof localStorage === 'undefined' || !key) return false;
+  try {
+    const raw = JSON.stringify(data);
+    if (safeSetLocalStorageItem(key, raw)) return true;
+    // Repli allégé sans images base64 si trop volumineux (> quota)
+    if (_BULKY_CACHE_KEYS.includes(key) && data) {
+      const compactRaw = JSON.stringify(stripInlineBase64ForCache(data));
+      return safeSetLocalStorageItem(key, compactRaw);
+    }
+  } catch (e) {
+    console.warn(`[Cache] Erreur sérialisation "${key}":`, e);
+  }
+  return false;
+}
+
+window.safeSetLocalStorageItem = safeSetLocalStorageItem;
+window.safeCacheJsonToLocalStorage = safeCacheJsonToLocalStorage;
+
 const _WIN1252_REVERSE = {
   0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
   0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
@@ -76,20 +155,24 @@ function sanitizeObjectMojibake(val) {
 async function fetchFleetFromSupabase() {
   const sb = getSupabase();
   if (!sb) return null;
-  try {
-    const { data, error } = await sb
-      .from('vehicles')
-      .select('*')
-      .range(0, 9999);
-    if (error) {
-      console.warn('[Supabase] fetchFleet error:', error.message);
-      return null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { data, error } = await sb
+        .from('vehicles')
+        .select('*')
+        .range(0, 9999);
+      if (!error && Array.isArray(data)) {
+        return data.map(sanitizeObjectMojibake);
+      }
+      if (error) {
+        console.warn(`[Supabase] fetchFleet error (tentative ${attempt + 1}):`, error.message);
+      }
+    } catch (err) {
+      console.warn(`[Supabase] fetchFleet exception (tentative ${attempt + 1}):`, err);
     }
-    return Array.isArray(data) ? data.map(sanitizeObjectMojibake) : data;
-  } catch (err) {
-    console.warn('[Supabase] fetchFleet exception:', err);
-    return null;
+    if (attempt === 0) await new Promise(r => setTimeout(r, 450));
   }
+  return null;
 }
 
 function hydrateLineRowFromSupabase(row) {
@@ -1230,7 +1313,7 @@ function applySyncedVehicleRow(rawRow) {
   } else {
     fleetData.unshift(clean);
   }
-  localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+  safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
   return true;
 }
 
@@ -1243,8 +1326,7 @@ function applySyncedLineRow(rawRow) {
   } else {
     linesData.push(clean);
   }
-  localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
-  localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
+  safeCacheJsonToLocalStorage('histo14_lines_data_v3', linesData);
   return true;
 }
 
@@ -1257,7 +1339,7 @@ function applySyncedGalleryRow(rawRow) {
   } else {
     galleryData.unshift(clean);
   }
-  localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+  safeCacheJsonToLocalStorage('histo14_gallery_data', galleryData);
   return true;
 }
 
@@ -1292,7 +1374,7 @@ function applySyncedNewsRow(rawRow) {
   const idx = newsData.findIndex(n => n && String(n.id) === String(clean.id));
   if (idx !== -1) newsData[idx] = clean;
   else newsData.unshift(clean);
-  localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
+  safeCacheJsonToLocalStorage('histo14_news_data', newsData);
   return true;
 }
 
@@ -1302,7 +1384,7 @@ function applySyncedMovementRow(rawRow) {
   const idx = movementsData.findIndex(m => m && String(m.id) === String(clean.id));
   if (idx !== -1) movementsData[idx] = clean;
   else movementsData.unshift(clean);
-  localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
+  safeCacheJsonToLocalStorage('histo14_movements_data', movementsData);
   return true;
 }
 
@@ -1317,6 +1399,12 @@ function refreshUiAfterRemoteTableUpdate(table, changedId = null, meta = {}) {
     if (typeof updateNetworkCardCounts === 'function') updateNetworkCardCounts();
     if (typeof populateDynamicNetworkFilters === 'function') populateDynamicNetworkFilters();
     if (typeof renderFleet === 'function') renderFleet();
+    const vModal = document.getElementById('vehicle-modal');
+    if (vModal && !vModal.classList.contains('hidden') && vModal.dataset.vehicleId && typeof openVehicleModal === 'function') {
+      if (!changedId || String(vModal.dataset.vehicleId) === String(changedId)) {
+        openVehicleModal(vModal.dataset.vehicleId);
+      }
+    }
     if (adminModalOpen && typeof activeAdminTab !== 'undefined' && activeAdminTab === 'vehicle') {
       if (typeof vehicleAdminSubView !== 'undefined' && vehicleAdminSubView === 'list' && typeof renderAdminModalContent === 'function') {
         renderAdminModalContent();
@@ -1413,20 +1501,19 @@ function removeDeletedRowLocally(table, id, meta = {}) {
   const sid = String(id);
   if (table === 'vehicles' && typeof fleetData !== 'undefined' && Array.isArray(fleetData)) {
     fleetData = fleetData.filter(v => v && String(v.id) !== sid && String(v.number) !== sid);
-    localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+    safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
   } else if (table === 'lines' && typeof linesData !== 'undefined' && Array.isArray(linesData)) {
     linesData = linesData.filter(l => l && String(l.id) !== sid && String(l.number) !== sid);
-    localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
-    localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
+    safeCacheJsonToLocalStorage('histo14_lines_data_v3', linesData);
   } else if (table === 'gallery' && typeof galleryData !== 'undefined' && Array.isArray(galleryData)) {
     galleryData = galleryData.filter(p => p && String(p.id) !== sid);
-    localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+    safeCacheJsonToLocalStorage('histo14_gallery_data', galleryData);
   } else if (table === 'news' && typeof newsData !== 'undefined' && Array.isArray(newsData)) {
     newsData = newsData.filter(n => n && String(n.id) !== sid);
-    localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
+    safeCacheJsonToLocalStorage('histo14_news_data', newsData);
   } else if (table === 'movements' && typeof movementsData !== 'undefined' && Array.isArray(movementsData)) {
     movementsData = movementsData.filter(m => m && String(m.id) !== sid);
-    localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
+    safeCacheJsonToLocalStorage('histo14_movements_data', movementsData);
   }
   refreshUiAfterRemoteTableUpdate(table, id, { ...meta, silent: true });
 }
@@ -1444,12 +1531,13 @@ async function pollSupabaseNewerChanges() {
       { table: 'movements', list: typeof movementsData !== 'undefined' ? movementsData : [] }
     ];
     for (const c of checks) {
-      if (!Array.isArray(c.list) || c.list.length === 0) continue;
+      const localList = Array.isArray(c.list) ? c.list : [];
       const localMap = new Map();
-      c.list.forEach(item => {
+      localList.forEach(item => {
         if (item && item.id) localMap.set(String(item.id), item.updated_at || item.updatedAt || '');
       });
       const remoteMap = await fetchRemoteUpdatedAtMap(c.table);
+      if (remoteMap.size === 0) continue;
       const changedIds = [];
       let linesDisplayConfigChanged = false;
       remoteMap.forEach((remoteAt, rid) => {
@@ -1466,8 +1554,16 @@ async function pollSupabaseNewerChanges() {
           changedIds.push(rid);
         }
       });
+      const deletedIds = [];
+      localMap.forEach((_, lid) => {
+        if (c.table === 'news' && (lid.startsWith('__') || lid.startsWith('chatmsg-'))) return;
+        if (!remoteMap.has(lid)) deletedIds.push(lid);
+      });
       if (linesDisplayConfigChanged) {
         await syncSingleRowFromSupabase('news', '__lines_display_config__', { silent: true });
+      }
+      if (deletedIds.length > 0) {
+        deletedIds.forEach(did => removeDeletedRowLocally(c.table, did, { silent: true }));
       }
       if (changedIds.length > 0) {
         if (changedIds.length <= 8) {
@@ -1477,7 +1573,9 @@ async function pollSupabaseNewerChanges() {
         } else {
           await refreshSingleTableFromSupabase(c.table);
         }
-        refreshUiAfterRemoteTableUpdate(c.table, null, { silent: false, label: `${changedIds.length} modif(s)` });
+        refreshUiAfterRemoteTableUpdate(c.table, changedIds.length === 1 ? changedIds[0] : null, { silent: false, label: `${changedIds.length} modif(s)` });
+      } else if (deletedIds.length > 0) {
+        refreshUiAfterRemoteTableUpdate(c.table, null, { silent: false, label: `${deletedIds.length} suppression(s)` });
       }
     }
   } catch (e) {
@@ -1491,36 +1589,35 @@ async function refreshSingleTableFromSupabase(table) {
     const data = await fetchFleetFromSupabase();
     if (Array.isArray(data) && data.length > 0) {
       fleetData = typeof hydrateVehicleTechSpecs === 'function' ? data.map(hydrateVehicleTechSpecs) : data;
-      localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData));
+      safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
       refreshUiAfterRemoteTableUpdate('vehicles', null, { silent: true });
     }
   } else if (table === 'lines' && typeof fetchLinesFromSupabase === 'function') {
     const data = await fetchLinesFromSupabase();
     if (Array.isArray(data) && data.length > 0) {
       linesData = typeof sortLinesByOrder === 'function' ? sortLinesByOrder(data) : data;
-      localStorage.setItem('histo14_lines_data', JSON.stringify(linesData));
-      localStorage.setItem('histo14_lines_data_v3', JSON.stringify(linesData));
+      safeCacheJsonToLocalStorage('histo14_lines_data_v3', linesData);
       refreshUiAfterRemoteTableUpdate('lines', null, { silent: true });
     }
   } else if (table === 'gallery' && typeof fetchGalleryFromSupabase === 'function') {
     const data = await fetchGalleryFromSupabase();
     if (Array.isArray(data)) {
       galleryData = data;
-      localStorage.setItem('histo14_gallery_data', JSON.stringify(galleryData));
+      safeCacheJsonToLocalStorage('histo14_gallery_data', galleryData);
       refreshUiAfterRemoteTableUpdate('gallery', null, { silent: true });
     }
   } else if (table === 'news' && typeof fetchNewsFromSupabase === 'function') {
     const data = await fetchNewsFromSupabase();
     if (Array.isArray(data)) {
       newsData = typeof isChatInternalNewsRow === 'function' ? data.filter(n => !isChatInternalNewsRow(n)) : data;
-      localStorage.setItem('histo14_news_data', JSON.stringify(newsData));
+      safeCacheJsonToLocalStorage('histo14_news_data', newsData);
       refreshUiAfterRemoteTableUpdate('news', null, { silent: true });
     }
   } else if (table === 'movements' && typeof fetchMovementsFromSupabase === 'function') {
     const data = await fetchMovementsFromSupabase();
     if (Array.isArray(data)) {
       movementsData = data;
-      localStorage.setItem('histo14_movements_data', JSON.stringify(movementsData));
+      safeCacheJsonToLocalStorage('histo14_movements_data', movementsData);
       refreshUiAfterRemoteTableUpdate('movements', null, { silent: true });
     }
   }
