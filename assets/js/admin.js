@@ -1603,25 +1603,6 @@ function getVehicleFormHtml(editId = null, presets = null) {
           <i data-lucide="tag" class="w-4 h-4 text-emerald-600"></i> 1. Identité & Exploitation
         </h4>
 
-        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -1677,6 +1658,7 @@ function getVehicleFormHtml(editId = null, presets = null) {
           </div>
         </div>
 
+
         <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
@@ -1696,7 +1678,6 @@ function getVehicleFormHtml(editId = null, presets = null) {
             ${renderOperatorsCopyPanelHtml(editId)}
           </div>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label id="adm-operator-label" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">${isFormActif ? 'Exploitant actuel *' : 'Dernier exploitant (optionnel)'}</label>
@@ -4175,25 +4156,6 @@ function getLineFormHtml(editId = null) {
           <i data-lucide="tag" class="w-4 h-4 text-emerald-600"></i> 1. Informations Générales & Indice
         </h4>
 
-        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -5212,26 +5174,7 @@ function getMagArticlesAdminHtml() {
         </div>
 
         <form id="adm-news-form" onsubmit="handleSaveNewsArticle(event, '${editArt ? escapeMagAttr(editArt.id) : ''}')" class="space-y-3">
-          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
-
+  
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Titre de l'article *</label>
@@ -5482,26 +5425,7 @@ function getMovementsAdminHtml() {
         </h4>
 
         <form id="adm-mov-form" onsubmit="handleSaveMovement(event)" class="space-y-3">
-          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
-
+  
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">N° de Parc *</label>
@@ -5522,26 +5446,7 @@ function getMovementsAdminHtml() {
             </div>
           </div>
 
-          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
-
+  
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Origine *</label>
@@ -5920,26 +5825,7 @@ function getUsersTabContentHtml(accounts) {
         </h4>
 
         <form id="adm-user-form" onsubmit="handleSaveAdminUser(event, '${editingUserId || ''}')" class="space-y-3">
-          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
-
+  
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Identifiant de connexion ${editingUserId ? '(laisser vide pour conserver)' : '*'}</label>
@@ -6316,25 +6202,6 @@ function getBackupTabContentHtml() {
       <!-- Individual Exports Grid -->
       <div class="space-y-3">
         <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Téléchargement des Tables JSON Individuelles</h5>
-        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button type="button" onclick="downloadCurrentFleetJson()" class="p-3.5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between transition group text-left">
@@ -6827,25 +6694,6 @@ function getSiteTabContentHtml() {
         <h4 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
           <i data-lucide="globe" class="w-4 h-4 text-emerald-600"></i> Identité du Site
         </h4>
-        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
@@ -7097,25 +6945,6 @@ function getAppearanceTabContentHtml() {
         <h4 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
           <i data-lucide="layout" class="w-4 h-4 text-violet-600"></i> Affichage par Défaut du Parc
         </h4>
-        <div class="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Exploitant, Dépôt &amp; Anciens exploitants</span>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button type="button" onclick="toggleOperatorsImportPanel()" class="px-2.5 py-1 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Récupérer l'exploitant, le dépôt et les anciens exploitants depuis un autre véhicule">
-                <i data-lucide="download" class="w-3 h-3"></i> Importer d'un bus
-              </button>
-              <button type="button" onclick="toggleOperatorsCopyPanel()" class="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition flex items-center gap-1" title="Copier l'exploitant, le dépôt et les anciens exploitants vers d'autres véhicules">
-                <i data-lucide="copy" class="w-3 h-3"></i> Copier vers d'autres bus
-              </button>
-            </div>
-          </div>
-          <div id="adm-operators-import-panel">
-            ${renderOperatorsImportPanelHtml()}
-          </div>
-          <div id="adm-operators-copy-panel">
-            ${renderOperatorsCopyPanelHtml(editId)}
-          </div>
-        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label class="p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex items-start gap-3 cursor-pointer hover:border-violet-400 transition">
