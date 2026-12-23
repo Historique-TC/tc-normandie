@@ -971,6 +971,54 @@ async function saveRolesPermissionsToSupabase(rolesMap) {
   }
 }
 
+async function fetchAdminAuditLogFromSupabase() {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb
+      .from('news')
+      .select('id, content, updated_at')
+      .eq('id', '__admin_audit_log__')
+      .maybeSingle();
+    if (error || !data || !data.content) return [];
+    const parsed = JSON.parse(data.content);
+    return Array.isArray(parsed) ? sanitizeObjectMojibake(parsed) : [];
+  } catch (err) {
+    console.warn('[Supabase] fetchAdminAuditLog exception:', err);
+    return null;
+  }
+}
+
+async function saveAdminAuditLogToSupabase(entries) {
+  const sb = getSupabase();
+  if (!sb || !Array.isArray(entries)) return false;
+  try {
+    const trimmed = entries.slice(0, 350);
+    const payload = {
+      id: '__admin_audit_log__',
+      title: 'Journal Historique des Modifications',
+      date: '1970-01-01',
+      category: '__admin_config__',
+      badge: 'audit_log',
+      badgeColor: '#059669',
+      author: 'Système',
+      summary: 'Historique des actions du personnel',
+      content: JSON.stringify(trimmed),
+      image: null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
+    if (error) {
+      console.error('[Supabase] saveAdminAuditLog error:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('[Supabase] saveAdminAuditLog exception:', err);
+    return false;
+  }
+}
+
 let _lastLinesDisplayConfigUpdatedAt = '';
 
 async function fetchLinesDisplayConfigFromSupabase() {

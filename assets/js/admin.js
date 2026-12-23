@@ -819,7 +819,7 @@ function getPermissionsForRole(roleName) {
 function hasAdminPermission(permKey) {
   if (!isAdminAuthenticated()) return false;
   if (isMainAdminNolhanbj()) return true;
-  if (permKey === 'users') return false; // Seul Nolhanbj peut modifier les rôles et droits
+  if (permKey === 'users' || permKey === 'audit') return false; // Seul Nolhanbj peut modifier les rôles/droits et consulter l'historique global
   const acct = getCurrentAdminAccount();
   const role = acct ? acct.role : getAdminRole();
   const perms = getPermissionsForRole(role);
@@ -1014,6 +1014,9 @@ function openAdminModal(vehicleIdToEdit = null) {
   document.body.classList.add('overflow-hidden');
   lucide.createIcons();
 
+  if (activeAdminTab === 'audit' && typeof loadAdminAuditLog === 'function') {
+    loadAdminAuditLog(true);
+  }
   if (!_adminConfigSyncedFromSupabase && typeof syncAdminConfigFromSupabase === 'function') {
     syncAdminConfigFromSupabase().then(updated => {
       if (updated && !modal.classList.contains('hidden')) {
@@ -1054,6 +1057,9 @@ function switchAdminTab(tab) {
   editingMovementId = null;
   editingUserId = null;
   if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession();
+  if (tab === 'audit' && typeof loadAdminAuditLog === 'function') {
+    loadAdminAuditLog(true);
+  }
   renderAdminModalContent();
 }
 
@@ -1175,6 +1181,7 @@ function renderAdminModalContent() {
     { id: 'photo', label: 'Photos Galerie', icon: 'camera' },
     { id: 'news', label: 'Le MAG &amp; Mouvements', icon: 'newspaper' },
     { id: 'chat', label: 'Chat &amp; Archives', icon: 'message-square' },
+    { id: 'audit', label: 'Historique', icon: 'history' },
     { id: 'users', label: 'Personnes &amp; Accès', icon: 'users' },
     { id: 'presets', label: 'Marques &amp; Presets', icon: 'tag' },
     { id: 'backup', label: 'Sauvegardes / JSON', icon: 'database' },
@@ -1252,6 +1259,7 @@ function getAdminTabContentHtml(presets, accounts) {
   if (activeAdminTab === 'photo') return getPhotoTabContentHtml();
   if (activeAdminTab === 'news') return getNewsTabContentHtml();
   if (activeAdminTab === 'chat') return getChatAdminTabContentHtml();
+  if (activeAdminTab === 'audit') return getAuditTabContentHtml();
   if (activeAdminTab === 'users') return getUsersTabContentHtml(accounts);
   if (activeAdminTab === 'presets') return getPresetsTabContentHtml(presets);
   if (activeAdminTab === 'backup') return getBackupTabContentHtml();
@@ -2873,6 +2881,11 @@ function applyLineAssignmentsToSelectedVehicles() {
     if (typeof renderFleet === 'function') renderFleet();
     showLineAssignmentsCopyPanel = false;
     selectedCopyTargetVehicleIds = new Set();
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('copy', 'vehicle', `Affectations copiées (${updatedCount} bus)`, [
+        { field: 'Mode', from: '', to: lineAssignmentsCopyMode === 'append' ? 'Ajout' : 'Remplacement' }
+      ]);
+    }
     refreshLineAssignmentsPanels();
     showToast(`Affectations copiées vers ${updatedCount} véhicule(s) !`);
   }
@@ -3296,6 +3309,11 @@ function applyOperatorsToSelectedVehicles() {
     if (typeof renderFleet === 'function') renderFleet();
     showOperatorsCopyPanel = false;
     selectedOpCopyTargetVehicleIds = new Set();
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('copy', 'vehicle', `Exploitant / dépôt copiés (${updatedCount} bus)`, [
+        { field: 'Exploitant / Dépôt', from: '', to: `${curOp || '—'}${curDepot ? ` • ${curDepot}` : ''}` }
+      ]);
+    }
     refreshOperatorsPanels();
     showToast(`Exploitant / dépôt copiés vers ${updatedCount} véhicule(s) !`);
   }
@@ -3840,21 +3858,57 @@ async function handleSaveVehicle(e, editId) {
 
     let savedVehicleObj = null;
     let supabaseSaved = true;
+    const vehicleDiffFields = [
+      { key: 'network', label: 'Réseau' },
+      { key: 'number', label: 'N° de parc' },
+      { key: 'status', label: 'Statut' },
+      { key: 'operator', label: 'Exploitant' },
+      { key: 'depot', label: 'Dépôt' },
+      { key: 'brand', label: 'Marque' },
+      { key: 'model', label: 'Modèle' },
+      { key: 'type', label: 'Type' },
+      { key: 'energy', label: 'Énergie' },
+      { key: 'engine', label: 'Moteur' },
+      { key: 'gearbox', label: 'Boîte' },
+      { key: 'battery', label: 'Batterie' },
+      { key: 'plate', label: 'Immatriculation' },
+      { key: 'vin', label: 'VIN / Châssis' },
+      { key: 'livery', label: 'Livrée' },
+      { key: 'length', label: 'Longueur' },
+      { key: 'capacity', label: 'Capacité' },
+      { key: 'doors', label: 'Portes' },
+      { key: 'serviceDate', label: 'Mise en service' },
+      { key: 'deliveryDate', label: 'Livraison' },
+      { key: 'lines', label: 'Affectations' },
+      { key: 'features', label: 'Équipements' },
+      { key: 'notes', label: 'Notes' },
+      { key: 'photoAuthor', label: 'Photographe' }
+    ];
     if (editId) {
       const index = fleetData.findIndex(v => v.id === editId || v.number === editId);
       if (index === -1) {
         showToast(`❌ Véhicule "${editId}" introuvable dans le parc (peut-être supprimé par un collègue).`);
         return;
       }
+      const prevVehicle = fleetData[index];
+      const vChanges = computeAuditFieldDiff(prevVehicle, updatedVehicleData, vehicleDiffFields);
+      const prevPhoto = String(prevVehicle.photo || '').trim();
+      const nextPhoto = String(updatedVehicleData.photo || '').trim();
+      if (prevPhoto !== nextPhoto) {
+        vChanges.push({ field: 'Photo principale', from: prevPhoto ? '(photo)' : '(aucune)', to: nextPhoto ? '(nouvelle photo)' : '(supprimée)' });
+      }
       fleetData[index] = {
-        ...fleetData[index],
+        ...prevVehicle,
         ...updatedVehicleData,
-        id: fleetData[index].id || editId
+        id: prevVehicle.id || editId
       };
       savedVehicleObj = fleetData[index];
       cacheAdminJsonSafe('histo14_fleet_data', fleetData);
       if (typeof saveVehicleToSupabase === 'function') {
         supabaseSaved = await saveVehicleToSupabase(fleetData[index]);
+      }
+      if (typeof logAdminAuditEvent === 'function') {
+        logAdminAuditEvent('update', 'vehicle', `N° ${num} — ${fullModelName} (${network})`, vChanges.length > 0 ? vChanges : [{ field: 'Fiche', from: '', to: 'Enregistrée' }]);
       }
       showToast(supabaseSaved
         ? `Le véhicule n°${num} a été mis à jour avec succès !`
@@ -3870,6 +3924,9 @@ async function handleSaveVehicle(e, editId) {
       cacheAdminJsonSafe('histo14_fleet_data', fleetData);
       if (typeof saveVehicleToSupabase === 'function') {
         supabaseSaved = await saveVehicleToSupabase(newVehicle);
+      }
+      if (typeof logAdminAuditEvent === 'function') {
+        logAdminAuditEvent('create', 'vehicle', `N° ${num} — ${fullModelName} (${network})`, [{ field: 'Nouveau véhicule', from: '', to: `${operator || '—'} • ${energy || ''}` }]);
       }
       showToast(supabaseSaved
         ? `Le véhicule n°${num} (${network}) a été ajouté au parc !`
@@ -3914,10 +3971,14 @@ async function handleSaveVehicle(e, editId) {
 function handleDeleteVehicle(vehicleId) {
   if (!requireAdminPermission('vehicle')) return;
   if (confirm("Êtes-vous sûr de vouloir supprimer définitivement ce véhicule du parc ?")) {
+    const target = fleetData.find(v => v.id === vehicleId || v.number === vehicleId);
     fleetData = fleetData.filter(v => v.id !== vehicleId && v.number !== vehicleId);
     cacheAdminJsonSafe('histo14_fleet_data', fleetData);
     if (typeof deleteVehicleFromSupabase === 'function') {
       deleteVehicleFromSupabase(vehicleId);
+    }
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('delete', 'vehicle', target ? `N° ${target.number} — ${target.model || ''}` : String(vehicleId), [{ field: 'Suppression', from: 'Dans le parc', to: 'Supprimé' }]);
     }
     updateFleetStats();
     updateNetworkCardCounts();
@@ -4646,10 +4707,27 @@ async function handleSaveLine(e, editId) {
 
   const existingIdx = linesData.findIndex(l => l.id === lineObj.id || l.number === num);
   if (existingIdx !== -1) {
+    const prevLine = linesData[existingIdx];
+    const lineDiff = computeAuditFieldDiff(prevLine, lineObj, [
+      { key: 'number', label: 'N°' },
+      { key: 'name', label: 'Nom' },
+      { key: 'category', label: 'Catégorie' },
+      { key: 'frequency', label: 'Fréquence' },
+      { key: 'terminusA', label: 'Terminus A' },
+      { key: 'terminusB', label: 'Terminus B' },
+      { key: 'rollingStock', label: 'Matériel' },
+      { key: 'description', label: 'Description' }
+    ]);
     linesData[existingIdx] = lineObj;
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('update', 'line', `Ligne ${num}${lineObj.name ? ' — ' + lineObj.name : ''}`, lineDiff.length > 0 ? lineDiff : [{ field: 'Fiche ligne', from: '', to: 'Enregistrée' }]);
+    }
     showToast(`La ligne ${num} a été mise à jour !`);
   } else {
     linesData.push(lineObj);
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('create', 'line', `Ligne ${num}${lineObj.name ? ' — ' + lineObj.name : ''}`, [{ field: 'Nouvelle ligne', from: '', to: lineObj.category || '' }]);
+    }
     showToast(`La ligne ${num} a été créée avec succès !`);
   }
 
@@ -4666,10 +4744,14 @@ async function handleSaveLine(e, editId) {
 function handleDeleteLine(lineId) {
   if (!requireAdminPermission('line')) return;
   if (confirm("Êtes-vous sûr de vouloir supprimer cette ligne et son plan ?")) {
+    const target = linesData.find(l => l.id === lineId || l.number === lineId);
     linesData = linesData.filter(l => l.id !== lineId && l.number !== lineId);
     cacheAdminJsonSafe('histo14_lines_data_v3', linesData);
     if (typeof deleteLineFromSupabase === 'function') {
       deleteLineFromSupabase(lineId);
+    }
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('delete', 'line', target ? `Ligne ${target.number}` : String(lineId), [{ field: 'Suppression', from: 'Active', to: 'Supprimée' }]);
     }
     renderLines();
     renderAdminModalContent();
@@ -4973,6 +5055,12 @@ async function handleSaveGalleryPhoto(e, editId) {
     }
   }
   if (typeof renderGallery === 'function') renderGallery();
+  if (typeof logAdminAuditEvent === 'function') {
+    logAdminAuditEvent(editId ? 'update' : 'create', 'photo', photoObj.title || 'Photo galerie', [
+      { field: 'Photographe', from: '', to: photoObj.author || '—' },
+      { field: 'Ligne / Réseau', from: '', to: [photoObj.line, photoObj.network].filter(Boolean).join(' • ') || '—' }
+    ]);
+  }
   editingPhotoId = null;
   if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('gallery');
   tempPhotoEditMeta = { network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '' };
@@ -4983,10 +5071,14 @@ async function handleSaveGalleryPhoto(e, editId) {
 function handleDeleteGalleryPhoto(id) {
   if (!requireAdminPermission('photo')) return;
   if (confirm("Supprimer cette photo de la galerie ?")) {
+    const target = galleryData.find(p => p.id === id);
     galleryData = galleryData.filter(p => p.id !== id);
     cacheAdminJsonSafe('histo14_gallery_data', galleryData);
     if (typeof deleteGalleryFromSupabase === 'function') {
       deleteGalleryFromSupabase(id);
+    }
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('delete', 'photo', target ? (target.title || 'Photo') : String(id), [{ field: 'Suppression', from: 'En galerie', to: 'Supprimée' }]);
     }
     if (typeof renderGallery === 'function') renderGallery();
     renderAdminModalContent();
@@ -5394,6 +5486,9 @@ async function handleSaveNewsArticle(e, editId) {
     saveNewsToSupabase(article);
   }
   if (typeof renderNews === 'function') renderNews();
+  if (typeof logAdminAuditEvent === 'function') {
+    logAdminAuditEvent(isEditing ? 'update' : 'create', 'news', article.title || 'Article MAG', [{ field: 'Catégorie', from: '', to: article.category || '—' }]);
+  }
   editingNewsId = null;
   if (typeof clearCollabEditingSession === 'function') clearCollabEditingSession('news');
   resetTempNewsMeta();
@@ -5404,10 +5499,14 @@ async function handleSaveNewsArticle(e, editId) {
 function handleDeleteNewsArticle(id) {
   if (!requireAdminPermission('news')) return;
   if (confirm("Supprimer cet article ?")) {
+    const target = newsData.find(a => a.id === id);
     newsData = newsData.filter(a => a.id !== id);
     cacheAdminJsonSafe('histo14_news_data', newsData);
     if (typeof deleteNewsFromSupabase === 'function') {
       deleteNewsFromSupabase(id);
+    }
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('delete', 'news', target ? (target.title || 'Article') : String(id), [{ field: 'Suppression', from: 'Publié', to: 'Supprimé' }]);
     }
     if (typeof renderNews === 'function') renderNews();
     renderAdminModalContent();
@@ -5524,6 +5623,9 @@ function handleSaveMovement(e) {
     saveMovementToSupabase(movObj);
   }
   if (typeof renderMovements === 'function') renderMovements();
+  if (typeof logAdminAuditEvent === 'function') {
+    logAdminAuditEvent('create', 'movement', `N° ${num} — ${type}`, [{ field: 'Trajet', from: orig || '—', to: dest || '—' }]);
+  }
   renderAdminModalContent();
   showToast("Mouvement enregistré !");
 }
@@ -5531,10 +5633,14 @@ function handleSaveMovement(e) {
 function handleDeleteMovement(id) {
   if (!requireAdminPermission('news')) return;
   if (confirm("Supprimer ce mouvement de parc ?")) {
+    const target = movementsData.find(m => m.id === id);
     movementsData = movementsData.filter(m => m.id !== id);
     cacheAdminJsonSafe('histo14_movements_data', movementsData);
     if (typeof deleteMovementFromSupabase === 'function') {
       deleteMovementFromSupabase(id);
+    }
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('delete', 'movement', target ? `N° ${target.vehicleNumber} — ${target.type || ''}` : String(id), [{ field: 'Suppression', from: 'Actif', to: 'Supprimé' }]);
     }
     if (typeof renderMovements === 'function') renderMovements();
     renderAdminModalContent();
@@ -8121,8 +8227,284 @@ async function savePlanEditorChanges() {
     setCollabEditingSession('lines', line.id, line.updated_at);
   }
   if (typeof renderLines === 'function') renderLines();
+  if (typeof logAdminAuditEvent === 'function') {
+    logAdminAuditEvent('update', 'plan', `Plan Ligne ${line.number}`, [{ field: 'Arrêts', from: '', to: `${Array.isArray(line.stops) ? line.stops.length : 0} arrêt(s)` }]);
+  }
   refreshPlanEditorUi();
   showToast(`✅ Plan de la ligne ${line.number} mis à jour avec succès !`);
+}
+
+/* =========================================================================
+   HISTORIQUE / JOURNAL DES MODIFICATIONS (ADMIN PRINCIPAL)
+   ========================================================================= */
+
+const AUDIT_LOG_STORAGE_KEY = 'histo14_admin_audit_log_v1';
+let _adminAuditLogCache = [];
+let _auditLogLoaded = false;
+let _auditFilterMember = 'all';
+let _auditFilterType = 'all';
+let _auditFilterAction = 'all';
+let _auditSearchQuery = '';
+
+function formatAuditValuePreview(val) {
+  if (val === undefined || val === null || val === '') return '—';
+  if (Array.isArray(val)) return val.length > 0 ? val.join(', ').slice(0, 120) : '—';
+  const s = String(val).trim();
+  return s.length > 120 ? s.slice(0, 117) + '…' : (s || '—');
+}
+
+function computeAuditFieldDiff(beforeObj, afterObj, fieldDefs) {
+  const changes = [];
+  if (!beforeObj || !afterObj || !Array.isArray(fieldDefs)) return changes;
+  for (const f of fieldDefs) {
+    const rawBefore = beforeObj[f.key];
+    const rawAfter = afterObj[f.key];
+    const normBefore = Array.isArray(rawBefore) ? rawBefore.join(' | ') : String(rawBefore ?? '').trim();
+    const normAfter = Array.isArray(rawAfter) ? rawAfter.join(' | ') : String(rawAfter ?? '').trim();
+    if (normBefore !== normAfter) {
+      changes.push({
+        field: f.label,
+        from: formatAuditValuePreview(rawBefore),
+        to: formatAuditValuePreview(rawAfter)
+      });
+    }
+  }
+  return changes;
+}
+
+function getAuditLogLocal() {
+  if (_adminAuditLogCache.length > 0) return _adminAuditLogCache;
+  try {
+    const raw = localStorage.getItem(AUDIT_LOG_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        _adminAuditLogCache = parsed;
+        return parsed;
+      }
+    }
+  } catch (e) {}
+  return [];
+}
+
+async function loadAdminAuditLog(forceRefresh = false) {
+  if (_auditLogLoaded && !forceRefresh) return _adminAuditLogCache;
+  if (typeof fetchAdminAuditLogFromSupabase === 'function') {
+    const remote = await fetchAdminAuditLogFromSupabase();
+    if (Array.isArray(remote)) {
+      _adminAuditLogCache = remote;
+      _auditLogLoaded = true;
+      cacheAdminJsonSafe(AUDIT_LOG_STORAGE_KEY, remote.slice(0, 150));
+      if (activeAdminTab === 'audit') {
+        const container = document.getElementById('audit-log-content-area');
+        if (container) {
+          container.innerHTML = renderAuditLogEntriesHtml();
+          if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [container] });
+        } else {
+          renderAdminModalContent();
+        }
+      }
+      return remote;
+    }
+  }
+  return getAuditLogLocal();
+}
+
+async function logAdminAuditEvent(action, entityType, entityLabel, changes = []) {
+  try {
+    const entry = {
+      id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      by: typeof getAdminUsername === 'function' ? getAdminUsername() : 'Personnel',
+      role: typeof getAdminRole === 'function' ? getAdminRole() : '',
+      action: String(action || 'update'),
+      entityType: String(entityType || 'vehicle'),
+      entityLabel: String(entityLabel || ''),
+      changes: Array.isArray(changes) ? changes.slice(0, 20) : []
+    };
+    let current = getAuditLogLocal();
+    if (typeof fetchAdminAuditLogFromSupabase === 'function') {
+      const remote = await fetchAdminAuditLogFromSupabase();
+      if (Array.isArray(remote)) current = remote;
+    }
+    const next = [entry, ...current.filter(x => x && x.id !== entry.id)].slice(0, 350);
+    _adminAuditLogCache = next;
+    _auditLogLoaded = true;
+    cacheAdminJsonSafe(AUDIT_LOG_STORAGE_KEY, next.slice(0, 150));
+    if (typeof saveAdminAuditLogToSupabase === 'function') {
+      await saveAdminAuditLogToSupabase(next);
+    }
+  } catch (e) {
+    console.warn('[Audit] Erreur journalisation:', e);
+  }
+}
+
+function getAuditTypeMeta(type) {
+  const map = {
+    vehicle: { label: 'Véhicule', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300', icon: 'bus' },
+    line: { label: 'Ligne', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300', icon: 'route' },
+    plan: { label: 'Plan de ligne', cls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300', icon: 'pen-tool' },
+    photo: { label: 'Galerie', cls: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300', icon: 'camera' },
+    news: { label: 'Le MAG', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300', icon: 'newspaper' },
+    movement: { label: 'Mouvement', cls: 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300', icon: 'repeat' }
+  };
+  return map[type] || { label: type || 'Élément', cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300', icon: 'edit' };
+}
+
+function getAuditActionMeta(action) {
+  const map = {
+    create: { label: 'Ajout', cls: 'bg-emerald-600 text-white' },
+    update: { label: 'Modification', cls: 'bg-blue-600 text-white' },
+    copy: { label: 'Copie', cls: 'bg-amber-600 text-white' },
+    delete: { label: 'Suppression', cls: 'bg-red-600 text-white' }
+  };
+  return map[action] || { label: action || 'Action', cls: 'bg-slate-600 text-white' };
+}
+
+function renderAuditLogEntriesHtml() {
+  const all = getAuditLogLocal();
+  const q = String(_auditSearchQuery || '').trim().toLowerCase();
+  const filtered = all.filter(item => {
+    if (!item) return false;
+    if (_auditFilterMember !== 'all' && item.by !== _auditFilterMember) return false;
+    if (_auditFilterType !== 'all' && item.entityType !== _auditFilterType) return false;
+    if (_auditFilterAction !== 'all' && item.action !== _auditFilterAction) return false;
+    if (!q) return true;
+    const changesTxt = Array.isArray(item.changes) ? item.changes.map(c => `${c.field} ${c.from} ${c.to}`).join(' ') : '';
+    return `${item.by} ${item.entityLabel} ${item.entityType} ${changesTxt}`.toLowerCase().includes(q);
+  });
+
+  if (filtered.length === 0) {
+    return `<div class="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-xs text-slate-500">Aucune entrée dans l'historique pour ces filtres. Les nouvelles modifications du personnel apparaîtront ici automatiquement.</div>`;
+  }
+
+  return filtered.map(item => {
+    const tMeta = getAuditTypeMeta(item.entityType);
+    const aMeta = getAuditActionMeta(item.action);
+    let dateStr = item.at || '';
+    try {
+      const d = new Date(item.at);
+      if (!isNaN(d.getTime())) dateStr = d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) {}
+    const changesList = Array.isArray(item.changes) ? item.changes : [];
+    return `
+      <div class="p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${aMeta.cls}">${escapeMagAttr(aMeta.label)}</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${tMeta.cls}">
+              <i data-lucide="${tMeta.icon}" class="w-3 h-3"></i> ${escapeMagAttr(tMeta.label)}
+            </span>
+            <span class="font-extrabold text-xs text-slate-900 dark:text-white">${escapeMagAttr(item.entityLabel || '')}</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="font-bold text-emerald-700 dark:text-emerald-400">${escapeMagAttr(item.by || 'Personnel')}</span>
+            <span class="font-mono">${escapeMagAttr(dateStr)}</span>
+          </div>
+        </div>
+        ${changesList.length > 0 ? `
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
+            ${changesList.map(c => `
+              <div class="text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap items-baseline gap-1.5">
+                <span class="font-bold text-slate-800 dark:text-slate-200">${escapeMagAttr(c.field || 'Champ')} :</span>
+                ${c.from ? `<span class="line-through text-red-500/80">${escapeMagAttr(c.from)}</span><span class="text-slate-400">→</span>` : ''}
+                <span class="text-emerald-700 dark:text-emerald-400 font-semibold">${escapeMagAttr(c.to || '—')}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function getAuditTabContentHtml() {
+  if (!isMainAdminNolhanbj()) {
+    return `<div class="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-bold">Accès réservé à Nolhanbj.</div>`;
+  }
+  const all = getAuditLogLocal();
+  const members = Array.from(new Set(all.map(x => x && x.by).filter(Boolean))).sort();
+  return `
+    <div class="space-y-4 max-h-[68vh] overflow-y-auto pr-1">
+      <div class="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 class="font-black text-sm text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4"></i> Historique des Modifications du Personnel
+          </h4>
+          <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">
+            Journal en temps réel des ajouts, modifications, copies et suppressions (qui, quand, et quels champs ont changé).
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="loadAdminAuditLog(true)" class="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700 rounded-xl text-xs font-bold flex items-center gap-1">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Actualiser
+          </button>
+          <button type="button" onclick="exportAuditLogJson()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> JSON
+          </button>
+          <button type="button" onclick="clearAuditLogConfirm()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl text-xs font-bold">Vider</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <input type="text" value="${escapeMagAttr(_auditSearchQuery)}" oninput="_auditSearchQuery = this.value; refreshAuditLogListOnly();" placeholder="Rechercher (N° bus, ligne, champ, membre...)" class="sm:col-span-5 px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+        <select onchange="_auditFilterMember = this.value; refreshAuditLogListOnly();" class="sm:col-span-3 px-2.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+          <option value="all" ${_auditFilterMember === 'all' ? 'selected' : ''}>Tous les membres</option>
+          ${members.map(m => `<option value="${escapeMagAttr(m)}" ${_auditFilterMember === m ? 'selected' : ''}>${escapeMagAttr(m)}</option>`).join('')}
+        </select>
+        <select onchange="_auditFilterType = this.value; refreshAuditLogListOnly();" class="sm:col-span-2 px-2.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+          <option value="all" ${_auditFilterType === 'all' ? 'selected' : ''}>Tous types</option>
+          <option value="vehicle" ${_auditFilterType === 'vehicle' ? 'selected' : ''}>Véhicules</option>
+          <option value="line" ${_auditFilterType === 'line' ? 'selected' : ''}>Lignes</option>
+          <option value="plan" ${_auditFilterType === 'plan' ? 'selected' : ''}>Plans</option>
+          <option value="photo" ${_auditFilterType === 'photo' ? 'selected' : ''}>Galerie</option>
+          <option value="news" ${_auditFilterType === 'news' ? 'selected' : ''}>Le MAG</option>
+          <option value="movement" ${_auditFilterType === 'movement' ? 'selected' : ''}>Mouvements</option>
+        </select>
+        <select onchange="_auditFilterAction = this.value; refreshAuditLogListOnly();" class="sm:col-span-2 px-2.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+          <option value="all" ${_auditFilterAction === 'all' ? 'selected' : ''}>Toutes actions</option>
+          <option value="update" ${_auditFilterAction === 'update' ? 'selected' : ''}>Modifications</option>
+          <option value="create" ${_auditFilterAction === 'create' ? 'selected' : ''}>Ajouts</option>
+          <option value="copy" ${_auditFilterAction === 'copy' ? 'selected' : ''}>Copies</option>
+          <option value="delete" ${_auditFilterAction === 'delete' ? 'selected' : ''}>Suppressions</option>
+        </select>
+      </div>
+
+      <div id="audit-log-content-area" class="space-y-2.5">
+        ${renderAuditLogEntriesHtml()}
+      </div>
+    </div>
+  `;
+}
+
+function refreshAuditLogListOnly() {
+  const area = document.getElementById('audit-log-content-area');
+  if (area) {
+    area.innerHTML = renderAuditLogEntriesHtml();
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [area] });
+  }
+}
+
+function exportAuditLogJson() {
+  const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(getAuditLogLocal(), null, 2));
+  const a = document.createElement('a');
+  a.setAttribute('href', dataStr);
+  a.setAttribute('download', `historique_admin_tc_normandie_${new Date().toISOString().slice(0, 10)}.json`);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function clearAuditLogConfirm() {
+  if (!isMainAdminNolhanbj()) return;
+  if (!confirm("Vider tout l'historique des modifications du personnel ? Cette action est irréversible.")) return;
+  _adminAuditLogCache = [];
+  cacheAdminJsonSafe(AUDIT_LOG_STORAGE_KEY, []);
+  if (typeof saveAdminAuditLogToSupabase === 'function') {
+    await saveAdminAuditLogToSupabase([]);
+  }
+  renderAdminModalContent();
+  showToast('Historique vidé.');
 }
 
 function exportPlanJson() {
