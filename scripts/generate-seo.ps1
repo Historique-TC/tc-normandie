@@ -720,4 +720,35 @@ foreach ($rec in $vehicleRecords) {
 $sitemapLines.Add('</urlset>')
 [System.IO.File]::WriteAllText((Join-Path $RootDir 'sitemap.xml'), ($sitemapLines -join "`n"), $utf8NoBom)
 
+# 5. Sync lightweight fallback data/fleet.json and fleet.json (no huge inline base64 blobs)
+if ($vehicles -and $vehicles.Count -gt 0) {
+  $cleanFleetForJson = @()
+  foreach ($rec in $vehicleRecords) {
+    $vCopy = $rec.Vehicle | ConvertTo-Json -Depth 15 | ConvertFrom-Json
+    $media = $vehicleMediaMap[$rec.Slug]
+    if ($vCopy.photo -and ([string]$vCopy.photo -match '^data:image/')) {
+      if ($media -and $media.Count -gt 0 -and $media[0].RelUrl) {
+        $vCopy.photo = ([string]$media[0].RelUrl) -replace '^\.\./', ''
+      } else {
+        $vCopy.photo = ''
+      }
+    }
+    if ($vCopy.history -is [System.Collections.IEnumerable] -and -not ($vCopy.history -is [string])) {
+      $cleanHist = @()
+      foreach ($h in $vCopy.history) {
+        if ($h -and $h.PSObject.Properties['url'] -and ([string]$h.url -match '^data:image/')) {
+          $h.url = ''
+        }
+        $cleanHist += $h
+      }
+      $vCopy.history = $cleanHist
+    }
+    $cleanFleetForJson += $vCopy
+  }
+  $fleetJsonText = $cleanFleetForJson | ConvertTo-Json -Depth 15
+  [System.IO.File]::WriteAllText((Join-Path $RootDir 'data\fleet.json'), $fleetJsonText, $utf8NoBom)
+  [System.IO.File]::WriteAllText((Join-Path $RootDir 'fleet.json'), $fleetJsonText, $utf8NoBom)
+  Write-Host "Synced data/fleet.json and fleet.json ($($cleanFleetForJson.Count) vehicles, lightweight)."
+}
+
 Write-Host "Generated $($vehicleRecords.Count) vehicle pages + directory + sitemap.xml."

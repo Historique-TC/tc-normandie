@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vehicules assets/img/vehicules sitemap.xml
+          git add vehicules assets/img/vehicules sitemap.xml data/fleet.json fleet.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(seo): regenerate vehicle pages, photos & sitemap"
             git push

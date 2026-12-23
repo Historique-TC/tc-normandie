@@ -3320,7 +3320,7 @@ function applyOperatorsToSelectedVehicles() {
   }
 }
 
-function compressImageFileToDataUrl(file, maxWidth = 1200, quality = 0.8) {
+function compressImageFileToDataUrl(file, maxWidth = 1000, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (ev) => {
@@ -3347,31 +3347,77 @@ function compressImageFileToDataUrl(file, maxWidth = 1200, quality = 0.8) {
   });
 }
 
+function dataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl || '').split(',');
+  if (parts.length < 2) return null;
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+  const binary = atob(parts[1]);
+  const arr = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+let _supabaseStorageBucketAvailable = null;
+
+async function uploadImageDataUrlToStorageOrKeep(dataUrl, folder = 'uploads') {
+  if (!dataUrl || typeof getSupabase !== 'function') return dataUrl;
+  if (_supabaseStorageBucketAvailable === false) return dataUrl;
+  const sb = getSupabase();
+  if (!sb || !sb.storage) return dataUrl;
+  try {
+    const blob = dataUrlToBlob(dataUrl);
+    if (!blob) return dataUrl;
+    const safeFolder = String(folder || 'uploads').replace(/[^a-z0-9/_-]/gi, '');
+    const filePath = `${safeFolder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error } = await sb.storage.from('tc-media').upload(filePath, blob, {
+      contentType: 'image/jpeg',
+      upsert: false
+    });
+    if (error) {
+      if (/bucket not found|not found|row-level security|unauthorized|permission/i.test(String(error.message || ''))) {
+        _supabaseStorageBucketAvailable = false;
+      }
+      return dataUrl;
+    }
+    const { data: pub } = sb.storage.from('tc-media').getPublicUrl(filePath);
+    if (pub && pub.publicUrl) {
+      _supabaseStorageBucketAvailable = true;
+      return pub.publicUrl;
+    }
+  } catch (e) {
+    _supabaseStorageBucketAvailable = false;
+  }
+  return dataUrl;
+}
+
 async function handleLocalPhotoUpload(inputEl, target, index = 0) {
   const file = inputEl && inputEl.files && inputEl.files[0];
   if (!file) return;
   try {
-    const dataUrl = await compressImageFileToDataUrl(file);
+    const isLogo = target === 'line-logo';
+    const rawDataUrl = await compressImageFileToDataUrl(file, isLogo ? 256 : 1000, isLogo ? 0.8 : 0.72);
+    const finalUrl = isLogo ? rawDataUrl : await uploadImageDataUrlToStorageOrKeep(rawDataUrl, target === 'gallery' ? 'gallery' : (target === 'news' || target === 'news-extra' ? 'news' : 'vehicles'));
     if (target === 'main') {
       const urlInput = document.getElementById('adm-photo');
-      if (urlInput) urlInput.value = dataUrl;
-      previewPhoto('adm-photo-preview', dataUrl);
+      if (urlInput) urlInput.value = finalUrl;
+      previewPhoto('adm-photo-preview', finalUrl);
     } else if (target === 'extra' && tempVehicleExtraPhotos[index]) {
-      tempVehicleExtraPhotos[index].url = dataUrl;
+      tempVehicleExtraPhotos[index].url = finalUrl;
       refreshExtraPhotosRows();
     } else if (target === 'gallery') {
       const galInput = document.getElementById('adm-photo-url');
-      if (galInput) galInput.value = dataUrl;
-      previewPhoto('adm-photo-live-preview', dataUrl);
+      if (galInput) galInput.value = finalUrl;
+      previewPhoto('adm-photo-live-preview', finalUrl);
     } else if (target === 'news') {
       const newsInput = document.getElementById('adm-art-img');
-      if (newsInput) newsInput.value = dataUrl;
-      previewPhoto('adm-art-img-preview', dataUrl);
+      if (newsInput) newsInput.value = finalUrl;
+      previewPhoto('adm-art-img-preview', finalUrl);
     } else if (target === 'news-extra' && Array.isArray(tempNewsMeta.extraImages) && tempNewsMeta.extraImages[index] !== undefined) {
-      tempNewsMeta.extraImages[index] = dataUrl;
+      tempNewsMeta.extraImages[index] = finalUrl;
       refreshMagExtraImagesList();
     } else if (target === 'line-logo' && tempVehicleLineAssignments[index]) {
-      tempVehicleLineAssignments[index].logoUrl = dataUrl;
+      tempVehicleLineAssignments[index].logoUrl = finalUrl;
       refreshLineAssignmentsRows();
     }
   } catch (err) {
