@@ -4415,7 +4415,7 @@
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
-    "energy": "Diesel",
+    "energy": "Diesel (EEV)",
     "status": "Actuel",
     "plate": "DD-687-RK",
     "registration": "DD-687-RK",
@@ -4438,7 +4438,7 @@
         "event": "Mise en service sur le réseau Twisto."
       },
       {
-        "at": "2026-12-11T22:19:18.741Z",
+        "at": "2026-12-23T19:43:09.508Z",
         "type": "last_modified"
       },
       {
@@ -4472,7 +4472,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-11T22:19:18.741+00:00",
+    "updated_at": "2026-12-23T19:43:09.508+00:00",
     "features": [],
     "vin": null
   },
@@ -9673,8 +9673,8 @@
     "length": "12,14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-419-mercedes-benz-citaro-c2.jpg",
@@ -9684,7 +9684,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-19T20:33:17.137Z",
+        "at": "2026-12-23T19:01:43.403Z",
         "type": "last_modified"
       },
       {
@@ -9730,7 +9730,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-19T20:33:17.137+00:00",
+    "updated_at": "2026-12-23T19:01:43.403+00:00",
     "features": [],
     "vin": null
   },
@@ -9756,7 +9756,7 @@
     "length": "12.14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
       "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
@@ -9767,7 +9767,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-19T20:31:19.119Z",
+        "at": "2026-12-23T19:01:59.179Z",
         "type": "last_modified"
       },
       {
@@ -9813,7 +9813,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-19T20:31:19.119+00:00",
+    "updated_at": "2026-12-23T19:01:59.179+00:00",
     "features": [],
     "vin": null
   },
@@ -9827,7 +9827,7 @@
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
-    "energy": "Diesel",
+    "energy": "Diesel (Euro VI)",
     "status": "Actuel",
     "plate": "FJ-719-VQ",
     "registration": "FJ-719-VQ",
@@ -9839,8 +9839,8 @@
     "length": "12.14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": null,
@@ -9850,7 +9850,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-19T20:32:33.585Z",
+        "at": "2026-12-23T19:02:16.56Z",
         "type": "last_modified"
       },
       {
@@ -9887,7 +9887,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-19T20:32:33.585+00:00",
+    "updated_at": "2026-12-23T19:02:16.56+00:00",
     "features": [],
     "vin": null
   },
@@ -9913,8 +9913,8 @@
     "length": "12.14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-422-mercedes-benz-citaro-c2.jpg",
@@ -9924,7 +9924,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-21T21:35:08.6Z",
+        "at": "2026-12-23T19:02:30.358Z",
         "type": "last_modified"
       },
       {
@@ -9970,7 +9970,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-21T21:35:08.6+00:00",
+    "updated_at": "2026-12-23T19:02:30.358+00:00",
     "features": [],
     "vin": null
   },
@@ -9996,8 +9996,8 @@
     "length": "12.14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-423-mercedes-benz-citaro-c2.jpg",
@@ -10007,7 +10007,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-21T21:37:29.77Z",
+        "at": "2026-12-23T19:02:43.893Z",
         "type": "last_modified"
       },
       {
@@ -10053,7 +10053,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-21T21:37:29.77+00:00",
+    "updated_at": "2026-12-23T19:02:43.893+00:00",
     "features": [],
     "vin": null
   },
@@ -10079,8 +10079,8 @@
     "length": "12.14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": null,
@@ -10090,7 +10090,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-21T21:40:38.254Z",
+        "at": "2026-12-23T19:02:56.959Z",
         "type": "last_modified"
       },
       {
@@ -10127,7 +10127,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-21T21:40:38.254+00:00",
+    "updated_at": "2026-12-23T19:02:56.959+00:00",
     "features": [],
     "vin": null
   },
@@ -10153,8 +10153,8 @@
     "length": "12.14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-425-mercedes-benz-citaro-c2.jpg",
@@ -10164,7 +10164,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-21T21:42:38.77Z",
+        "at": "2026-12-23T19:03:08.263Z",
         "type": "last_modified"
       },
       {
@@ -10210,7 +10210,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-21T21:42:38.77+00:00",
+    "updated_at": "2026-12-23T19:03:08.263+00:00",
     "features": [],
     "vin": null
   },
@@ -10236,8 +10236,8 @@
     "length": "12.14 m",
     "livery": "Twisto 2019",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-426-mercedes-benz-citaro-c2.jpg",
@@ -10247,7 +10247,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-21T21:44:57.293Z",
+        "at": "2026-12-23T19:03:19.999Z",
         "type": "last_modified"
       },
       {
@@ -10293,7 +10293,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.730215+00:00",
-    "updated_at": "2026-12-21T21:44:57.293+00:00",
+    "updated_at": "2026-12-23T19:03:19.999+00:00",
     "features": [],
     "vin": null
   },
@@ -10319,8 +10319,8 @@
     "length": "12.14 m",
     "livery": "CBC (CAEN BASKET CALVADOS)",
     "lines": [
-      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Fin juin 2025 - Ancien)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis juillet 2025)"
+      "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
+      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-427-mercedes-benz-citaro-c2.jpg",
@@ -10330,7 +10330,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-21T21:49:59.738Z",
+        "at": "2026-12-23T19:03:47.142Z",
         "type": "last_modified"
       },
       {
@@ -10376,7 +10376,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-21T21:49:59.738+00:00",
+    "updated_at": "2026-12-23T19:03:47.142+00:00",
     "features": [],
     "vin": null
   },
@@ -15906,7 +15906,7 @@
     "id": "twisto_6203",
     "number": "6203",
     "brand": "Scania",
-    "model": "Citywide LFA II GNV",
+    "model": "Scania Citywide LFA II GNV",
     "type": "Bus Articulé (18m)",
     "gabarit": "Bus Articulé (18 m)",
     "network": "Twisto (Caen la mer)",
@@ -15915,7 +15915,7 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GR-925-QA",
-    "registration": "GR-925-QA (14)",
+    "registration": "GR-925-QA",
     "deliveryDate": "2023-10-01",
     "inServiceDate": "2023-10-01",
     "serviceDate": "2023-10-01",
@@ -15931,19 +15931,60 @@
       "Ligne 6",
       "Ligne 8"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-6203-scania-citywide-lfa-ii-gnv.jpg",
+    "history": [
+      {
+        "date": "2023-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-23T21:02:57.095Z",
+        "type": "last_modified"
+      },
+      {
+        "date": "2026-12-21",
+        "info": "Mondeville C.Commercial",
+        "line": "Ligne 1 vers Caen Chemin Vert",
+        "type": "photo_main_meta",
+        "event": "Photo principale (Ligne 1 vers Caen Chemin Vert)",
+        "author": "Alexs_14",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "url": "",
+        "date": "2026-12-21",
+        "info": "Mondeville C.Commercial",
+        "line": "Ligne 1 vers Caen Chemin Vert",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Alexs_14)",
+        "author": "Alexs_14",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "url": "",
+        "date": "2026-12-21",
+        "info": "Mondeville c.commercial",
+        "line": "Ligne 1 vers Caen Chemin Vert",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Alexs_14)",
+        "author": "Alexs_14",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "url": "",
+        "date": "2026-12-21",
+        "info": "Mondeville C.Commercial",
+        "line": "Ligne 1 vers Caen Chemin Vert",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Alexs_14)",
+        "author": "Alexs_14",
+        "network": "Twisto (Caen la mer)"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-23T21:02:57.095+00:00",
     "features": [],
     "vin": null
   },
