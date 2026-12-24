@@ -4244,14 +4244,18 @@ function getLineFormHtml(editId = null) {
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Terminus A *</label>
-            <input type="text" id="adm-line-termA" required value="${l ? l.terminusA : ''}" placeholder="ex: Caen - Théâtre" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <input type="text" id="adm-line-termA" required value="${l ? escapeMagAttr(l.terminusA || '') : ''}" placeholder="ex: Caen - Théâtre" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Terminus B *</label>
-            <input type="text" id="adm-line-termB" required value="${l ? l.terminusB : ''}" placeholder="ex: Mondeville 2" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <input type="text" id="adm-line-termB" required value="${l ? escapeMagAttr(l.terminusB || '') : ''}" placeholder="ex: Mondeville 2" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Terminus C <span class="text-[10px] font-normal text-slate-400">(1/2, optionnel)</span></label>
+            <input type="text" id="adm-line-termC" value="${l ? escapeMagAttr(l.terminusC || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.terminusC : '') || '') : ''}" placeholder="ex: Hérouville - Château d'Eau" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
           </div>
         </div>
 
@@ -4300,7 +4304,11 @@ function getLineFormHtml(editId = null) {
         ${(() => {
           const arch = (l && typeof getLineArchiveMeta === 'function')
             ? getLineArchiveMeta(l)
-            : { archived: false, retiredPeriod: '', retiredNote: '' };
+            : { archived: false, retiredPeriod: '', retiredNote: '', replacedByLineId: '', notReplaced: false };
+          const allOtherLines = (typeof linesData !== 'undefined' && Array.isArray(linesData) ? linesData : [])
+            .filter(ol => ol && (!l || String(ol.id) !== String(l.id)))
+            .sort((a, b) => String(a.number || '').localeCompare(String(b.number || ''), 'fr', { numeric: true }));
+          const currentReplacedVal = arch.notReplaced ? '__none__' : (arch.replacedByLineId || '');
           return `
             <div class="p-3 rounded-xl border ${arch.archived ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'} space-y-2.5">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
@@ -4311,14 +4319,25 @@ function getLineFormHtml(editId = null) {
                     <option value="archived" ${arch.archived ? 'selected' : ''}>📜 Ancienne ligne (Plus exploitée)</option>
                   </select>
                 </div>
-                <div id="adm-line-archive-fields" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 ${arch.archived ? '' : 'hidden'}">
+                <div id="adm-line-archive-fields" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2.5 ${arch.archived ? '' : 'hidden'}">
                   <div>
                     <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Période d'exploitation / fin</label>
                     <input type="text" id="adm-line-retired-period" value="${escapeMagAttr(arch.retiredPeriod)}" placeholder="ex: 2014 - Août 2023" class="w-full px-2.5 py-2 text-xs bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl outline-none" />
                   </div>
                   <div>
-                    <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Remplacée par / Note</label>
-                    <input type="text" id="adm-line-retired-note" value="${escapeMagAttr(arch.retiredNote)}" placeholder="ex: Remplacée par la ligne 12" class="w-full px-2.5 py-2 text-xs bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl outline-none" />
+                    <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Ligne qui la remplace</label>
+                    <select id="adm-line-replaced-by" class="w-full px-2.5 py-2 text-xs font-semibold bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl outline-none">
+                      <option value="" ${currentReplacedVal === '' ? 'selected' : ''}>— Non précisé —</option>
+                      <option value="__none__" ${currentReplacedVal === '__none__' ? 'selected' : ''}>🚫 Non remplacée</option>
+                      ${allOtherLines.map(ol => {
+                        const isArchOther = typeof isLineArchived === 'function' ? isLineArchived(ol) : false;
+                        return `<option value="${escapeMagAttr(ol.id)}" ${currentReplacedVal === String(ol.id) ? 'selected' : ''}>Ligne ${escapeMagAttr(ol.number)}${ol.name ? ' — ' + escapeMagAttr(ol.name) : ''}${isArchOther ? ' (ancienne)' : ''}</option>`;
+                      }).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-amber-800 dark:text-amber-300 mb-1">Note complémentaire</label>
+                    <input type="text" id="adm-line-retired-note" value="${escapeMagAttr(arch.retiredNote)}" placeholder="ex: Fusionnée avec la 12" class="w-full px-2.5 py-2 text-xs bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-800 rounded-xl outline-none" />
                   </div>
                 </div>
               </div>
@@ -4630,6 +4649,7 @@ async function handleSaveLine(e, editId) {
   const planDate = document.getElementById('adm-line-plandate').value.trim() || '1er Septembre 2025 (Édition 2025/2026)';
   const termA = document.getElementById('adm-line-termA').value.trim();
   const termB = document.getElementById('adm-line-termB').value.trim();
+  const termC = (document.getElementById('adm-line-termC')?.value || '').trim();
   const color = (document.getElementById('adm-line-color-hex')?.value || document.getElementById('adm-line-color')?.value || '#00875A').trim();
   const textColor = (document.getElementById('adm-line-text-color-hex')?.value || document.getElementById('adm-line-text-color')?.value || '#FFFFFF').trim();
   const freq = document.getElementById('adm-line-freq').value.trim() || '10 min';
@@ -4637,6 +4657,9 @@ async function handleSaveLine(e, editId) {
   const isArchived = document.getElementById('adm-line-archived')?.value === 'archived';
   const retiredPeriod = isArchived ? (document.getElementById('adm-line-retired-period')?.value || '').trim() : '';
   const retiredNote = isArchived ? (document.getElementById('adm-line-retired-note')?.value || '').trim() : '';
+  const replacedByRaw = isArchived ? (document.getElementById('adm-line-replaced-by')?.value || '').trim() : '';
+  const notReplaced = isArchived && replacedByRaw === '__none__';
+  const replacedByLineId = (isArchived && replacedByRaw && replacedByRaw !== '__none__') ? replacedByRaw : '';
   const stopsRaw = document.getElementById('adm-line-stops').value.trim();
   const desc = document.getElementById('adm-line-desc').value.trim() || `Liaison régulière reliant ${termA} à ${termB}.`;
   const lineOpEl = document.getElementById('adm-line-operator');
@@ -4676,6 +4699,7 @@ async function handleSaveLine(e, editId) {
     textColor: textColor,
     terminusA: termA,
     terminusB: termB,
+    terminusC: termC,
     stationsCount: stops.length,
     stopsCount: stops.length,
     frequency: freq,
@@ -4683,6 +4707,8 @@ async function handleSaveLine(e, editId) {
     archived: isArchived,
     retiredPeriod: retiredPeriod,
     retiredNote: retiredNote,
+    replacedByLineId: replacedByLineId,
+    notReplaced: notReplaced,
     planDate: planDate,
     planUrl: '',
     schedulePdfUrl: '',
@@ -4695,9 +4721,12 @@ async function handleSaveLine(e, editId) {
       pastOperators: pastOpsClean,
       oldPlans: oldPlansClean,
       weekendFrequency: weekendFreq,
+      terminusC: termC,
       archived: isArchived,
       retiredPeriod: retiredPeriod,
       retiredNote: retiredNote,
+      replacedByLineId: replacedByLineId,
+      notReplaced: notReplaced,
       ...(existingRouteConfig ? { routeConfig: existingRouteConfig } : {})
     },
     description: desc,
@@ -4792,10 +4821,12 @@ function cancelEditGalleryPhoto() {
 }
 
 function getPhotoTabContentHtml() {
-  const photos = galleryData || [];
+  const allPhotos = (galleryData || []).map(rawP => typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawP) : rawP);
+  const pendingPhotos = allPhotos.filter(p => p && p.status === 'pending');
+  const photos = allPhotos.filter(p => !p || p.status !== 'pending');
   const presets = getPresets();
-  const rawEdit = editingPhotoId ? photos.find(p => p && p.id === editingPhotoId) : null;
-  const editPhoto = rawEdit ? (typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawEdit) : rawEdit) : null;
+  const rawEdit = editingPhotoId ? allPhotos.find(p => p && p.id === editingPhotoId) : null;
+  const editPhoto = rawEdit || null;
   const curTitle = editPhoto ? (editPhoto.title || '') : '';
   const curAuthor = editPhoto ? (editPhoto.author !== undefined && editPhoto.author !== null ? editPhoto.author : '') : (getAdminUsername() || 'Alexs_14');
   const curLoc = editPhoto ? (editPhoto.displayLocation || editPhoto.location || '') : '';
@@ -4808,11 +4839,112 @@ function getPhotoTabContentHtml() {
   const curInfo = editPhoto ? (editPhoto.info || '') : (tempPhotoEditMeta.info || '');
   const curShowLine = editPhoto ? !!editPhoto.showLineInGallery : false;
 
+  const pendingSectionHtml = pendingPhotos.length > 0 ? `
+    <div class="p-4 bg-amber-50/80 dark:bg-amber-950/25 rounded-2xl border border-amber-300 dark:border-amber-800 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="font-black text-sm text-amber-900 dark:text-amber-200 flex items-center gap-2">
+          <i data-lucide="inbox" class="w-4 h-4 text-amber-600"></i>
+          Propositions en attente de validation (${pendingPhotos.length})
+        </h4>
+        <span class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Cochez/modifiez les infos à garder avant de valider</span>
+      </div>
+      <div class="space-y-3">
+        ${pendingPhotos.map(p => {
+          const sid = escapeMagAttr(p.id);
+          const safeIdJs = String(p.id || '').replace(/'/g, "\\'");
+          const locVal = p.displayLocation || p.location || '';
+          return `
+            <div class="p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-amber-800/80 shadow-sm space-y-3">
+              <div class="flex flex-col sm:flex-row gap-3">
+                <div class="w-full sm:w-44 h-32 rounded-xl overflow-hidden bg-slate-900 flex-shrink-0 border border-slate-200 dark:border-slate-700 cursor-pointer" onclick="if(typeof openLightbox==='function') openLightbox('${String(p.url || '').replace(/'/g, "\\'")}', '${String(p.title || '').replace(/'/g, "\\'")}')">
+                  <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover" />
+                </div>
+                <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <div class="sm:col-span-2">
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5">
+                      <span>Titre publié</span>
+                    </label>
+                    <input type="text" id="prop-mod-title-${sid}" value="${escapeMagAttr(p.title || '')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                  <div>
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5 cursor-pointer">
+                      <input type="checkbox" id="prop-mod-keep-veh-${sid}" checked class="w-3.5 h-3.5 accent-emerald-600" />
+                      <span>N° véhicule</span>
+                    </label>
+                    <input type="text" id="prop-mod-veh-${sid}" value="${escapeMagAttr(p.vehicleNumber || '')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                  <div>
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5 cursor-pointer">
+                      <input type="checkbox" id="prop-mod-keep-date-${sid}" ${p.date ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-600" />
+                      <span>Date</span>
+                    </label>
+                    <input type="date" id="prop-mod-date-${sid}" value="${escapeMagAttr(p.date || '')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                  <div>
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5 cursor-pointer">
+                      <input type="checkbox" id="prop-mod-keep-author-${sid}" ${p.author ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-600" />
+                      <span>Auteur (&copy;)</span>
+                    </label>
+                    <input type="text" id="prop-mod-author-${sid}" value="${escapeMagAttr(p.author || '')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                  <div>
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5 cursor-pointer">
+                      <input type="checkbox" id="prop-mod-keep-line-${sid}" ${p.line ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-600" />
+                      <span>Ligne</span>
+                    </label>
+                    <input type="text" id="prop-mod-line-${sid}" value="${escapeMagAttr(p.line || '')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                  <div>
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5 cursor-pointer">
+                      <input type="checkbox" id="prop-mod-keep-loc-${sid}" ${locVal ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-600" />
+                      <span>Lieu</span>
+                    </label>
+                    <input type="text" id="prop-mod-loc-${sid}" value="${escapeMagAttr(locVal)}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                  <div>
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5 cursor-pointer">
+                      <input type="checkbox" id="prop-mod-keep-net-${sid}" ${p.network ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-600" />
+                      <span>Réseau</span>
+                    </label>
+                    <input type="text" id="prop-mod-net-${sid}" value="${escapeMagAttr(p.network || '')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 mb-0.5 cursor-pointer">
+                      <input type="checkbox" id="prop-mod-keep-info-${sid}" ${p.info ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-600" />
+                      <span>Infos complémentaires</span>
+                    </label>
+                    <input type="text" id="prop-mod-info-${sid}" value="${escapeMagAttr(p.info || '')}" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="prop-mod-show-line-${sid}" class="w-3.5 h-3.5 accent-emerald-600" />
+                  <span>Afficher le badge ligne sur la vignette</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="rejectPhotoProposal('${safeIdJs}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-xl text-xs font-bold flex items-center gap-1 transition">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i> Refuser
+                  </button>
+                  <button type="button" onclick="approvePhotoProposal('${safeIdJs}')" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1 transition shadow-sm">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Valider &amp; Publier
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
   return `
     <div class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
       <datalist id="presets-networks-list">
         ${(presets.networks || []).map(net => `<option value="${escapeMagAttr(net)}"></option>`).join('')}
       </datalist>
+
+      ${pendingSectionHtml}
 
       <!-- Add / Edit Photo Form Box -->
       <div class="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border ${editPhoto ? 'border-amber-400 dark:border-amber-600' : 'border-slate-200 dark:border-slate-700'} space-y-3">
@@ -4943,6 +5075,86 @@ function getPhotoTabContentHtml() {
 
     </div>
   `;
+}
+
+async function approvePhotoProposal(photoId) {
+  if (!requireAdminPermission('photo')) return;
+  const idx = (galleryData || []).findIndex(p => p && p.id === photoId);
+  if (idx === -1) return;
+  const raw = galleryData[idx];
+  const cur = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
+
+  const getVal = (id) => (document.getElementById(id)?.value || '').trim();
+  const isChecked = (id) => !!document.getElementById(id)?.checked;
+
+  const keepVeh = isChecked(`prop-mod-keep-veh-${photoId}`);
+  const keepDate = isChecked(`prop-mod-keep-date-${photoId}`);
+  const keepAuthor = isChecked(`prop-mod-keep-author-${photoId}`);
+  const keepLine = isChecked(`prop-mod-keep-line-${photoId}`);
+  const keepLoc = isChecked(`prop-mod-keep-loc-${photoId}`);
+  const keepNet = isChecked(`prop-mod-keep-net-${photoId}`);
+  const keepInfo = isChecked(`prop-mod-keep-info-${photoId}`);
+  const showLineInGallery = isChecked(`prop-mod-show-line-${photoId}`);
+
+  const vehicleNumber = keepVeh ? getVal(`prop-mod-veh-${photoId}`) : '';
+  const date = keepDate ? getVal(`prop-mod-date-${photoId}`) : '';
+  const author = keepAuthor ? getVal(`prop-mod-author-${photoId}`) : '';
+  const line = keepLine ? getVal(`prop-mod-line-${photoId}`) : '';
+  const loc = keepLoc ? getVal(`prop-mod-loc-${photoId}`) : '';
+  const network = keepNet ? getVal(`prop-mod-net-${photoId}`) : '';
+  const info = keepInfo ? getVal(`prop-mod-info-${photoId}`) : '';
+  const title = getVal(`prop-mod-title-${photoId}`) || (vehicleNumber ? `Véhicule N°${vehicleNumber}` : cur.title || 'Photo TC Normandie');
+
+  const packedLocation = typeof serializeGalleryLocationMeta === 'function'
+    ? serializeGalleryLocationMeta({
+        location: loc,
+        network,
+        line,
+        lineBg: cur.lineBg || '',
+        lineText: cur.lineText || '#FFFFFF',
+        info,
+        showLineInGallery,
+        status: 'approved',
+        vehicleNumber
+      })
+    : loc;
+
+  const approvedObj = {
+    ...cur,
+    title,
+    author,
+    location: packedLocation,
+    displayLocation: loc,
+    network,
+    line,
+    info,
+    showLineInGallery,
+    status: 'approved',
+    vehicleNumber,
+    date: date || '',
+    updated_at: new Date().toISOString()
+  };
+
+  galleryData[idx] = approvedObj;
+  cacheAdminJsonSafe('histo14_gallery_data', galleryData);
+  if (typeof saveGalleryToSupabase === 'function') {
+    await saveGalleryToSupabase(approvedObj);
+  }
+  if (typeof renderGallery === 'function') renderGallery();
+  if (typeof showToast === 'function') showToast('Proposition validée et publiée dans la galerie !', 'check-circle-2');
+  renderAdminModalContent();
+}
+
+async function rejectPhotoProposal(photoId) {
+  if (!requireAdminPermission('photo')) return;
+  if (!confirm('Refuser et supprimer cette proposition de photo ?')) return;
+  galleryData = (galleryData || []).filter(p => p && p.id !== photoId);
+  cacheAdminJsonSafe('histo14_gallery_data', galleryData);
+  if (typeof deleteGalleryFromSupabase === 'function') {
+    await deleteGalleryFromSupabase(photoId);
+  }
+  if (typeof showToast === 'function') showToast('Proposition refusée et supprimée.');
+  renderAdminModalContent();
 }
 
 async function handleSaveGalleryPhoto(e, editId) {

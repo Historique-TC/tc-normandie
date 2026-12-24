@@ -215,7 +215,7 @@ function updateHeroBannerForTab(tabId) {
       { icon: 'calendar', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Dernière Publication', value: latestDate }
     ];
   } else if (tabId === 'gallery') {
-    const photos = Array.isArray(galleryData) ? galleryData : [];
+    const photos = (Array.isArray(galleryData) ? galleryData : []).filter(p => !p || p.status !== 'pending');
     const authors = new Set(photos.map(p => String(p.author || '').trim()).filter(Boolean));
     const latestPhotoDate = photos[0] && photos[0].date ? fmtDateSafe(photos[0].date) : '-';
     badge = 'Photothèque Communautaire & Spotteurs';
@@ -904,14 +904,19 @@ function renderGallery() {
   const container = document.getElementById('gallery-container');
   if (!container) return;
 
-  if (galleryData.length === 0) {
+  const publishedPhotos = (Array.isArray(galleryData) ? galleryData : []).filter(raw => {
+    const p = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
+    return !p || p.status !== 'pending';
+  });
+
+  if (publishedPhotos.length === 0) {
     container.innerHTML = `<div class="col-span-full p-8 text-center text-slate-400 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">Aucune photo dans la galerie.</div>`;
     return;
   }
 
   const esc = (s) => typeof escapeNewsHtml === 'function' ? escapeNewsHtml(s) : String(s || '');
 
-  container.innerHTML = galleryData.map(rawPhoto => {
+  container.innerHTML = publishedPhotos.map(rawPhoto => {
     const photo = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawPhoto) : rawPhoto;
     const loc = photo.displayLocation || photo.location || '';
     const showLine = !!photo.showLineInGallery;
@@ -1154,6 +1159,157 @@ function closeLightbox() {
 }
 
 /* --- SHORTCUT HELPERS FOR ADMIN --- */
+/* --- COMMUNITY PHOTO PROPOSAL MODAL --- */
+function openPhotoProposalModal() {
+  const modal = document.getElementById('photo-proposal-modal');
+  if (!modal) return;
+  const dateInput = document.getElementById('prop-photo-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = new Date().toISOString().split('T')[0];
+  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function closePhotoProposalModal() {
+  const modal = document.getElementById('photo-proposal-modal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function previewPhotoProposal(url) {
+  const wrap = document.getElementById('prop-photo-preview');
+  if (!wrap) return;
+  const img = wrap.querySelector('img');
+  const clean = String(url || '').trim();
+  if (clean && img) {
+    img.src = clean;
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+  }
+}
+
+async function handleProposalPhotoFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+  try {
+    let finalDataUrl = '';
+    if (typeof compressImageFileToDataUrl === 'function') {
+      finalDataUrl = await compressImageFileToDataUrl(file, 1400, 0.84);
+    } else {
+      finalDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+    const urlInput = document.getElementById('prop-photo-url');
+    if (typeof uploadImageDataUrlToStorageOrKeep === 'function') {
+      finalDataUrl = await uploadImageDataUrlToStorageOrKeep(finalDataUrl, 'proposals');
+    }
+    if (urlInput) urlInput.value = finalDataUrl;
+    previewPhotoProposal(finalDataUrl);
+    if (typeof showToast === 'function') showToast('Photo prête à être proposée !');
+  } catch (err) {
+    console.error('[Proposal] Erreur import photo:', err);
+    if (typeof showToast === 'function') showToast('Impossible de lire cette image.', 'alert-triangle');
+  }
+}
+
+async function handleSubmitPhotoProposal(e) {
+  e.preventDefault();
+  const btn = document.getElementById('prop-photo-submit-btn');
+  const url = (document.getElementById('prop-photo-url')?.value || '').trim();
+  const vehicleNumber = (document.getElementById('prop-photo-vehicle')?.value || '').trim();
+  const date = (document.getElementById('prop-photo-date')?.value || '').trim();
+  const author = (document.getElementById('prop-photo-author')?.value || '').trim();
+  const network = (document.getElementById('prop-photo-network')?.value || '').trim();
+  const line = (document.getElementById('prop-photo-line')?.value || '').trim();
+  const loc = (document.getElementById('prop-photo-loc')?.value || '').trim();
+  const info = (document.getElementById('prop-photo-info')?.value || '').trim();
+
+  if (!url) {
+    if (typeof showToast === 'function') showToast('Merci d\'importer une photo ou d\'indiquer un lien.', 'alert-triangle');
+    return;
+  }
+  if (!vehicleNumber || !author) {
+    if (typeof showToast === 'function') showToast('Le numéro de véhicule et l\'auteur sont obligatoires.', 'alert-triangle');
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = 'Envoi en cours...';
+  }
+
+  try {
+    const matchedVeh = (typeof fleetData !== 'undefined' && Array.isArray(fleetData))
+      ? fleetData.find(v => v && String(v.number || '').trim().toLowerCase() === vehicleNumber.toLowerCase())
+      : null;
+    const autoTitle = matchedVeh
+      ? `${matchedVeh.model || matchedVeh.brand || 'Véhicule'} • N°${matchedVeh.number}`
+      : `Véhicule N°${vehicleNumber}`;
+    const autoNetwork = network || (matchedVeh && matchedVeh.network) || '';
+
+    const packedLocation = typeof serializeGalleryLocationMeta === 'function'
+      ? serializeGalleryLocationMeta({
+          location: loc,
+          network: autoNetwork,
+          line,
+          info,
+          showLineInGallery: false,
+          status: 'pending',
+          vehicleNumber,
+          submittedAt: new Date().toISOString()
+        })
+      : loc;
+
+    const proposalObj = {
+      id: `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: autoTitle,
+      author,
+      location: packedLocation,
+      displayLocation: loc,
+      network: autoNetwork,
+      line,
+      lineBg: '',
+      lineText: '#FFFFFF',
+      info,
+      showLineInGallery: false,
+      status: 'pending',
+      vehicleNumber,
+      submittedAt: new Date().toISOString(),
+      date: date || new Date().toISOString().split('T')[0],
+      url,
+      updated_at: new Date().toISOString()
+    };
+
+    if (!Array.isArray(galleryData)) galleryData = [];
+    galleryData.unshift(proposalObj);
+    if (typeof cacheAppJsonSafe === 'function') cacheAppJsonSafe('histo14_gallery_data', galleryData);
+    if (typeof saveGalleryToSupabase === 'function') {
+      await saveGalleryToSupabase(proposalObj);
+    }
+
+    document.getElementById('photo-proposal-form')?.reset();
+    previewPhotoProposal('');
+    closePhotoProposalModal();
+    if (typeof showToast === 'function') {
+      showToast('Merci ! Votre proposition a été envoyée et sera validée par l\'équipe.', 'check-circle-2');
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i data-lucide="send" class="w-3.5 h-3.5"></i> Envoyer ma proposition';
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+  }
+}
+
 function openAdminModalPhoto() {
   if (typeof openAdminModal === 'function') {
     openAdminModal();

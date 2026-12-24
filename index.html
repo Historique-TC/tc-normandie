@@ -651,9 +651,88 @@
             Clichés haute résolution des bus et tramways sur le réseau, capturés par la communauté d'amateurs passionnés.
           </p>
         </div>
-        <button onclick="openAdminModalPhoto()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20 self-start sm:self-auto">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i> Ajouter une Photo
-        </button>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button onclick="openPhotoProposalModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
+            <i data-lucide="camera" class="w-4 h-4"></i> Proposer une Photo
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal de proposition de photo communautaire -->
+      <div id="photo-proposal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 my-auto">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase">Contribution Communautaire</span>
+              <h3 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1">Proposer une Photo</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Votre photo sera vérifiée par l'équipe avant d'être publiée dans la galerie.</p>
+            </div>
+            <button type="button" onclick="closePhotoProposalModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition flex-shrink-0">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <form id="photo-proposal-form" onsubmit="handleSubmitPhotoProposal(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Photo du véhicule (importer ou coller un lien) *</label>
+              <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                <input type="text" id="prop-photo-url" oninput="previewPhotoProposal(this.value)" placeholder="https://... ou importez un fichier" class="flex-1 px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+                <label class="px-3.5 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <i data-lucide="upload" class="w-4 h-4"></i> Importer
+                  <input type="file" accept="image/*" class="hidden" onchange="handleProposalPhotoFile(this)" />
+                </label>
+              </div>
+              <div id="prop-photo-preview" class="hidden mt-2 relative rounded-xl overflow-hidden bg-slate-900 h-40 border border-slate-200 dark:border-slate-700">
+                <img src="" alt="Aperçu" class="w-full h-full object-contain" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Numéro de véhicule *</label>
+                <input type="text" id="prop-photo-vehicle" required placeholder="ex: 6203, 412, 1005..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date de la photo *</label>
+                <input type="date" id="prop-photo-date" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Auteur / Pseudo (&copy;) *</label>
+                <input type="text" id="prop-photo-author" required placeholder="ex: Alexs_14, Votre pseudo..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Réseau <span class="text-[10px] font-normal text-slate-400">(optionnel)</span></label>
+                <input type="text" id="prop-photo-network" placeholder="ex: Twisto, Astuce, LiA, Nomad..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Ligne <span class="text-[10px] font-normal text-slate-400">(en supplément)</span></label>
+                <input type="text" id="prop-photo-line" placeholder="ex: 1, T1, 12EX..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Lieu de la prise de photo <span class="text-[10px] font-normal text-slate-400">(en supplément)</span></label>
+                <input type="text" id="prop-photo-loc" placeholder="ex: Gare SNCF Caen, Tour Leroy..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Infos complémentaires <span class="text-[10px] font-normal text-slate-400">(optionnel)</span></label>
+              <textarea id="prop-photo-info" rows="2" placeholder="Direction, livrée spéciale, contexte..." class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button type="button" onclick="closePhotoProposalModal()" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">Annuler</button>
+              <button type="submit" id="prop-photo-submit-btn" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition shadow-md shadow-emerald-600/20">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Envoyer ma proposition
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
 
       <div id="gallery-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

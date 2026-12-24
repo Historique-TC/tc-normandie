@@ -183,6 +183,9 @@ function hydrateLineRowFromSupabase(row) {
     if (kc.archived !== undefined && clean.archived === undefined) clean.archived = !!kc.archived;
     if (kc.retiredPeriod && !clean.retiredPeriod) clean.retiredPeriod = kc.retiredPeriod;
     if (kc.retiredNote && !clean.retiredNote) clean.retiredNote = kc.retiredNote;
+    if (kc.replacedByLineId && !clean.replacedByLineId) clean.replacedByLineId = kc.replacedByLineId;
+    if (kc.notReplaced !== undefined && clean.notReplaced === undefined) clean.notReplaced = !!kc.notReplaced;
+    if (kc.terminusC && !clean.terminusC) clean.terminusC = kc.terminusC;
   }
   return clean;
 }
@@ -247,7 +250,7 @@ async function fetchMovementsFromSupabase() {
 }
 
 function parseGalleryLocationMeta(rawLocation) {
-  const def = { location: '', network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '', showLineInGallery: false };
+  const def = { location: '', network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '', showLineInGallery: false, status: '', vehicleNumber: '', submittedAt: '' };
   if (!rawLocation) return def;
   const s = String(rawLocation).trim();
   if (s.startsWith('{')) {
@@ -261,7 +264,10 @@ function parseGalleryLocationMeta(rawLocation) {
           lineBg: String(p.bg || p.lineBg || ''),
           lineText: String(p.fg || p.lineText || '#FFFFFF'),
           info: String(p.inf || p.info || ''),
-          showLineInGallery: !!(p.sl || p.showLineInGallery)
+          showLineInGallery: !!(p.sl || p.showLineInGallery),
+          status: String(p.st || p.status || ''),
+          vehicleNumber: String(p.vn || p.vehicleNumber || ''),
+          submittedAt: String(p.sa || p.submittedAt || '')
         };
       }
     } catch (e) {}
@@ -278,7 +284,10 @@ function serializeGalleryLocationMeta(meta) {
   const fg = String(meta.lineText || '#FFFFFF').trim();
   const inf = String(meta.info || '').trim();
   const sl = !!meta.showLineInGallery;
-  if (!net && !ln && !bg && !inf && !sl) return loc;
+  const st = String(meta.status || '').trim();
+  const vn = String(meta.vehicleNumber || '').trim();
+  const sa = String(meta.submittedAt || '').trim();
+  if (!net && !ln && !bg && !inf && !sl && !st && !vn && !sa) return loc;
   const compact = {};
   if (loc) compact.loc = loc;
   if (net) compact.net = net;
@@ -287,6 +296,9 @@ function serializeGalleryLocationMeta(meta) {
   if (bg && fg && fg !== '#FFFFFF') compact.fg = fg;
   if (inf) compact.inf = inf;
   if (sl) compact.sl = 1;
+  if (st) compact.st = st;
+  if (vn) compact.vn = vn;
+  if (sa) compact.sa = sa;
   return JSON.stringify(compact);
 }
 
@@ -303,7 +315,10 @@ function hydrateGalleryPhoto(p) {
     lineBg: clean.lineBg !== undefined ? clean.lineBg : parsed.lineBg,
     lineText: clean.lineText !== undefined ? clean.lineText : parsed.lineText,
     info: clean.info !== undefined ? clean.info : parsed.info,
-    showLineInGallery: clean.showLineInGallery !== undefined ? !!clean.showLineInGallery : parsed.showLineInGallery
+    showLineInGallery: clean.showLineInGallery !== undefined ? !!clean.showLineInGallery : parsed.showLineInGallery,
+    status: clean.status !== undefined ? clean.status : parsed.status,
+    vehicleNumber: clean.vehicleNumber !== undefined ? clean.vehicleNumber : parsed.vehicleNumber,
+    submittedAt: clean.submittedAt !== undefined ? clean.submittedAt : parsed.submittedAt
   };
 }
 
@@ -318,7 +333,10 @@ function sanitizeGalleryForSupabase(p) {
     lineBg: p.lineBg !== undefined ? p.lineBg : parsed.lineBg,
     lineText: p.lineText !== undefined ? p.lineText : parsed.lineText,
     info: p.info !== undefined ? p.info : parsed.info,
-    showLineInGallery: p.showLineInGallery !== undefined ? !!p.showLineInGallery : parsed.showLineInGallery
+    showLineInGallery: p.showLineInGallery !== undefined ? !!p.showLineInGallery : parsed.showLineInGallery,
+    status: p.status !== undefined ? p.status : parsed.status,
+    vehicleNumber: p.vehicleNumber !== undefined ? p.vehicleNumber : parsed.vehicleNumber,
+    submittedAt: p.submittedAt !== undefined ? p.submittedAt : parsed.submittedAt
   });
   return {
     id: String(p.id || `photo-${Date.now()}`),

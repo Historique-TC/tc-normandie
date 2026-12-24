@@ -104,8 +104,60 @@ function getLineArchiveMeta(line) {
   return {
     archived: isLineArchived(line),
     retiredPeriod: String((line && line.retiredPeriod) || kc.retiredPeriod || "").trim(),
-    retiredNote: String((line && line.retiredNote) || kc.retiredNote || "").trim()
+    retiredNote: String((line && line.retiredNote) || kc.retiredNote || "").trim(),
+    replacedByLineId: String((line && line.replacedByLineId) || kc.replacedByLineId || "").trim(),
+    notReplaced: !!(line && line.notReplaced === true) || kc.notReplaced === true
   };
+}
+
+function getLineTerminusC(line) {
+  if (!line) return "";
+  const kc = (line.keyConnections && !Array.isArray(line.keyConnections) && typeof line.keyConnections === "object")
+    ? line.keyConnections
+    : {};
+  return String(line.terminusC || kc.terminusC || "").trim();
+}
+
+function resolveReplacementLine(line) {
+  const meta = getLineArchiveMeta(line);
+  if (meta.notReplaced) {
+    return { type: "none", note: meta.retiredNote };
+  }
+  const all = (typeof linesData !== "undefined" && Array.isArray(linesData)) ? linesData : [];
+  if (meta.replacedByLineId) {
+    const found = all.find(l => l && String(l.id) === meta.replacedByLineId);
+    if (found) return { type: "line", line: found, note: meta.retiredNote };
+  }
+  const rawNote = meta.retiredNote;
+  if (rawNote) {
+    const norm = rawNote.trim().toLowerCase();
+    // Si la note indique explicitement qu'elle n'est pas remplacée
+    if (/^(non\s+remplac[ée]e?|aucune?|sans\s+remplacement|supprim[ée]e?\s+sans\s+remplacement)$/i.test(norm)) {
+      return { type: "none", note: "" };
+    }
+    // Recherche exacte par numéro ou ID (ex: "12", "L12", "T1")
+    let matched = all.find(l => l && l.id !== line.id && (
+      String(l.number || "").trim().toLowerCase() === norm ||
+      String(l.id || "").trim().toLowerCase() === norm
+    ));
+    if (!matched) {
+      // Recherche via motif "remplacée par (la) (ligne) X"
+      const m = rawNote.match(/(?:remplac[ée]e?\s+par\s+(?:la\s+|le\s+)?(?:ligne\s+|liane\s+)?|→\s*|->\s*)([A-Za-z0-9]+)/i);
+      if (m && m[1]) {
+        const token = m[1].trim().toLowerCase();
+        matched = all.find(l => l && l.id !== line.id && (
+          String(l.number || "").trim().toLowerCase() === token ||
+          String(l.id || "").trim().toLowerCase() === token
+        ));
+      }
+    }
+    if (matched) {
+      const cleanNote = rawNote.trim().toLowerCase() === String(matched.number || "").trim().toLowerCase() ? "" : rawNote;
+      return { type: "line", line: matched, note: cleanNote };
+    }
+    return { type: "text", text: rawNote };
+  }
+  return { type: "unknown" };
 }
 
 function doesLineMatchCategoryFilter(line, category) {
@@ -337,6 +389,10 @@ function getLineCardTitle(line) {
     return customTitles[line.number] || customTitles[line.id];
   }
   if (line.terminusA && line.terminusB) {
+    const termC = getLineTerminusC(line);
+    if (termC) {
+      return `${line.terminusA.toUpperCase()} - ${line.terminusB.toUpperCase()} / ${termC.toUpperCase()}`;
+    }
     return `${line.terminusA.toUpperCase()} - ${line.terminusB.toUpperCase()}`;
   }
   return line.name ? line.name.toUpperCase() : `LIGNE ${line.number}`;
@@ -514,6 +570,7 @@ function renderOldLines() {
       String(l.name || "").toLowerCase().includes(query) ||
       String(l.terminusA || "").toLowerCase().includes(query) ||
       String(l.terminusB || "").toLowerCase().includes(query) ||
+      getLineTerminusC(l).toLowerCase().includes(query) ||
       String(l.category || "").toLowerCase().includes(query) ||
       meta.retiredPeriod.toLowerCase().includes(query) ||
       meta.retiredNote.toLowerCase().includes(query);
@@ -558,6 +615,24 @@ function renderOldLines() {
 function renderOldLineSelectorCard(line) {
   const title = line.customTitle || getLineCardTitle(line);
   const meta = getLineArchiveMeta(line);
+  const rep = resolveReplacementLine(line);
+  let replacementBadge = '';
+  if (rep.type === 'line') {
+    const r = rep.line;
+    replacementBadge = `
+      <button type="button" onclick="event.stopPropagation(); openLineModal('${r.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200 transition" title="Ouvrir la ligne ${escapeLineHtml(r.number)}">
+        <span class="text-slate-400">Remplacée par</span>
+        <span class="px-1.5 py-0.5 rounded font-black text-[10px]" style="background:${r.color || '#00875A'};color:${r.textColor || '#FFFFFF'};">${escapeLineHtml(r.number)}</span>
+        <i data-lucide="external-link" class="w-3 h-3 text-emerald-600"></i>
+      </button>
+    `;
+  } else if (rep.type === 'none') {
+    replacementBadge = `
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+        <i data-lucide="ban" class="w-3 h-3"></i> Non remplacée
+      </span>
+    `;
+  }
   return `
     <div class="naotc-select-card group border-amber-200/80 dark:border-amber-900/60" onclick="openLineModal('${line.id}')" title="Consulter l'archive de l'ancienne ligne ${escapeLineHtml(line.number)}">
       <div class="flex items-start gap-3.5 mb-3">
@@ -574,12 +649,13 @@ function renderOldLineSelectorCard(line) {
           </h4>
         </div>
       </div>
-      ${meta.retiredNote ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3 line-clamp-2">${escapeLineHtml(meta.retiredNote)}</p>` : ''}
-      <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80">
+      ${rep.type === 'text' ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3 line-clamp-2">${escapeLineHtml(rep.text)}</p>` : (rep.note ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3 line-clamp-2">${escapeLineHtml(rep.note)}</p>` : '')}
+      <div class="pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800/80">
         <button type="button" onclick="event.stopPropagation(); openLineModal('${line.id}')" class="naotc-btn-discover">
           <span>Consulter l'archive</span>
           <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"></i>
         </button>
+        ${replacementBadge}
       </div>
     </div>
   `;
@@ -628,10 +704,11 @@ function renderNaotcCard(line, showHeader = true) {
   let stops = filterStopsByDirection(rawStops, rc, dir);
   const hasPmr = line.accessibility && line.accessibility.length > 0;
 
+  const termC = getLineTerminusC(line);
   const startLabel = stops[0];
   const endLabel = rc.mode === 'y_branch' && (rc.yBranchStops1.length || rc.yBranchStops2.length)
     ? `${rc.yBranchStops1[rc.yBranchStops1.length - 1] || ''} / ${rc.yBranchStops2[rc.yBranchStops2.length - 1] || ''}`.replace(/^\s*\/\s*|\s*\/\s*$/g, '')
-    : stops[stops.length - 1];
+    : (termC && dir === 'forward' ? `${stops[stops.length - 1]} / ${termC}` : stops[stops.length - 1]);
 
   return `
 <div class="naotc-line-card" id="naotc-${line.id}">
@@ -1418,6 +1495,34 @@ function renderLineModalBody(line) {
   const planHtml = isVertical ? renderNaotcPlanVertical(line, stops) : renderNaotcPlan(line, stops);
 
   const archiveMeta = getLineArchiveMeta(line);
+  const replacementInfo = archiveMeta.archived ? resolveReplacementLine(line) : { type: 'unknown' };
+  const replacementBannerHtml = (() => {
+    if (replacementInfo.type === 'line') {
+      const r = replacementInfo.line;
+      return `
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openLineModal('${r.id}')" class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold transition shadow-sm" title="Ouvrir la ligne ${escapeLineHtml(r.number)}">
+            <span class="text-white/80 font-semibold">Remplacée par</span>
+            <span class="px-2 py-0.5 rounded-md font-black text-xs shadow-sm" style="background:${r.color || '#00875A'};color:${r.textColor || '#FFFFFF'};">${escapeLineHtml(r.number)}</span>
+            <span class="hidden sm:inline opacity-90">${escapeLineHtml(r.name || '')}</span>
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+          </button>
+          ${replacementInfo.note ? `<span class="text-white/85 text-[11px]">${escapeLineHtml(replacementInfo.note)}</span>` : ''}
+        </div>
+      `;
+    }
+    if (replacementInfo.type === 'none') {
+      return `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/25 border border-white/20 text-white/90 text-xs font-bold">
+          <i data-lucide="ban" class="w-3.5 h-3.5 text-amber-200"></i> Non remplacée
+        </span>
+      `;
+    }
+    if (replacementInfo.type === 'text') {
+      return `<span class="text-white/90">${escapeLineHtml(replacementInfo.text)}</span>`;
+    }
+    return '';
+  })();
   mc.innerHTML = `
   <div class="p-4 sm:p-8 rounded-t-2xl sm:rounded-t-3xl text-white relative overflow-hidden flex-shrink-0" style="background:linear-gradient(135deg,${line.color} 0%,#0F172A 100%);">
     <div class="flex items-center justify-between absolute top-3.5 right-3.5 sm:top-4 sm:right-4 gap-2 z-10">
@@ -1438,7 +1543,7 @@ function renderLineModalBody(line) {
     ${archiveMeta.archived ? `
       <div class="mb-3 px-3.5 py-2.5 rounded-xl bg-amber-500/20 border border-amber-300/40 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2">
         <span class="font-extrabold flex items-center gap-1.5"><i data-lucide="archive" class="w-4 h-4 text-amber-300"></i> Ancienne ligne — Plus exploitée${archiveMeta.retiredPeriod ? ` (${escapeLineHtml(archiveMeta.retiredPeriod)})` : ''}</span>
-        ${archiveMeta.retiredNote ? `<span class="text-white/90">${escapeLineHtml(archiveMeta.retiredNote)}</span>` : ''}
+        ${replacementBannerHtml}
       </div>
     ` : ''}
     <div class="flex flex-wrap gap-2 mt-4 pt-4 border-t border-white/20">
