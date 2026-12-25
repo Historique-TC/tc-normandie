@@ -1450,10 +1450,19 @@ body {
 /* Y-Branch Horizontal Diagram */
 .plan-y-horizontal {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   width: max-content;
   min-width: max-content;
-  padding-right: 40px;
+  padding: 6px 40px 28px 16px;
+}
+
+.plan-y-horizontal .naotc-stops-row {
+  --naotc-row-top: 240px;
+  padding: 240px 0 170px 0;
+}
+
+.plan-y-horizontal.is-fork-left .naotc-stops-row {
+  padding: 240px 60px 170px 0;
 }
 
 .plan-y-trunk {
@@ -1464,27 +1473,33 @@ body {
 
 .plan-y-fork-svg {
   width: 68px;
-  height: 240px;
+  height: 516px;
   flex-shrink: 0;
+  display: block;
   overflow: visible;
+  z-index: 2;
 }
 
 .plan-y-branches-col {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
 }
 
 .plan-y-branch-track {
   position: relative;
-  border-radius: 14px;
-  padding: 6px 10px;
-  background: rgba(248, 250, 252, 0.7);
-  border: 1px dashed rgba(148, 163, 184, 0.45);
+  height: 246px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-sizing: border-box;
+}
+.plan-y-horizontal.is-fork-left .plan-y-branch-track {
+  padding: 0;
 }
 .dark .plan-y-branch-track {
-  background: rgba(15, 23, 42, 0.45);
-  border-color: rgba(71, 85, 105, 0.6);
+  background: transparent;
+  border: none;
 }
 
 .plan-y-branch-label {
@@ -1496,41 +1511,153 @@ body {
   font-size: 0.66rem;
   font-weight: 800;
   color: #ffffff;
-  margin-bottom: 4px;
+  white-space: nowrap;
+}
+.plan-y-horizontal .plan-y-branch-label {
+  position: absolute;
+  top: 44px;
+  left: 16px;
+  z-index: 4;
 }
 
 .plan-y-branch-stops {
   display: flex;
   align-items: flex-start;
   position: relative;
-  padding: 105px 90px 115px 0;
+  height: 100%;
+  padding: 105px 72px 0 0;
+  box-sizing: border-box;
+}
+.plan-y-horizontal.is-fork-left .plan-y-branch-stops {
+  padding: 105px 0 0 16px;
 }
 
 .plan-y-branch-stops .naotc-line-bar {
-  top: calc(105px + 13px);
-  left: 0;
-  right: calc(90px + 48px);
+  top: 118px;
+  left: -2px;
+  right: calc(72px + 48px);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  box-shadow: none;
+}
+.plan-y-horizontal.is-fork-left .plan-y-branch-stops .naotc-line-bar {
+  left: calc(16px + 48px);
+  right: -2px;
+  border-radius: 4px 0 0 4px;
+  box-shadow: none;
+}
+.plan-y-horizontal .naotc-stops-row .naotc-line-bar {
+  box-shadow: none;
+}
+.plan-y-horizontal.is-fork-right .naotc-stops-row .naotc-line-bar {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.plan-y-horizontal.is-fork-left .naotc-stops-row .naotc-line-bar {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 
 /* Y-Branch Vertical Diagram */
+.plan-y-vertical-wrap {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
 .plan-y-vertical-split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-  gap: 16px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 2px dashed rgba(148, 163, 184, 0.4);
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: none;
+  align-items: stretch;
 }
 
 .plan-y-vertical-branch {
-  background: rgba(248, 250, 252, 0.8);
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  min-width: 0;
 }
-.dark .plan-y-vertical-branch {
-  background: rgba(15, 23, 42, 0.55);
-  border-color: #334155;
+.plan-y-vertical-branch .plan-y-branch-label {
+  align-self: flex-start;
+  margin: 0 0 6px 28px;
+}
+.plan-y-vertical-branch .naotc-stops-vertical {
+  flex: 1;
+  padding: 4px 8px 4px 28px;
+}
+.plan-y-vertical-branch .naotc-vertical-line-bar {
+  left: 47px;
+}
+.plan-y-vertical-wrap.is-fork-left .plan-y-vertical-branch .naotc-vertical-line-bar {
+  bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.plan-y-vertical-wrap.is-fork-right .plan-y-vertical-branch .naotc-vertical-line-bar {
+  top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.plan-y-vertical-wrap.is-fork-left .plan-y-vertical-trunk .naotc-vertical-line-bar {
+  top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.plan-y-vertical-wrap.is-fork-right .plan-y-vertical-trunk .naotc-vertical-line-bar {
+  bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.plan-y-vertical-fork-wrap {
+  position: relative;
+  width: 100%;
+  height: 54px;
+}
+.plan-y-vertical-fork-stem {
+  position: absolute;
+  left: 47px;
+  top: -1px;
+  bottom: -1px;
+  width: 6px;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.plan-y-vertical-fork-svg {
+  position: absolute;
+  left: 47px;
+  top: 0;
+  width: 50%;
+  height: 54px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.plan-y-vertical-branch .naotc-vstop-name {
+  word-break: break-word;
+}
+@media (max-width: 480px) {
+  .plan-y-vertical-branch .naotc-stops-vertical,
+  .plan-y-vertical-trunk.naotc-stops-vertical {
+    padding-left: 10px;
+  }
+  .plan-y-vertical-branch .naotc-vertical-line-bar,
+  .plan-y-vertical-trunk .naotc-vertical-line-bar,
+  .plan-y-vertical-fork-stem,
+  .plan-y-vertical-fork-svg {
+    left: 29px;
+  }
+  .plan-y-vertical-branch .plan-y-branch-label {
+    margin-left: 10px;
+  }
 }
 
 /* Twisto-style One-Way Stop Schematic Bypass (U-loop below horizontal bar / right of vertical bar) */

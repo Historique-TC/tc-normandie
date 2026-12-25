@@ -7895,6 +7895,7 @@ let currentEditingRouteConfig = {
   yBranchLabel2: '1 course sur 2',
   yBranchStops1: [],
   yBranchStops2: [],
+  yForkSide: 'right',
   partialStop: '',
   partialLabel: 'Terminus partiel (certaines courses)',
   importantStops: [],
@@ -7924,6 +7925,7 @@ function loadPlanEditorStateFromLine(line) {
     yBranchLabel2: rc.yBranchLabel2 || '1 course sur 2',
     yBranchStops1: Array.isArray(rc.yBranchStops1) ? [...rc.yBranchStops1] : [],
     yBranchStops2: Array.isArray(rc.yBranchStops2) ? [...rc.yBranchStops2] : [],
+    yForkSide: rc.yForkSide === 'left' ? 'left' : 'right',
     partialStop: rc.partialStop || '',
     partialLabel: rc.partialLabel || 'Terminus partiel (certaines courses)',
     importantStops: Array.isArray(rc.importantStops) ? [...rc.importantStops] : [],
@@ -8235,10 +8237,26 @@ function renderPlanEditorModeConfigHtml() {
         </div>
       `;
     };
+    const forkSide = rc.yForkSide === 'left' ? 'left' : 'right';
     return `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        ${renderBranchEditor(1, 'yBranchLabel1', 'yBranchStops1')}
-        ${renderBranchEditor(2, 'yBranchLabel2', 'yBranchStops2')}
+      <div class="space-y-3">
+        <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="git-branch" class="w-4 h-4 text-emerald-600"></i> Position de la fourche (Y) :
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="currentEditingRouteConfig.yForkSide = 'left'; renderAdminModalContent();" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${forkSide === 'left' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">
+              Branches ⑃ Tronc (Y à gauche)
+            </button>
+            <button type="button" onclick="currentEditingRouteConfig.yForkSide = 'right'; renderAdminModalContent();" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${forkSide === 'right' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">
+              Tronc ⑂ Branches (Y à droite)
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${renderBranchEditor(1, 'yBranchLabel1', 'yBranchStops1')}
+          ${renderBranchEditor(2, 'yBranchLabel2', 'yBranchStops2')}
+        </div>
       </div>
     `;
   }

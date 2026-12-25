@@ -817,6 +817,7 @@ function getLineRouteConfig(line) {
     yBranchLabel2: raw.yBranchLabel2 || '1 course sur 2',
     yBranchStops1: Array.isArray(raw.yBranchStops1) ? raw.yBranchStops1 : [],
     yBranchStops2: Array.isArray(raw.yBranchStops2) ? raw.yBranchStops2 : [],
+    yForkSide: raw.yForkSide === 'left' ? 'left' : 'right',
     partialStop: raw.partialStop || termC || '',
     partialSide: raw.partialSide === 'start' ? 'start' : 'end',
     partialLabel: raw.partialLabel || '1/2 • Terminus partiel',
@@ -1116,8 +1117,9 @@ function renderPlanModeBanner(routeConfig, line = null) {
     return `<div class="plan-mode-banner"><span class="plan-mode-pill" ${pillStyle}>↺ Parcours Circulaire</span><span>${routeConfig.circularLabel}</span></div>`;
   }
   if (routeConfig.mode === 'y_branch') {
-    const b1End = routeConfig.yBranchStops1[routeConfig.yBranchStops1.length - 1] || 'Branche 1';
-    const b2End = routeConfig.yBranchStops2[routeConfig.yBranchStops2.length - 1] || 'Branche 2';
+    const isForkLeft = routeConfig.yForkSide === 'left';
+    const b1End = (isForkLeft ? routeConfig.yBranchStops1[0] : routeConfig.yBranchStops1[routeConfig.yBranchStops1.length - 1]) || 'Branche 1';
+    const b2End = (isForkLeft ? routeConfig.yBranchStops2[0] : routeConfig.yBranchStops2[routeConfig.yBranchStops2.length - 1]) || 'Branche 2';
     return `<div class="plan-mode-banner"><span class="plan-mode-pill" ${pillStyle}>⑂ Parcours en Y</span><span>Terminus alternés : <strong>${b1End}</strong> (${routeConfig.yBranchLabel1}) / <strong>${b2End}</strong> (${routeConfig.yBranchLabel2})</span></div>`;
   }
   if (routeConfig.mode === 'partial' && routeConfig.partialStop) {
@@ -1254,14 +1256,15 @@ function renderNaotcPlan(line, stops) {
   // Y-BRANCH HORIZONTAL RENDERING
   if (rc.mode === 'y_branch' && (rc.yBranchStops1.length > 0 || rc.yBranchStops2.length > 0)) {
     const dir = planDir;
+    const isForkLeft = rc.yForkSide === 'left';
     const trunkStops = stops && stops.length > 0 ? stops : [line.terminusA];
     const b1Stops = filterStopsByDirection(rc.yBranchStops1, rc, dir, false);
     const b2Stops = filterStopsByDirection(rc.yBranchStops2, rc, dir, false);
 
     const trunkHtml = trunkStops.map((stop, idx) =>
       renderPlanStopNodeHtml(stop, line, {
-        isStart: idx === 0,
-        isEnd: false,
+        isStart: isForkLeft ? false : (idx === 0),
+        isEnd: isForkLeft ? (idx === trunkStops.length - 1) : false,
         routeConfig: rc
       })
     ).join("");
@@ -1274,26 +1277,47 @@ function renderNaotcPlan(line, stops) {
         <div class="plan-y-branch-stops">
           <div class="naotc-line-bar" style="background:${line.color};"></div>
           ${branchStops.length > 0
-            ? branchStops.map((s, i) => renderPlanStopNodeHtml(s, line, { isStart: false, isEnd: i === branchStops.length - 1, routeConfig: rc })).join("")
+            ? branchStops.map((s, i) => renderPlanStopNodeHtml(s, line, {
+                isStart: isForkLeft ? (i === 0) : false,
+                isEnd: isForkLeft ? false : (i === branchStops.length - 1),
+                routeConfig: rc
+              })).join("")
             : `<span class="text-xs text-slate-400 italic px-4">Aucun arrêt sur cette branche</span>`}
         </div>
       </div>
     `;
 
-    return `
-      <div class="plan-y-horizontal">
-        <div class="naotc-stops-row" style="padding-right: 0;">
-          <div class="naotc-line-bar" style="background:${line.color}; right: 0;"></div>
-          ${trunkHtml}
-        </div>
-        <svg class="plan-y-fork-svg" viewBox="0 0 68 240" preserveAspectRatio="none">
-          <path d="M 0 120 C 34 120, 34 45, 68 45" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="round" />
-          <path d="M 0 120 C 34 120, 34 195, 68 195" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="round" />
+    const trunkSectionHtml = `
+      <div class="naotc-stops-row" style="${isForkLeft ? 'padding-left: 0;' : 'padding-right: 0;'}">
+        <div class="naotc-line-bar" style="background:${line.color}; ${isForkLeft ? 'left: 0; right: calc(60px + 48px);' : 'left: 48px; right: 0;'}"></div>
+        ${trunkHtml}
+      </div>
+    `;
+
+    const forkSvgHtml = isForkLeft
+      ? `
+        <svg class="plan-y-fork-svg" viewBox="0 0 68 516" aria-hidden="true">
+          <path d="M 72 253 L 66 253 C 32 253, 36 118, 2 118 L -4 118" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="butt" stroke-linejoin="round" />
+          <path d="M 72 253 L 66 253 C 32 253, 36 388, 2 388 L -4 388" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="butt" stroke-linejoin="round" />
         </svg>
-        <div class="plan-y-branches-col">
-          ${renderBranchRow(b1Stops, rc.yBranchLabel1)}
-          ${renderBranchRow(b2Stops, rc.yBranchLabel2)}
-        </div>
+      `
+      : `
+        <svg class="plan-y-fork-svg" viewBox="0 0 68 516" aria-hidden="true">
+          <path d="M -4 253 L 2 253 C 36 253, 32 118, 66 118 L 72 118" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="butt" stroke-linejoin="round" />
+          <path d="M -4 253 L 2 253 C 36 253, 32 388, 66 388 L 72 388" fill="none" stroke="${line.color}" stroke-width="7" stroke-linecap="butt" stroke-linejoin="round" />
+        </svg>
+      `;
+
+    const branchesSectionHtml = `
+      <div class="plan-y-branches-col">
+        ${renderBranchRow(b1Stops, rc.yBranchLabel1)}
+        ${renderBranchRow(b2Stops, rc.yBranchLabel2)}
+      </div>
+    `;
+
+    return `
+      <div class="plan-y-horizontal ${isForkLeft ? 'is-fork-left' : 'is-fork-right'}">
+        ${isForkLeft ? `${branchesSectionHtml}${forkSvgHtml}${trunkSectionHtml}` : `${trunkSectionHtml}${forkSvgHtml}${branchesSectionHtml}`}
       </div>
     `;
   }
@@ -1421,30 +1445,64 @@ function renderNaotcPlanVertical(line, stops) {
 
   if (rc.mode === 'y_branch' && (rc.yBranchStops1.length > 0 || rc.yBranchStops2.length > 0)) {
     const dir = currentLineDirection[line.id] || "forward";
+    const isForkLeft = rc.yForkSide === 'left';
     const b1Stops = filterStopsByDirection(rc.yBranchStops1, rc, dir, false);
     const b2Stops = filterStopsByDirection(rc.yBranchStops2, rc, dir, false);
+    const trunkVStopsHtml = stops.map((stop, idx) => {
+      const curDir = getStopDirection(stop, rc);
+      const prevDir = idx > 1 ? getStopDirection(stops[idx - 1], rc) : 'both';
+      const nextDir = idx < stops.length - 2 ? getStopDirection(stops[idx + 1], rc) : 'both';
+      return renderPlanStopVerticalHtml(stop, line, {
+        isStart: isForkLeft ? false : (idx === 0),
+        isEnd: isForkLeft ? (idx === stops.length - 1) : false,
+        routeConfig: rc,
+        axisReversed,
+        prevSameOneWay: curDir !== 'both' && prevDir === curDir,
+        nextSameOneWay: curDir !== 'both' && nextDir === curDir
+      });
+    }).join("");
     const renderVBranch = (branchStops, label) => `
       <div class="plan-y-vertical-branch">
-        <div class="plan-y-branch-label mb-2" style="background:${line.color};color:${line.textColor || '#fff'};">⑂ ${label || 'Branche'}</div>
-        <div class="naotc-stops-vertical" style="padding-left: 10px;">
-          <div class="naotc-vertical-line-bar" style="background:${line.color}; left: 29px;"></div>
+        <div class="plan-y-branch-label" style="background:${line.color};color:${line.textColor || '#fff'};">⑂ ${label || 'Branche'}</div>
+        <div class="naotc-stops-vertical">
+          <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
           ${branchStops.length > 0
-            ? branchStops.map((s, i) => renderPlanStopVerticalHtml(s, line, { isStart: false, isEnd: i === branchStops.length - 1, routeConfig: rc })).join("")
+            ? branchStops.map((s, i) => renderPlanStopVerticalHtml(s, line, {
+                isStart: isForkLeft ? (i === 0) : false,
+                isEnd: isForkLeft ? false : (i === branchStops.length - 1),
+                routeConfig: rc
+              })).join("")
             : `<span class="text-xs text-slate-400 italic">Aucun arrêt</span>`}
         </div>
       </div>
     `;
 
+    const branchesVHtml = `
+      <div class="plan-y-vertical-split">
+        ${renderVBranch(b1Stops, rc.yBranchLabel1)}
+        ${renderVBranch(b2Stops, rc.yBranchLabel2)}
+      </div>
+    `;
+    const forkVHtml = `
+      <div class="plan-y-vertical-fork-wrap" aria-hidden="true">
+        <div class="plan-y-vertical-fork-stem" style="background:${line.color};"></div>
+        <svg class="plan-y-vertical-fork-svg" viewBox="0 0 100 54" preserveAspectRatio="none">
+          ${isForkLeft
+            ? `<path d="M 100 -2 L 100 4 C 100 32, 0 22, 0 54" fill="none" stroke="${line.color}" stroke-width="6" vector-effect="non-scaling-stroke" />`
+            : `<path d="M 0 0 C 0 32, 100 22, 100 50 L 100 56" fill="none" stroke="${line.color}" stroke-width="6" vector-effect="non-scaling-stroke" />`}
+        </svg>
+      </div>
+    `;
+    const trunkVHtml = `
+      <div class="naotc-stops-vertical plan-y-vertical-trunk">
+        <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
+        ${trunkVStopsHtml}
+      </div>
+    `;
+
     return `
-      <div class="space-y-3">
-        <div class="naotc-stops-vertical">
-          <div class="naotc-vertical-line-bar" style="background:${line.color};"></div>
-          ${stopsHtml}
-        </div>
-        <div class="plan-y-vertical-split">
-          ${renderVBranch(b1Stops, rc.yBranchLabel1)}
-          ${renderVBranch(b2Stops, rc.yBranchLabel2)}
-        </div>
+      <div class="plan-y-vertical-wrap ${isForkLeft ? 'is-fork-left' : 'is-fork-right'}">
+        ${isForkLeft ? `${branchesVHtml}${forkVHtml}${trunkVHtml}` : `${trunkVHtml}${forkVHtml}${branchesVHtml}`}
       </div>
     `;
   }

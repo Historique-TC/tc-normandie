@@ -2131,9 +2131,9 @@ function openVehiclePhotoLightbox(vehicleId, index = 0) {
     <button type="button" onclick="closeVehiclePhotoLightbox()" class="fixed top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition z-10" title="Fermer">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
-    <div class="relative max-w-[95vw] my-auto flex flex-col items-center gap-3" onclick="event.stopPropagation()">
-      <div class="relative inline-block overflow-hidden rounded-2xl shadow-2xl border border-white/10">
-        <img src="${item.url}" alt="${vehicle ? escapeHtmlSafe(vehicle.model) : 'Photo'}" class="max-w-[92vw] max-h-[70vh] object-contain block" />
+    <div class="relative w-full max-w-5xl my-auto flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+      <div class="relative w-full max-w-[92vw] max-h-[75vh] aspect-video overflow-hidden rounded-2xl shadow-2xl border border-white/10 bg-black">
+        <img src="${item.url}" alt="${vehicle ? escapeHtmlSafe(vehicle.model) : 'Photo'}" class="w-full h-full object-cover block" />
         ${renderPhotoWatermarkOverlayHtml(item.author)}
         ${items.length > 1 ? `
           <button type="button" onclick="openVehiclePhotoLightbox('${safeVehId}', ${prevIdx})" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition" title="Photo précédente">

@@ -915,9 +915,9 @@
     <button onclick="closeLightbox()" class="fixed top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center transition z-50">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
-    <div class="my-auto flex flex-col items-center max-w-full">
-    <div class="relative inline-block overflow-hidden rounded-2xl shadow-2xl max-w-full" onclick="event.stopPropagation()">
-      <img id="lightbox-image" src="" alt="Photo agrandie" class="max-h-[70vh] sm:max-h-[75vh] max-w-[92vw] object-contain block" />
+    <div class="my-auto flex flex-col items-center w-full max-w-5xl">
+    <div class="relative w-full max-w-[92vw] max-h-[75vh] aspect-video overflow-hidden rounded-2xl shadow-2xl bg-black" onclick="event.stopPropagation()">
+      <img id="lightbox-image" src="" alt="Photo agrandie" class="w-full h-full object-cover block" />
       <span id="lightbox-watermark" class="hidden photo-copyright-watermark pointer-events-none select-none"></span>
     </div>
     <div class="mt-3 flex flex-col items-center gap-2 max-w-2xl w-full px-2" onclick="event.stopPropagation()">
