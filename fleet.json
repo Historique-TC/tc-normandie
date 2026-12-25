@@ -9674,7 +9674,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-419-mercedes-benz-citaro-c2.jpg",
@@ -9684,7 +9685,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:01:43.403Z",
+        "at": "2026-12-24T10:56:52.732Z",
         "type": "last_modified"
       },
       {
@@ -9730,7 +9731,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-23T19:01:43.403+00:00",
+    "updated_at": "2026-12-24T10:56:52.732+00:00",
     "features": [],
     "vin": null
   },
@@ -9757,7 +9758,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-420-mercedes-benz-citaro-c2.jpg",
@@ -9767,7 +9769,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:01:59.179Z",
+        "at": "2026-12-24T10:57:05.05Z",
         "type": "last_modified"
       },
       {
@@ -9813,7 +9815,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-23T19:01:59.179+00:00",
+    "updated_at": "2026-12-24T10:57:05.05+00:00",
     "features": [],
     "vin": null
   },
@@ -9840,7 +9842,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": null,
@@ -9850,7 +9853,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:02:16.56Z",
+        "at": "2026-12-24T10:57:15.131Z",
         "type": "last_modified"
       },
       {
@@ -9887,7 +9890,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-23T19:02:16.56+00:00",
+    "updated_at": "2026-12-24T10:57:15.131+00:00",
     "features": [],
     "vin": null
   },
@@ -9914,7 +9917,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-422-mercedes-benz-citaro-c2.jpg",
@@ -9924,7 +9928,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:02:30.358Z",
+        "at": "2026-12-24T10:57:24.593Z",
         "type": "last_modified"
       },
       {
@@ -9970,7 +9974,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-23T19:02:30.358+00:00",
+    "updated_at": "2026-12-24T10:57:24.593+00:00",
     "features": [],
     "vin": null
   },
@@ -9997,7 +10001,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-423-mercedes-benz-citaro-c2.jpg",
@@ -10007,7 +10012,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:02:43.893Z",
+        "at": "2026-12-24T10:57:36.917Z",
         "type": "last_modified"
       },
       {
@@ -10053,7 +10058,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-23T19:02:43.893+00:00",
+    "updated_at": "2026-12-24T10:57:36.917+00:00",
     "features": [],
     "vin": null
   },
@@ -10080,7 +10085,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": null,
@@ -10090,7 +10096,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:02:56.959Z",
+        "at": "2026-12-24T10:57:46.878Z",
         "type": "last_modified"
       },
       {
@@ -10127,7 +10133,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-23T19:02:56.959+00:00",
+    "updated_at": "2026-12-24T10:57:46.878+00:00",
     "features": [],
     "vin": null
   },
@@ -10154,7 +10160,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-425-mercedes-benz-citaro-c2.jpg",
@@ -10164,7 +10171,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:03:08.263Z",
+        "at": "2026-12-24T10:57:55.313Z",
         "type": "last_modified"
       },
       {
@@ -10210,7 +10217,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-23T19:03:08.263+00:00",
+    "updated_at": "2026-12-24T10:57:55.313+00:00",
     "features": [],
     "vin": null
   },
@@ -10237,7 +10244,8 @@
     "livery": "Twisto 2019",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-426-mercedes-benz-citaro-c2.jpg",
@@ -10247,7 +10255,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:03:19.999Z",
+        "at": "2026-12-24T10:58:05.199Z",
         "type": "last_modified"
       },
       {
@@ -10293,7 +10301,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.730215+00:00",
-    "updated_at": "2026-12-23T19:03:19.999+00:00",
+    "updated_at": "2026-12-24T10:58:05.199+00:00",
     "features": [],
     "vin": null
   },
@@ -10320,7 +10328,8 @@
     "livery": "CBC (CAEN BASKET CALVADOS)",
     "lines": [
       "2,3,4,5,7,10,10ex,11,11ex,20,23,30,31 (Inconnu - Juin 2025)",
-      "2,4,,9,10,11,11ex,20,23 (Depuis Juillet 2025)"
+      "2,4,,9,10,11,11ex,20,23 (Juillet 2025 - Avril 2026)",
+      "4,6,9,10,10ex,11,11ex,20,23,30,31 (Depuis Mai 2026)"
     ],
     "equipments": [],
     "photo": "assets/img/vehicules/twisto-427-mercedes-benz-citaro-c2.jpg",
@@ -10330,7 +10339,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-23T19:03:47.142Z",
+        "at": "2026-12-24T10:58:16.974Z",
         "type": "last_modified"
       },
       {
@@ -10376,7 +10385,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-23T19:03:47.142+00:00",
+    "updated_at": "2026-12-24T10:58:16.974+00:00",
     "features": [],
     "vin": null
   },
@@ -11364,7 +11373,7 @@
         "event": "Rame modifiée par Alstom afin d'être équipée de batteries pour circuler en autonomie dans le centre-ville  pour 2029"
       },
       {
-        "at": "2026-12-11T22:14:21.468Z",
+        "at": "2026-12-24T15:59:16.8Z",
         "type": "last_modified"
       },
       {
@@ -11374,7 +11383,7 @@
           {
             "label": "Actia LED Polychromes Oranges",
             "style": "",
-            "position": "Girouette frontale/Girouette latérale"
+            "position": "Girouette frontale / latérale / arrière"
           }
         ]
       },
@@ -11401,7 +11410,7 @@
     ],
     "notes": "Rame Alstom Citadis 305 N 1001 essaie batterie sur le réseau depuis l'année 2026",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-11T22:14:21.468+00:00",
+    "updated_at": "2026-12-24T15:59:16.8+00:00",
     "features": [
       "Climatisation intégrale"
     ],
@@ -11417,7 +11426,7 @@
     "network": "Twisto",
     "operator": "RD Caen la Mer",
     "depot": "Centre de Maintenance (Fleury-sur-Orne)",
-    "energy": "Électrique (750V)",
+    "energy": "Électrique (750V) / Batterie",
     "status": "Actuel",
     "plate": "Rame 1002",
     "registration": "Rame 1002",
@@ -11429,18 +11438,10 @@
     "length": "33.00 m",
     "livery": "Twisto Tramway",
     "lines": [
-      "T1 (Depuis Juillet 2019)",
-      "T2 (Depuis Juillet 2019)",
-      "T3 (Depuis Juillet 2019)"
+      "T1,T2,T3 (Depuis Juillet 2019)"
     ],
     "equipments": [
-      "Climatisation intégrale",
-      "Accès PMR / Rampe UFR motorisée",
-      "Prises de recharge USB passagers",
-      "Vidéoprotection embarquée",
-      "Plancher bas intégral",
-      "Annonces sonores & visuelles",
-      "Éclairage Full LED"
+      "Climatisation intégrale"
     ],
     "photo": null,
     "history": [
@@ -11449,8 +11450,23 @@
         "event": "Mise en service sur le réseau Twisto."
       },
       {
-        "at": "2026-12-01T16:45:08.256Z",
+        "at": "2026-12-24T16:09:46.925Z",
         "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Actia LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "vin": "VNE-TWISTO-1002",
+        "type": "vin_spec"
       },
       {
         "date": "2019-07-27",
@@ -11471,7 +11487,7 @@
     ],
     "notes": "Rame Alstom Citadis 305 du tramway de Caen la mer.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T16:45:08.256+00:00",
+    "updated_at": "2026-12-24T16:09:46.925+00:00",
     "features": [],
     "vin": null
   },
@@ -11479,41 +11495,83 @@
     "id": "twisto_1003",
     "number": "1003",
     "brand": "Alstom",
-    "model": "Citadis 305",
+    "model": "Alstom Citadis 305",
     "type": "Tramway",
     "gabarit": "Tramway",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Centre de Maintenance (Fleury-sur-Orne)",
-    "energy": "Électrique",
+    "energy": "Électrique (750V) / Batterie",
     "status": "Actuel",
     "plate": "Rame 1003",
     "registration": "Rame 1003",
-    "deliveryDate": "2018-06-01",
+    "deliveryDate": "2019-01-01",
     "inServiceDate": "2019-07-27",
     "serviceDate": "2019-07-27",
     "capacity": "210 voyageurs (dont 52 assis)",
     "doors": 6,
     "length": "33.00 m",
-    "livery": "Twisto Tramway Blanc & Vert Caennais",
+    "livery": "Twisto Tramway",
     "lines": [
-      "T1",
-      "T2",
-      "T3"
+      "T1,T2,T3 (Depuis Juillet 2019)"
     ],
     "equipments": [
-      "100% Plancher bas intégral",
-      "Climatisation intégrale",
-      "Rampe d'accès PMR / UFR ♿",
-      "Écrans TFT SAEIV voyageurs",
-      "Prises USB passagers",
-      "Vidéoprotection intégrée"
+      "Climatisation intégrale"
     ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
+    "photo": "assets/img/vehicules/twisto-1003-alstom-citadis-305.jpg",
+    "history": [
+      {
+        "date": "2019-07-27",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-24T16:06:59.32Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Actia LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "vin": "VNE-TWISTO-1003",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-05-05",
+        "info": "IFS -Jean Vilar",
+        "line": "Ligne T1 vers Hérouville St Clair",
+        "type": "photo_main_meta",
+        "event": "Photo principale (Ligne T1 vers Hérouville St Clair)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2019-07-27",
+        "type": "operator_current",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Exploitant actuel : RD Caen la Mer (Centre de Maintenance (Fleury-sur-Orne)) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2019-07-27",
+        "type": "operator_past",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Ancien exploitant : Keolis Caen la mer • Centre de Maintenance (Fleury-sur-Orne) (Janvier 2019 - Décembre 2024)",
+        "period": "Janvier 2019 - Décembre 2024",
+        "operator": "Keolis Caen la mer"
+      }
+    ],
     "notes": "Rame Alstom Citadis 305 du tramway de Caen la mer.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.134+00:00",
+    "updated_at": "2026-12-24T16:06:59.32+00:00",
     "features": [],
     "vin": null
   },
@@ -11521,41 +11579,74 @@
     "id": "twisto_1004",
     "number": "1004",
     "brand": "Alstom",
-    "model": "Citadis 305",
+    "model": "Alstom Citadis 305",
     "type": "Tramway",
     "gabarit": "Tramway",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Centre de Maintenance (Fleury-sur-Orne)",
-    "energy": "Électrique",
+    "energy": "Électrique (750V) / Batterie",
     "status": "Actuel",
     "plate": "Rame 1004",
     "registration": "Rame 1004",
-    "deliveryDate": "2018-06-01",
+    "deliveryDate": "2019-01-01",
     "inServiceDate": "2019-07-27",
     "serviceDate": "2019-07-27",
     "capacity": "210 voyageurs (dont 52 assis)",
     "doors": 6,
     "length": "33.00 m",
-    "livery": "Twisto Tramway Blanc & Vert Caennais",
+    "livery": "Twisto Tramway",
     "lines": [
-      "T1",
-      "T2",
-      "T3"
+      "T1,T2,T3 (Depuis Juillet 2019)"
     ],
     "equipments": [
-      "100% Plancher bas intégral",
-      "Climatisation intégrale",
-      "Rampe d'accès PMR / UFR ♿",
-      "Écrans TFT SAEIV voyageurs",
-      "Prises USB passagers",
-      "Vidéoprotection intégrée"
+      "Climatisation intégrale"
     ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2019-07-27",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-24T16:09:32.455Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Actia LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "vin": "VNE-TWISTO-1004",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2019-07-27",
+        "type": "operator_current",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Exploitant actuel : RD Caen la Mer (Centre de Maintenance (Fleury-sur-Orne)) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2019-07-27",
+        "type": "operator_past",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Ancien exploitant : Keolis Caen la mer • Centre de Maintenance (Fleury-sur-Orne) (Janvier 2019 - Décembre 2024)",
+        "period": "Janvier 2019 - Décembre 2024",
+        "operator": "Keolis Caen la mer"
+      }
+    ],
     "notes": "Rame Alstom Citadis 305 du tramway de Caen la mer.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-01T13:31:19.804+00:00",
+    "updated_at": "2026-12-24T16:09:32.455+00:00",
     "features": [],
     "vin": null
   },
@@ -14961,7 +15052,7 @@
     "id": "twisto_5242",
     "number": "5242",
     "brand": "Scania",
-    "model": "Citywide LF II GNV",
+    "model": "Scania Citywide LF II GNV",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -14970,35 +15061,73 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GR-124-PZ",
-    "registration": "GR-124-PZ (14)",
+    "registration": "GR-124-PZ",
     "deliveryDate": "2023-10-01",
     "inServiceDate": "2023-10-01",
     "serviceDate": "2023-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "87 passagers (24 assis)/(1 UFR)",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "11.99 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "2,3,4,5,6,8,9,10,10ex,11,11ex,23 (Depuis Janvier 2024)"
     ],
     "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+      "Climatisation intégrale"
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2023-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-24T15:54:47.753Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran TFT",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Scania OC09 104 N02 - 280 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique ZF6AP-1222B"
+      },
+      {
+        "vin": "YS2C4X20001925127",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2023-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2023-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2023 - Décembre 2024)",
+        "period": "Octobre 2023 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
+    ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.134+00:00",
+    "updated_at": "2026-12-24T15:54:47.753+00:00",
     "features": [],
     "vin": null
   },
@@ -15501,7 +15630,7 @@
     "id": "twisto_5254",
     "number": "5254",
     "brand": "Scania",
-    "model": "Citywide LF II GNV",
+    "model": "Scania Citywide LF II GNV",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15510,35 +15639,82 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GW-286-YL",
-    "registration": "GW-286-YL (14)",
-    "deliveryDate": "2024-09-01",
-    "inServiceDate": "2024-09-01",
-    "serviceDate": "2024-09-01",
-    "capacity": "105 passagers (29 assis)",
+    "registration": "GW-286-YL",
+    "deliveryDate": "2024-05-01",
+    "inServiceDate": "2024-08-01",
+    "serviceDate": "2024-08-01",
+    "capacity": "87 passagers (24 assis)/(1 UFR)",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "11.99 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "2,3,4,5,6,8,9,10,10ex,11,11ex,23 (Depuis Août 2024)"
     ],
     "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+      "Climatisation intégrale"
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
+    "photo": "assets/img/vehicules/twisto-5254-scania-citywide-lf-ii-gnv.jpg",
+    "history": [
+      {
+        "date": "2024-08-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-24T15:55:00.311Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran TFT",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Scania OC09 104 N02 - 280 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique ZF6AP-1222B"
+      },
+      {
+        "vin": "YS2C4X20001925935",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-06-28",
+        "info": "IFS -Jean Vilar",
+        "line": "Ligne 4 vers Hérouville C.Commercial",
+        "type": "photo_main_meta",
+        "event": "Photo principale (Ligne 4 vers Hérouville C.Commercial)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2024-08-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2024-08-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Mai 2024 - Décembre 2024)",
+        "period": "Mai 2024 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
+    ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-24T15:55:00.311+00:00",
     "features": [],
     "vin": null
   },
