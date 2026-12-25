@@ -1274,7 +1274,7 @@ function renderVehicleCard(v) {
   return `
     <div class="transit-card bg-white dark:bg-slate-800/90 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-xl flex flex-col group cursor-pointer" onclick="openVehicleModal('${v.id}')">
       <!-- Card Image Header -->
-      <div class="relative h-48 w-full overflow-hidden bg-slate-900">
+      <div class="relative aspect-video w-full overflow-hidden bg-slate-900">
         <img src="${v.photo || 'assets/img/no-photo-bus-tram.jpg'}" alt="${v.model} n°${v.number}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" onerror="this.src='assets/img/no-photo-bus-tram.jpg'" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/30"></div>
         
@@ -2059,6 +2059,33 @@ function getVehicleGalleryItems(vehicle) {
       });
     }
   });
+  if (typeof galleryData !== 'undefined' && Array.isArray(galleryData)) {
+    const vehNum = String(vehicle.number || '').trim().toLowerCase();
+    const vehNet = String(vehicle.network || '').trim().toLowerCase();
+    if (vehNum) {
+      galleryData.forEach(rawG => {
+        if (!rawG) return;
+        const g = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawG) : rawG;
+        if (!g || g.status === 'pending' || g.status === 'rejected') return;
+        const url = String(g.url || '').trim();
+        if (!url || url.includes('no-photo-bus-tram.jpg') || items.some(it => it.url === url)) return;
+        const gNum = String(g.vehicleNumber || '').trim().toLowerCase();
+        if (!gNum || gNum !== vehNum) return;
+        const gNet = String(g.network || '').trim().toLowerCase();
+        if (gNet && vehNet && !gNet.includes(vehNet) && !vehNet.includes(gNet)) return;
+        items.push({
+          url,
+          author: g.author || 'Spotteur',
+          line: g.line || '',
+          network: g.network || vehicle.network || '',
+          lineBg: g.lineBg || '',
+          lineText: g.lineText || '',
+          date: g.date || '',
+          info: g.info || ''
+        });
+      });
+    }
+  }
   return items;
 }
 

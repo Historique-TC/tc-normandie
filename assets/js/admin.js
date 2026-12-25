@@ -4255,7 +4255,12 @@ function getLineFormHtml(editId = null) {
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Terminus C <span class="text-[10px] font-normal text-slate-400">(1/2, optionnel)</span></label>
-            <input type="text" id="adm-line-termC" value="${l ? escapeMagAttr(l.terminusC || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.terminusC : '') || '') : ''}" placeholder="ex: Hérouville - Château d'Eau" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <input type="text" id="adm-line-termC" value="${l ? escapeMagAttr(l.terminusC || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.terminusC : '') || '') : ''}" placeholder="ex: HÉROUVILLE - Sphère" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            <select id="adm-line-term-order" class="mt-1.5 w-full px-2.5 py-1.5 text-[11px] font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 outline-none" title="Ordre d'affichage des terminus sur la carte">
+              <option value="A-B-C" ${(!l || !((l.terminusOrder || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.terminusOrder : ''))) || ((l.terminusOrder || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.terminusOrder : '')) === 'A-B-C')) ? 'selected' : ''}>Ordre : A - B / C</option>
+              <option value="A-C-B" ${(l && ((l.terminusOrder || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.terminusOrder : '')) === 'A-C-B')) ? 'selected' : ''}>Ordre : A / C - B</option>
+              <option value="C-A-B" ${(l && ((l.terminusOrder || (l.keyConnections && !Array.isArray(l.keyConnections) ? l.keyConnections.terminusOrder : '')) === 'C-A-B')) ? 'selected' : ''}>Ordre : C / A - B</option>
+            </select>
           </div>
         </div>
 
@@ -4688,6 +4693,20 @@ async function handleSaveLine(e, editId) {
   const existingRouteConfig = existingLine
     ? (existingLine.routeConfig || (existingLine.keyConnections && !Array.isArray(existingLine.keyConnections) ? existingLine.keyConnections.routeConfig : null))
     : null;
+  const termOrderRaw = (document.getElementById('adm-line-term-order')?.value || 'A-B-C').trim();
+  const termOrder = ['A-B-C', 'A-C-B', 'C-A-B'].includes(termOrderRaw) ? termOrderRaw : 'A-B-C';
+  const mergedRouteConfig = (existingRouteConfig || termC)
+    ? {
+        ...(existingRouteConfig || {}),
+        ...(termC ? {
+          partialStop: termC,
+          partialLabel: (existingRouteConfig && existingRouteConfig.partialLabel) || '1/2 • Terminus partiel',
+          mode: (existingRouteConfig && existingRouteConfig.mode && existingRouteConfig.mode !== 'linear') ? existingRouteConfig.mode : 'partial'
+        } : {
+          partialStop: (existingRouteConfig && existingRouteConfig.partialStop && existingLine && existingRouteConfig.partialStop !== existingLine.terminusC) ? existingRouteConfig.partialStop : ''
+        })
+      }
+    : null;
   const lineObj = {
     ...(existingLine || {}),
     id: editId || `L${num.replace(/\s+/g, '')}`,
@@ -4700,6 +4719,7 @@ async function handleSaveLine(e, editId) {
     terminusA: termA,
     terminusB: termB,
     terminusC: termC,
+    terminusOrder: termOrder,
     stationsCount: stops.length,
     stopsCount: stops.length,
     frequency: freq,
@@ -4714,7 +4734,7 @@ async function handleSaveLine(e, editId) {
     schedulePdfUrl: '',
     stops: stops,
     rollingStock: stock,
-    ...(existingRouteConfig ? { routeConfig: existingRouteConfig } : {}),
+    ...(mergedRouteConfig ? { routeConfig: mergedRouteConfig } : {}),
     keyConnections: {
       currentOperator: lineOp,
       currentSince: lineSince,
@@ -4722,12 +4742,13 @@ async function handleSaveLine(e, editId) {
       oldPlans: oldPlansClean,
       weekendFrequency: weekendFreq,
       terminusC: termC,
+      terminusOrder: termOrder,
       archived: isArchived,
       retiredPeriod: retiredPeriod,
       retiredNote: retiredNote,
       replacedByLineId: replacedByLineId,
       notReplaced: notReplaced,
-      ...(existingRouteConfig ? { routeConfig: existingRouteConfig } : {})
+      ...(mergedRouteConfig ? { routeConfig: mergedRouteConfig } : {})
     },
     description: desc,
     history: (existingLine && existingLine.history) || `Ligne du réseau Twisto.`,
@@ -4823,7 +4844,8 @@ function cancelEditGalleryPhoto() {
 function getPhotoTabContentHtml() {
   const allPhotos = (galleryData || []).map(rawP => typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawP) : rawP);
   const pendingPhotos = allPhotos.filter(p => p && p.status === 'pending');
-  const photos = allPhotos.filter(p => !p || p.status !== 'pending');
+  const rejectedPhotos = allPhotos.filter(p => p && p.status === 'rejected');
+  const photos = allPhotos.filter(p => !p || (p.status !== 'pending' && p.status !== 'rejected'));
   const presets = getPresets();
   const rawEdit = editingPhotoId ? allPhotos.find(p => p && p.id === editingPhotoId) : null;
   const editPhoto = rawEdit || null;
@@ -4856,7 +4878,7 @@ function getPhotoTabContentHtml() {
           return `
             <div class="p-3.5 bg-white dark:bg-slate-900 rounded-2xl border border-amber-200 dark:border-amber-800/80 shadow-sm space-y-3">
               <div class="flex flex-col sm:flex-row gap-3">
-                <div class="w-full sm:w-44 h-32 rounded-xl overflow-hidden bg-slate-900 flex-shrink-0 border border-slate-200 dark:border-slate-700 cursor-pointer" onclick="if(typeof openLightbox==='function') openLightbox('${String(p.url || '').replace(/'/g, "\\'")}', '${String(p.title || '').replace(/'/g, "\\'")}')">
+                <div class="w-full sm:w-52 aspect-video rounded-xl overflow-hidden bg-slate-900 flex-shrink-0 border border-slate-200 dark:border-slate-700 cursor-pointer" onclick="if(typeof openLightbox==='function') openLightbox('${String(p.url || '').replace(/'/g, "\\'")}', '${String(p.title || '').replace(/'/g, "\\'")}')">
                   <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover" />
                 </div>
                 <div class="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -4928,6 +4950,23 @@ function getPhotoTabContentHtml() {
                   </button>
                   <button type="button" onclick="approvePhotoProposal('${safeIdJs}')" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold flex items-center gap-1 transition shadow-sm">
                     <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Valider &amp; Publier
+                  </button>
+                </div>
+              </div>
+              <div id="prop-reject-box-${sid}" class="hidden p-3 rounded-xl bg-red-50/80 dark:bg-red-950/30 border border-red-200 dark:border-red-900/70 space-y-2">
+                <p class="text-[11px] font-bold text-red-800 dark:text-red-200">Justifier le refus de cette photo :</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="setRejectProposalReason('${safeIdJs}', 'Photo floue ou qualité insuffisante')" class="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-red-200 dark:border-red-800 text-[10px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 transition">Floue / qualité</button>
+                  <button type="button" onclick="setRejectProposalReason('${safeIdJs}', 'Photo déjà présente (doublon)')" class="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-red-200 dark:border-red-800 text-[10px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 transition">Doublon</button>
+                  <button type="button" onclick="setRejectProposalReason('${safeIdJs}', 'Mauvais cadrage (format 16:9 recommandé)')" class="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-red-200 dark:border-red-800 text-[10px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 transition">Cadrage / 16:9</button>
+                  <button type="button" onclick="setRejectProposalReason('${safeIdJs}', 'Numéro de véhicule incorrect')" class="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-red-200 dark:border-red-800 text-[10px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 transition">Mauvais numéro</button>
+                  <button type="button" onclick="setRejectProposalReason('${safeIdJs}', 'Photo non conforme aux règles du site')" class="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-red-200 dark:border-red-800 text-[10px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 transition">Non conforme</button>
+                </div>
+                <textarea id="prop-reject-reason-${sid}" rows="2" placeholder="Expliquez la raison du refus..." class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-red-300 dark:border-red-800 rounded-lg outline-none focus:ring-2 focus:ring-red-500"></textarea>
+                <div class="flex items-center justify-end gap-2">
+                  <button type="button" onclick="rejectPhotoProposal('${safeIdJs}')" class="px-3 py-1 text-[11px] font-bold text-slate-500 hover:text-slate-700">Annuler</button>
+                  <button type="button" onclick="confirmRejectPhotoProposal('${safeIdJs}')" class="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition">
+                    <i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Confirmer le refus
                   </button>
                 </div>
               </div>
@@ -5046,7 +5085,7 @@ function getPhotoTabContentHtml() {
               : (p.line ? `<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">${escapeMagAttr(p.line)}</span>` : '');
             return `
             <div class="p-3 bg-white dark:bg-slate-800 rounded-xl border ${editingPhotoId === p.id ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-slate-200 dark:border-slate-700'} flex flex-col justify-between space-y-2 group">
-              <div class="relative h-28 rounded-lg overflow-hidden bg-slate-900">
+              <div class="relative aspect-video rounded-lg overflow-hidden bg-slate-900">
                 <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=400&q=80'" />
                 ${lineBadge ? `<div class="absolute top-1.5 left-1.5 flex items-center gap-1">${lineBadge}</div>` : ''}
                 ${p.author ? `<span class="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/65 text-[10px] text-white rounded font-semibold">&copy; ${escapeMagAttr(p.author)}</span>` : ''}
@@ -5072,6 +5111,37 @@ function getPhotoTabContentHtml() {
           }).join('')}
         </div>
       </div>
+
+      ${rejectedPhotos.length > 0 ? `
+        <details class="p-4 bg-red-50/50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 space-y-3">
+          <summary class="cursor-pointer font-bold text-xs uppercase tracking-wider text-red-700 dark:text-red-300 flex items-center gap-2 select-none">
+            <i data-lucide="ban" class="w-4 h-4"></i> Propositions refusées (${rejectedPhotos.length})
+          </summary>
+          <div class="space-y-2 pt-2">
+            ${rejectedPhotos.map(p => {
+              const safeIdJs = String(p.id || '').replace(/'/g, "\\'");
+              return `
+                <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-red-200/80 dark:border-red-900/60 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                  <div class="w-full sm:w-28 aspect-video rounded-lg overflow-hidden bg-slate-900 flex-shrink-0">
+                    <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover opacity-80" />
+                  </div>
+                  <div class="flex-1 min-w-0 text-xs space-y-0.5">
+                    <div class="font-bold text-slate-900 dark:text-white truncate">${escapeMagAttr(p.title || ('Véhicule N°' + (p.vehicleNumber || '?')))}</div>
+                    <div class="text-[11px] text-slate-500">Par ${escapeMagAttr(p.author || 'Inconnu')}${p.date ? ' • ' + p.date : ''}${p.rejectedBy ? ' • Refusée par ' + escapeMagAttr(p.rejectedBy) : ''}</div>
+                    <div class="text-[11px] font-semibold text-red-600 dark:text-red-300">Motif : ${escapeMagAttr(p.rejectReason || 'Non précisé')}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" onclick="restoreRejectedPhotoProposal('${safeIdJs}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition">Remettre</button>
+                    <button type="button" onclick="deleteRejectedPhotoProposal('${safeIdJs}')" class="p-1.5 text-red-500 hover:text-red-700 transition" title="Supprimer définitivement">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </details>
+      ` : ''}
 
     </div>
   `;
@@ -5140,20 +5210,179 @@ async function approvePhotoProposal(photoId) {
   if (typeof saveGalleryToSupabase === 'function') {
     await saveGalleryToSupabase(approvedObj);
   }
+
+  let linkedVehicleLabel = '';
+  if (vehicleNumber && typeof fleetData !== 'undefined' && Array.isArray(fleetData)) {
+    const targetNum = vehicleNumber.trim().toLowerCase();
+    const targetNet = String(network || '').trim().toLowerCase();
+    const candidates = fleetData.filter(v => v && String(v.number || '').trim().toLowerCase() === targetNum);
+    const matchedVeh = candidates.length === 1
+      ? candidates[0]
+      : (targetNet ? candidates.find(v => String(v.network || '').toLowerCase().includes(targetNet) || targetNet.includes(String(v.network || '').toLowerCase())) : null) || candidates[0];
+
+    if (matchedVeh) {
+      if (!Array.isArray(matchedVeh.history)) matchedVeh.history = [];
+      const alreadyInHist = matchedVeh.history.some(h => h && h.type === 'photo_gallery' && String(h.url || '').trim() === String(approvedObj.url || '').trim());
+      if (!alreadyInHist && approvedObj.url) {
+        matchedVeh.history.push({
+          type: 'photo_gallery',
+          url: approvedObj.url,
+          author: author || 'Spotteur',
+          date: date || '',
+          line: line || '',
+          network: network || matchedVeh.network || '',
+          lineBg: cur.lineBg || '',
+          lineText: cur.lineText || '#FFFFFF',
+          info: info || '',
+          location: loc || '',
+          sourceProposalId: photoId
+        });
+      }
+      if (typeof hasVehiclePhoto === 'function' ? !hasVehiclePhoto(matchedVeh) : !matchedVeh.photo) {
+        matchedVeh.photo = approvedObj.url;
+        if (author) matchedVeh.photoAuthor = author;
+      }
+      matchedVeh.updated_at = new Date().toISOString();
+      cacheAdminJsonSafe('histo14_fleet_data', fleetData);
+      if (typeof saveVehicleToSupabase === 'function') {
+        await saveVehicleToSupabase(matchedVeh);
+      }
+      if (typeof renderFleet === 'function') renderFleet();
+      linkedVehicleLabel = ` et ajoutée à la fiche du véhicule N°${matchedVeh.number}`;
+    }
+  }
+
   if (typeof renderGallery === 'function') renderGallery();
-  if (typeof showToast === 'function') showToast('Proposition validée et publiée dans la galerie !', 'check-circle-2');
+  if (typeof showToast === 'function') showToast(`Proposition validée, publiée dans la galerie${linkedVehicleLabel} !`, 'check-circle-2');
   renderAdminModalContent();
 }
 
-async function rejectPhotoProposal(photoId) {
+function rejectPhotoProposal(photoId) {
   if (!requireAdminPermission('photo')) return;
-  if (!confirm('Refuser et supprimer cette proposition de photo ?')) return;
+  const box = document.getElementById(`prop-reject-box-${photoId}`);
+  if (!box) return;
+  const isHidden = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !isHidden);
+  if (isHidden) {
+    const input = document.getElementById(`prop-reject-reason-${photoId}`);
+    if (input) input.focus();
+  }
+}
+
+function setRejectProposalReason(photoId, reason) {
+  const input = document.getElementById(`prop-reject-reason-${photoId}`);
+  if (input) {
+    input.value = reason;
+    input.focus();
+  }
+}
+
+async function confirmRejectPhotoProposal(photoId) {
+  if (!requireAdminPermission('photo')) return;
+  const idx = (galleryData || []).findIndex(p => p && p.id === photoId);
+  if (idx === -1) return;
+  const reason = (document.getElementById(`prop-reject-reason-${photoId}`)?.value || '').trim();
+  if (!reason) {
+    if (typeof showToast === 'function') showToast('Merci d\'indiquer un motif de refus.', 'alert-triangle');
+    document.getElementById(`prop-reject-reason-${photoId}`)?.focus();
+    return;
+  }
+  const raw = galleryData[idx];
+  const cur = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
+  const rejectedAt = new Date().toISOString();
+  const rejectedBy = getAdminUsername() || 'Équipe';
+  const loc = cur.displayLocation || cur.location || '';
+
+  const packedLocation = typeof serializeGalleryLocationMeta === 'function'
+    ? serializeGalleryLocationMeta({
+        location: loc,
+        network: cur.network || '',
+        line: cur.line || '',
+        lineBg: cur.lineBg || '',
+        lineText: cur.lineText || '#FFFFFF',
+        info: cur.info || '',
+        showLineInGallery: false,
+        status: 'rejected',
+        vehicleNumber: cur.vehicleNumber || '',
+        submittedAt: cur.submittedAt || '',
+        rejectReason: reason,
+        rejectedAt,
+        rejectedBy
+      })
+    : loc;
+
+  const rejectedObj = {
+    ...cur,
+    location: packedLocation,
+    displayLocation: loc,
+    status: 'rejected',
+    rejectReason: reason,
+    rejectedAt,
+    rejectedBy,
+    updated_at: rejectedAt
+  };
+
+  galleryData[idx] = rejectedObj;
+  cacheAdminJsonSafe('histo14_gallery_data', galleryData);
+  if (typeof saveGalleryToSupabase === 'function') {
+    await saveGalleryToSupabase(rejectedObj);
+  }
+  if (typeof renderGallery === 'function') renderGallery();
+  if (typeof showToast === 'function') showToast('Proposition refusée avec justification.');
+  renderAdminModalContent();
+}
+
+async function restoreRejectedPhotoProposal(photoId) {
+  if (!requireAdminPermission('photo')) return;
+  const idx = (galleryData || []).findIndex(p => p && p.id === photoId);
+  if (idx === -1) return;
+  const raw = galleryData[idx];
+  const cur = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
+  const loc = cur.displayLocation || cur.location || '';
+  const packedLocation = typeof serializeGalleryLocationMeta === 'function'
+    ? serializeGalleryLocationMeta({
+        location: loc,
+        network: cur.network || '',
+        line: cur.line || '',
+        lineBg: cur.lineBg || '',
+        lineText: cur.lineText || '#FFFFFF',
+        info: cur.info || '',
+        showLineInGallery: false,
+        status: 'pending',
+        vehicleNumber: cur.vehicleNumber || '',
+        submittedAt: cur.submittedAt || ''
+      })
+    : loc;
+
+  const pendingObj = {
+    ...cur,
+    location: packedLocation,
+    displayLocation: loc,
+    status: 'pending',
+    rejectReason: '',
+    rejectedAt: '',
+    rejectedBy: '',
+    updated_at: new Date().toISOString()
+  };
+
+  galleryData[idx] = pendingObj;
+  cacheAdminJsonSafe('histo14_gallery_data', galleryData);
+  if (typeof saveGalleryToSupabase === 'function') {
+    await saveGalleryToSupabase(pendingObj);
+  }
+  if (typeof showToast === 'function') showToast('Proposition remise en attente de validation.');
+  renderAdminModalContent();
+}
+
+async function deleteRejectedPhotoProposal(photoId) {
+  if (!requireAdminPermission('photo')) return;
+  if (!confirm('Supprimer définitivement cette proposition refusée ?')) return;
   galleryData = (galleryData || []).filter(p => p && p.id !== photoId);
   cacheAdminJsonSafe('histo14_gallery_data', galleryData);
   if (typeof deleteGalleryFromSupabase === 'function') {
     await deleteGalleryFromSupabase(photoId);
   }
-  if (typeof showToast === 'function') showToast('Proposition refusée et supprimée.');
+  if (typeof showToast === 'function') showToast('Proposition supprimée définitivement.');
   renderAdminModalContent();
 }
 
@@ -6248,6 +6477,37 @@ function getUsersTabContentHtml(accounts) {
         </div>
       </div>
 
+      ${rejectedPhotos.length > 0 ? `
+        <details class="p-4 bg-red-50/50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 space-y-3">
+          <summary class="cursor-pointer font-bold text-xs uppercase tracking-wider text-red-700 dark:text-red-300 flex items-center gap-2 select-none">
+            <i data-lucide="ban" class="w-4 h-4"></i> Propositions refusées (${rejectedPhotos.length})
+          </summary>
+          <div class="space-y-2 pt-2">
+            ${rejectedPhotos.map(p => {
+              const safeIdJs = String(p.id || '').replace(/'/g, "\\'");
+              return `
+                <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-red-200/80 dark:border-red-900/60 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                  <div class="w-full sm:w-28 aspect-video rounded-lg overflow-hidden bg-slate-900 flex-shrink-0">
+                    <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover opacity-80" />
+                  </div>
+                  <div class="flex-1 min-w-0 text-xs space-y-0.5">
+                    <div class="font-bold text-slate-900 dark:text-white truncate">${escapeMagAttr(p.title || ('Véhicule N°' + (p.vehicleNumber || '?')))}</div>
+                    <div class="text-[11px] text-slate-500">Par ${escapeMagAttr(p.author || 'Inconnu')}${p.date ? ' • ' + p.date : ''}${p.rejectedBy ? ' • Refusée par ' + escapeMagAttr(p.rejectedBy) : ''}</div>
+                    <div class="text-[11px] font-semibold text-red-600 dark:text-red-300">Motif : ${escapeMagAttr(p.rejectReason || 'Non précisé')}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" onclick="restoreRejectedPhotoProposal('${safeIdJs}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition">Remettre</button>
+                    <button type="button" onclick="deleteRejectedPhotoProposal('${safeIdJs}')" class="p-1.5 text-red-500 hover:text-red-700 transition" title="Supprimer définitivement">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </details>
+      ` : ''}
+
     </div>
   `;
 }
@@ -6624,6 +6884,37 @@ function getBackupTabContentHtml() {
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Réinitialiser
         </button>
       </div>
+
+      ${rejectedPhotos.length > 0 ? `
+        <details class="p-4 bg-red-50/50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 space-y-3">
+          <summary class="cursor-pointer font-bold text-xs uppercase tracking-wider text-red-700 dark:text-red-300 flex items-center gap-2 select-none">
+            <i data-lucide="ban" class="w-4 h-4"></i> Propositions refusées (${rejectedPhotos.length})
+          </summary>
+          <div class="space-y-2 pt-2">
+            ${rejectedPhotos.map(p => {
+              const safeIdJs = String(p.id || '').replace(/'/g, "\\'");
+              return `
+                <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-red-200/80 dark:border-red-900/60 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                  <div class="w-full sm:w-28 aspect-video rounded-lg overflow-hidden bg-slate-900 flex-shrink-0">
+                    <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover opacity-80" />
+                  </div>
+                  <div class="flex-1 min-w-0 text-xs space-y-0.5">
+                    <div class="font-bold text-slate-900 dark:text-white truncate">${escapeMagAttr(p.title || ('Véhicule N°' + (p.vehicleNumber || '?')))}</div>
+                    <div class="text-[11px] text-slate-500">Par ${escapeMagAttr(p.author || 'Inconnu')}${p.date ? ' • ' + p.date : ''}${p.rejectedBy ? ' • Refusée par ' + escapeMagAttr(p.rejectedBy) : ''}</div>
+                    <div class="text-[11px] font-semibold text-red-600 dark:text-red-300">Motif : ${escapeMagAttr(p.rejectReason || 'Non précisé')}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" onclick="restoreRejectedPhotoProposal('${safeIdJs}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition">Remettre</button>
+                    <button type="button" onclick="deleteRejectedPhotoProposal('${safeIdJs}')" class="p-1.5 text-red-500 hover:text-red-700 transition" title="Supprimer définitivement">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </details>
+      ` : ''}
 
     </div>
   `;

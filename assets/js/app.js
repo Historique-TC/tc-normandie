@@ -215,7 +215,10 @@ function updateHeroBannerForTab(tabId) {
       { icon: 'calendar', color: 'text-sky-400', iconColor: 'text-sky-400', label: 'Dernière Publication', value: latestDate }
     ];
   } else if (tabId === 'gallery') {
-    const photos = (Array.isArray(galleryData) ? galleryData : []).filter(p => !p || p.status !== 'pending');
+    const photos = (Array.isArray(galleryData) ? galleryData : []).filter(raw => {
+      const p = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
+      return !p || (p.status !== 'pending' && p.status !== 'rejected');
+    });
     const authors = new Set(photos.map(p => String(p.author || '').trim()).filter(Boolean));
     const latestPhotoDate = photos[0] && photos[0].date ? fmtDateSafe(photos[0].date) : '-';
     badge = 'Photothèque Communautaire & Spotteurs';
@@ -906,7 +909,7 @@ function renderGallery() {
 
   const publishedPhotos = (Array.isArray(galleryData) ? galleryData : []).filter(raw => {
     const p = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
-    return !p || p.status !== 'pending';
+    return !p || (p.status !== 'pending' && p.status !== 'rejected');
   });
 
   if (publishedPhotos.length === 0) {
@@ -925,7 +928,7 @@ function renderGallery() {
       : '';
     const safeId = String(photo.id || '').replace(/'/g, "\\'");
     return `
-    <div class="group relative rounded-2xl overflow-hidden bg-slate-900 h-64 cursor-pointer shadow-md" onclick="openGalleryPhotoLightbox('${safeId}')">
+    <div class="group relative rounded-2xl overflow-hidden bg-slate-900 aspect-video cursor-pointer shadow-md" onclick="openGalleryPhotoLightbox('${safeId}')">
       <img src="${esc(photo.url)}" alt="${esc(photo.title)}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80'" />
       ${(lineBadge || (showLine && photo.network)) ? `
         <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 z-10">
@@ -1160,6 +1163,82 @@ function closeLightbox() {
 
 /* --- SHORTCUT HELPERS FOR ADMIN --- */
 /* --- COMMUNITY PHOTO PROPOSAL MODAL --- */
+function getMyPhotoProposalIds() {
+  try {
+    const raw = localStorage.getItem('histo14_my_photo_proposals');
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveMyPhotoProposalId(id) {
+  if (!id) return;
+  try {
+    const ids = getMyPhotoProposalIds().filter(x => x !== id);
+    ids.unshift(id);
+    localStorage.setItem('histo14_my_photo_proposals', JSON.stringify(ids.slice(0, 30)));
+  } catch (e) {}
+}
+
+function renderMyPhotoProposals() {
+  const section = document.getElementById('my-photo-proposals-section');
+  const listEl = document.getElementById('my-photo-proposals-list');
+  if (!section || !listEl) return;
+
+  const myIds = getMyPhotoProposalIds();
+  if (myIds.length === 0) {
+    section.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const allPhotos = (Array.isArray(galleryData) ? galleryData : []).map(raw =>
+    typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw
+  );
+  const mine = myIds.map(id => allPhotos.find(p => p && p.id === id)).filter(Boolean);
+
+  if (mine.length === 0) {
+    section.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+
+  const esc = (s) => typeof escapeNewsHtml === 'function' ? escapeNewsHtml(s) : String(s || '');
+  listEl.innerHTML = mine.map(p => {
+    const isPending = p.status === 'pending';
+    const isRejected = p.status === 'rejected';
+    const badgeHtml = isPending
+      ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold">En attente</span>`
+      : isRejected
+        ? `<span class="px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 text-[10px] font-extrabold">Refusée</span>`
+        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">Validée</span>`;
+    const matchedVeh = (!isPending && !isRejected && p.vehicleNumber && typeof fleetData !== 'undefined' && Array.isArray(fleetData))
+      ? fleetData.find(v => v && String(v.number || '').trim().toLowerCase() === String(p.vehicleNumber).trim().toLowerCase())
+      : null;
+    const safeVehId = matchedVeh ? String(matchedVeh.id || matchedVeh.number || '').replace(/'/g, "\\'") : '';
+    return `
+      <div class="flex items-start gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+        <div class="w-20 aspect-video rounded-lg overflow-hidden bg-slate-900 flex-shrink-0">
+          <img src="${esc(p.url)}" alt="${esc(p.title)}" class="w-full h-full object-cover" />
+        </div>
+        <div class="flex-1 min-w-0 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900 dark:text-white truncate">${esc(p.title || (p.vehicleNumber ? 'Véhicule N°' + p.vehicleNumber : 'Proposition'))}</span>
+            ${badgeHtml}
+          </div>
+          ${p.date ? `<p class="text-[10px] text-slate-400 mt-0.5">${formatDate(p.date)}</p>` : ''}
+          ${isRejected && p.rejectReason ? `<p class="text-[11px] text-red-600 dark:text-red-300 font-semibold mt-1">Motif : ${esc(p.rejectReason)}</p>` : ''}
+          ${matchedVeh ? `<button type="button" onclick="closePhotoProposalModal(); if(typeof switchTab==='function') switchTab('fleet', false); if(typeof openVehicleModal==='function') openVehicleModal('${safeVehId}');" class="mt-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1">Voir la fiche N°${esc(matchedVeh.number)} →</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  section.classList.remove('hidden');
+}
+
 function openPhotoProposalModal() {
   const modal = document.getElementById('photo-proposal-modal');
   if (!modal) return;
@@ -1167,6 +1246,7 @@ function openPhotoProposalModal() {
   if (dateInput && !dateInput.value) {
     dateInput.value = new Date().toISOString().split('T')[0];
   }
+  renderMyPhotoProposals();
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -1290,6 +1370,7 @@ async function handleSubmitPhotoProposal(e) {
 
     if (!Array.isArray(galleryData)) galleryData = [];
     galleryData.unshift(proposalObj);
+    saveMyPhotoProposalId(proposalObj.id);
     if (typeof cacheAppJsonSafe === 'function') cacheAppJsonSafe('histo14_gallery_data', galleryData);
     if (typeof saveGalleryToSupabase === 'function') {
       await saveGalleryToSupabase(proposalObj);

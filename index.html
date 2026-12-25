@@ -682,9 +682,11 @@
                   <input type="file" accept="image/*" class="hidden" onchange="handleProposalPhotoFile(this)" />
                 </label>
               </div>
-              <div id="prop-photo-preview" class="hidden mt-2 relative rounded-xl overflow-hidden bg-slate-900 h-40 border border-slate-200 dark:border-slate-700">
-                <img src="" alt="Aperçu" class="w-full h-full object-contain" />
+              <div id="prop-photo-preview" class="hidden mt-2 relative rounded-xl overflow-hidden bg-slate-900 aspect-video border border-slate-200 dark:border-slate-700">
+                <img src="" alt="Aperçu 16:9" class="w-full h-full object-cover" />
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">16:9</span>
               </div>
+              <p class="text-[11px] text-slate-400 mt-1">Format d'affichage : <strong>16:9</strong> (paysage recommandé). Les photos validées apparaissent aussi dans la fiche du véhicule.</p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -732,6 +734,13 @@
               </button>
             </div>
           </form>
+
+          <div id="my-photo-proposals-section" class="hidden pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-3.5 h-3.5"></i> Mes propositions récentes
+            </h4>
+            <div id="my-photo-proposals-list" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+          </div>
         </div>
       </div>
 

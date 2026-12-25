@@ -354,6 +354,16 @@ function getLineWeekendFrequency(line) {
   return kc && kc.weekendFrequency ? String(kc.weekendFrequency).trim() : '';
 }
 
+function getLineTerminusOrder(line) {
+  if (!line) return "A-B-C";
+  const kc = (line.keyConnections && !Array.isArray(line.keyConnections) && typeof line.keyConnections === "object")
+    ? line.keyConnections
+    : {};
+  const ord = String(line.terminusOrder || kc.terminusOrder || "").trim();
+  if (["A-B-C", "A-C-B", "C-A-B"].includes(ord)) return ord;
+  return "A-B-C";
+}
+
 function getLineCardTitle(line) {
   const customTitles = {
     "T1": "HÉROUVILLE Saint-Clair - IFS Jean Vilar",
@@ -385,15 +395,21 @@ function getLineCardTitle(line) {
     "31": "TROARN Mairie - CAEN Gare SNCF",
     "32": "OUISTREHAM Riva Centre - CAEN Gare SNCF",
   };
-  if (customTitles[line.number] || customTitles[line.id]) {
-    return customTitles[line.number] || customTitles[line.id];
-  }
   if (line.terminusA && line.terminusB) {
+    const a = line.terminusA.toUpperCase();
+    const b = line.terminusB.toUpperCase();
     const termC = getLineTerminusC(line);
     if (termC) {
-      return `${line.terminusA.toUpperCase()} - ${line.terminusB.toUpperCase()} / ${termC.toUpperCase()}`;
+      const c = termC.toUpperCase();
+      const order = getLineTerminusOrder(line);
+      if (order === "C-A-B") return `${c} / ${a} - ${b}`;
+      if (order === "A-C-B") return `${a} / ${c} - ${b}`;
+      return `${a} - ${b} / ${c}`;
     }
-    return `${line.terminusA.toUpperCase()} - ${line.terminusB.toUpperCase()}`;
+    return `${a} - ${b}`;
+  }
+  if (customTitles[line.number] || customTitles[line.id]) {
+    return customTitles[line.number] || customTitles[line.id];
   }
   return line.name ? line.name.toUpperCase() : `LIGNE ${line.number}`;
 }
@@ -756,7 +772,7 @@ function renderNaotcCard(line, showHeader = true) {
   `}
 
   <div class="naotc-validity">${hasValidity ? "Horaires valables du lundi " + validFrom + " jusqu'au dimanche " + validUntil + "*" : "Plan réseau : " + planDate}</div>
-  ${renderPlanModeBanner(rc)}
+  ${renderPlanModeBanner(rc, line)}
   <div class="naotc-plan-scroll">${renderNaotcPlan(line, stops)}</div>
 </div>`;
 }
@@ -791,6 +807,7 @@ function getLineRouteConfig(line) {
     : ((line && line.keyConnections && !Array.isArray(line.keyConnections) && line.keyConnections.routeConfig)
       ? line.keyConnections.routeConfig
       : {});
+  const termC = getLineTerminusC(line);
   return {
     mode: ['linear', 'circular', 'y_branch', 'partial'].includes(raw.mode) ? raw.mode : 'linear',
     circularLabel: raw.circularLabel || 'Parcours circulaire — Retour au point de départ',
@@ -800,13 +817,48 @@ function getLineRouteConfig(line) {
     yBranchLabel2: raw.yBranchLabel2 || '1 course sur 2',
     yBranchStops1: Array.isArray(raw.yBranchStops1) ? raw.yBranchStops1 : [],
     yBranchStops2: Array.isArray(raw.yBranchStops2) ? raw.yBranchStops2 : [],
-    partialStop: raw.partialStop || '',
-    partialLabel: raw.partialLabel || 'Terminus partiel (certaines courses)',
+    partialStop: raw.partialStop || termC || '',
+    partialSide: raw.partialSide === 'start' ? 'start' : 'end',
+    partialLabel: raw.partialLabel || '1/2 • Terminus partiel',
     importantStops: Array.isArray(raw.importantStops) ? raw.importantStops : [],
     stopNotes: (raw.stopNotes && typeof raw.stopNotes === 'object') ? raw.stopNotes : {},
     stopDotStyles: (raw.stopDotStyles && typeof raw.stopDotStyles === 'object') ? raw.stopDotStyles : {},
     stopDirections: (raw.stopDirections && typeof raw.stopDirections === 'object') ? raw.stopDirections : {}
   };
+}
+
+function normalizeStopNameForMatch(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\s\-–—_]+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function findPartialStopIndex(stops, line, rc) {
+  if (!Array.isArray(stops) || stops.length < 3) return -1;
+  const candidate = (rc && rc.partialStop) || getLineTerminusC(line);
+  if (candidate) {
+    const exactIdx = stops.indexOf(candidate);
+    if (exactIdx > 0 && exactIdx < stops.length - 1) return exactIdx;
+    const normTarget = normalizeStopNameForMatch(candidate);
+    if (normTarget) {
+      const fuzzyIdx = stops.findIndex((s, i) => i > 0 && i < stops.length - 1 && normalizeStopNameForMatch(s) === normTarget);
+      if (fuzzyIdx !== -1) return fuzzyIdx;
+      const containsIdx = stops.findIndex((s, i) => {
+        if (i <= 0 || i >= stops.length - 1) return false;
+        const ns = normalizeStopNameForMatch(s);
+        return ns && (ns.includes(normTarget) || normTarget.includes(ns));
+      });
+      if (containsIdx !== -1) return containsIdx;
+    }
+  }
+  if (rc && rc.stopDotStyles && typeof rc.stopDotStyles === 'object') {
+    const styledIdx = stops.findIndex((s, i) => i > 0 && i < stops.length - 1 && rc.stopDotStyles[s] === 'partial');
+    if (styledIdx !== -1) return styledIdx;
+  }
+  return -1;
 }
 
 function getStopDirection(stop, routeConfig) {
@@ -867,7 +919,7 @@ function resolvePlanStopAppearance(stop, line, options = {}) {
   }
 
   const baseColor = (isEnd && customDot === 'auto') ? '#ef4444'
-    : (dotModifier === 'dot-partial-major' ? '#f59e0b' : (line.color || '#00875A'));
+    : (line.color || '#00875A');
 
   let dotStyle = '';
   if (dotModifier === 'dot-ring') {
@@ -890,7 +942,7 @@ function resolvePlanStopAppearance(stop, line, options = {}) {
   }).join('');
 
   const isPmr = accessibility.includes(stop);
-  const stopNote = (routeConfig && routeConfig.stopNotes && routeConfig.stopNotes[stop]) || (isPartialTerminus ? '★ Terminus partiel' : '');
+  const stopNote = (routeConfig && routeConfig.stopNotes && routeConfig.stopNotes[stop]) || (isPartialTerminus ? '1/2 Terminus partiel' : '');
   const dirArrow = isVertical
     ? (visualDir === 'reverse' ? '▲' : '▼')
     : (visualDir === 'reverse' ? '←' : '→');
@@ -992,12 +1044,13 @@ function renderPlanStopNodeHtml(stop, line, options = {}) {
     ? renderOneWayArchSvg(visualDir, line.color || '#00875A', !!options.prevSameOneWay, !!options.nextSameOneWay)
     : '';
 
+  const noteStyle = `background:${line.color || '#00875A'};color:${line.textColor || '#FFFFFF'};border-color:${line.color || '#00875A'};`;
   return `
     <div class="${stopClass}" title="${stop}${oneWayLabel ? ` (${oneWayLabel})` : ''}">
       ${archSvg}
       <div class="naotc-connections">
         ${badgesHtml}
-        ${stopNote ? `<span class="plan-stop-note-badge">${stopNote}</span>` : ""}
+        ${stopNote ? `<span class="plan-stop-note-badge" style="${noteStyle}">${stopNote}</span>` : ""}
         ${oneWayLabel ? `<span class="plan-stop-oneway-badge">${oneWayLabel}</span>` : ""}
       </div>
       <div class="naotc-dot-container">
@@ -1034,6 +1087,7 @@ function renderPlanStopVerticalHtml(stop, line, options = {}) {
     ? renderOneWayVerticalArchSvg(visualDir, lineColor, !!options.prevSameOneWay, !!options.nextSameOneWay)
     : '';
 
+  const noteStyle = `background:${lineColor};color:${line.textColor || '#FFFFFF'};border-color:${lineColor};`;
   return `
     <div class="${vstopClass}" title="${stop}${oneWayLabel ? ` (${oneWayLabel})` : ''}">
       <div class="naotc-vstop-dot-col">
@@ -1044,7 +1098,7 @@ function renderPlanStopVerticalHtml(stop, line, options = {}) {
         <span class="naotc-vstop-name">
           ${stop}
           ${isPmr ? `<span title="Accessible PMR" style="font-size:11px;">♿</span>` : ""}
-          ${stopNote ? `<span class="plan-stop-note-badge">${stopNote}</span>` : ""}
+          ${stopNote ? `<span class="plan-stop-note-badge" style="${noteStyle}">${stopNote}</span>` : ""}
           ${oneWayLabel ? `<span class="plan-stop-oneway-badge">${oneWayLabel}</span>` : ""}
         </span>
         ${badgesHtml ? `<div class="naotc-vstop-connections">${badgesHtml}</div>` : ""}
@@ -1053,18 +1107,21 @@ function renderPlanStopVerticalHtml(stop, line, options = {}) {
   `;
 }
 
-function renderPlanModeBanner(routeConfig) {
+function renderPlanModeBanner(routeConfig, line = null) {
   if (!routeConfig || routeConfig.mode === 'linear') return '';
+  const pillStyle = (line && line.color)
+    ? `style="background:${line.color};color:${line.textColor || '#FFFFFF'};border-color:${line.color};"`
+    : '';
   if (routeConfig.mode === 'circular') {
-    return `<div class="plan-mode-banner"><span class="plan-mode-pill">↺ Parcours Circulaire</span><span>${routeConfig.circularLabel}</span></div>`;
+    return `<div class="plan-mode-banner"><span class="plan-mode-pill" ${pillStyle}>↺ Parcours Circulaire</span><span>${routeConfig.circularLabel}</span></div>`;
   }
   if (routeConfig.mode === 'y_branch') {
     const b1End = routeConfig.yBranchStops1[routeConfig.yBranchStops1.length - 1] || 'Branche 1';
     const b2End = routeConfig.yBranchStops2[routeConfig.yBranchStops2.length - 1] || 'Branche 2';
-    return `<div class="plan-mode-banner"><span class="plan-mode-pill">⑂ Parcours en Y</span><span>Terminus alternés : <strong>${b1End}</strong> (${routeConfig.yBranchLabel1}) / <strong>${b2End}</strong> (${routeConfig.yBranchLabel2})</span></div>`;
+    return `<div class="plan-mode-banner"><span class="plan-mode-pill" ${pillStyle}>⑂ Parcours en Y</span><span>Terminus alternés : <strong>${b1End}</strong> (${routeConfig.yBranchLabel1}) / <strong>${b2End}</strong> (${routeConfig.yBranchLabel2})</span></div>`;
   }
   if (routeConfig.mode === 'partial' && routeConfig.partialStop) {
-    return `<div class="plan-mode-banner"><span class="plan-mode-pill">★ Arrêt important / Desserte partielle</span><span>${routeConfig.partialStop} — ${routeConfig.partialLabel}</span></div>`;
+    return `<div class="plan-mode-banner"><span class="plan-mode-pill" ${pillStyle}>★ Arrêt important / Desserte partielle</span><span>${routeConfig.partialStop} — ${routeConfig.partialLabel}</span></div>`;
   }
   return '';
 }
@@ -1242,12 +1299,19 @@ function renderNaotcPlan(line, stops) {
   }
 
   // STANDARD / CIRCULAR / PARTIAL HORIZONTAL RENDERING
-  const partialIdx = (rc.mode === 'partial' && rc.partialStop) ? stops.indexOf(rc.partialStop) : -1;
+  const partialIdx = (rc.mode === 'partial' || getLineTerminusC(line) || (rc.stopDotStyles && Object.values(rc.stopDotStyles).includes('partial')))
+    ? findPartialStopIndex(stops, line, rc)
+    : -1;
+  const hasValidPartial = partialIdx > 0 && partialIdx < stops.length - 1;
+  const rawPartialSide = rc.partialSide === 'start' ? 'start' : 'end';
+  const effectivePartialSide = hasValidPartial
+    ? (axisReversed ? (rawPartialSide === 'start' ? 'end' : 'start') : rawPartialSide)
+    : 'end';
 
   const stopsHtml = stops.map((stop, idx) => {
     const isStart = idx === 0;
     const isEnd = idx === stops.length - 1;
-    const isPartialTerminus = partialIdx !== -1 && idx === partialIdx;
+    const isPartialTerminus = hasValidPartial && idx === partialIdx;
     const curDir = getStopDirection(stop, rc);
     const prevDir = idx > 1 ? getStopDirection(stops[idx - 1], rc) : 'both';
     const nextDir = idx < stops.length - 2 ? getStopDirection(stops[idx + 1], rc) : 'both';
@@ -1262,17 +1326,9 @@ function renderNaotcPlan(line, stops) {
     });
   }).join("");
 
-  const partialOverlayHtml = (partialIdx !== -1 && partialIdx < stops.length - 1)
-    ? `
-      <div class="naotc-line-bar" style="left: ${48 + partialIdx * 96}px; right: calc(110px + 48px); background: repeating-linear-gradient(90deg, ${line.color} 0 12px, transparent 12px 20px); opacity: 0.72; z-index: 1;"></div>
-      <div class="plan-partial-segment-tag" style="left: ${48 + partialIdx * 96 + 12}px;">${rc.partialLabel}</div>
-    `
-    : '';
-
   const rowHtml = `
     <div class="naotc-stops-row">
-      <div class="naotc-line-bar" style="background:${line.color}; ${partialIdx !== -1 && partialIdx < stops.length - 1 ? `right: calc(110px + 48px + ${(stops.length - 1 - partialIdx) * 96}px);` : ''}"></div>
-      ${partialOverlayHtml}
+      <div class="naotc-line-bar" style="background:${line.color};"></div>
       ${stopsHtml}
     </div>
   `;
@@ -1341,7 +1397,9 @@ function renderNaotcPlanVertical(line, stops) {
       </div>
     `;
   }
-  const partialIdx = (rc.mode === 'partial' && rc.partialStop) ? stops.indexOf(rc.partialStop) : -1;
+  const partialIdx = (rc.mode === 'partial' || getLineTerminusC(line) || (rc.stopDotStyles && Object.values(rc.stopDotStyles).includes('partial')))
+    ? findPartialStopIndex(stops, line, rc)
+    : -1;
 
   const stopsHtml = stops.map((stop, idx) => {
     const isStart = idx === 0;
@@ -1653,14 +1711,30 @@ function renderLineModalBody(line) {
         ? line.keyConnections
         : {};
       const currentOp = line.operator || opMeta.currentOperator || 'RD Caen la Mer';
-      const currentSince = line.operatorSince || opMeta.currentSince || '';
+      const rawCurrentSince = line.operatorSince || opMeta.currentSince || '';
+      const isLineRetired = !!archiveMeta.archived;
+      const currentPeriodText = isLineRetired
+        ? (rawCurrentSince || archiveMeta.retiredPeriod || '')
+        : (rawCurrentSince ? `Depuis ${rawCurrentSince}` : '');
       const pastOps = Array.isArray(opMeta.pastOperators) ? opMeta.pastOperators : [];
       const pastPanelId = `line-past-ops-${String(line.id).replace(/[^a-zA-Z0-9_-]/g, '')}`;
+      const opCardCls = isLineRetired
+        ? 'bg-red-50/80 dark:bg-red-950/40 border-red-200 dark:border-red-900/70'
+        : 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/70';
+      const opTextCls = isLineRetired
+        ? 'text-red-900 dark:text-red-200'
+        : 'text-emerald-900 dark:text-emerald-200';
+      const opIconCls = isLineRetired
+        ? 'text-red-600 dark:text-red-400'
+        : 'text-emerald-600 dark:text-emerald-400';
+      const opBadgeCls = isLineRetired
+        ? 'bg-red-100/80 dark:bg-red-900/50 text-red-700 dark:text-red-300'
+        : 'bg-emerald-100/80 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300';
       return `
         <div class="space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> Exploitant de la ligne
+              <i data-lucide="building-2" class="w-4 h-4 ${isLineRetired ? 'text-red-600' : 'text-emerald-600'}"></i> ${isLineRetired ? 'Dernier exploitant de la ligne' : 'Exploitant de la ligne'}
             </h3>
             ${pastOps.length > 0 ? `
               <button type="button" onclick="const el = document.getElementById('${pastPanelId}'); if(el) el.classList.toggle('hidden');" class="px-3 py-1 rounded-xl text-xs font-bold bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 hover:bg-red-100 transition flex items-center gap-1.5">
@@ -1668,12 +1742,12 @@ function renderLineModalBody(line) {
               </button>
             ` : ''}
           </div>
-          <div class="p-3.5 rounded-2xl border bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/70 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-            <div class="flex items-center gap-2 font-bold text-sm text-emerald-900 dark:text-emerald-200">
-              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
+          <div class="p-3.5 rounded-2xl border ${opCardCls} flex flex-wrap items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-2 font-bold text-sm ${opTextCls}">
+              <i data-lucide="${isLineRetired ? 'history' : 'check-circle-2'}" class="w-4 h-4 ${opIconCls} flex-shrink-0"></i>
               <span>${currentOp}</span>
             </div>
-            ${currentSince ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100/80 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">Depuis ${currentSince}</span>` : ''}
+            ${currentPeriodText ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold ${opBadgeCls}">${currentPeriodText}</span>` : ''}
           </div>
           ${pastOps.length > 0 ? `
             <div id="${pastPanelId}" class="hidden space-y-2 pt-1">

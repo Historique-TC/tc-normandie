@@ -250,7 +250,7 @@ async function fetchMovementsFromSupabase() {
 }
 
 function parseGalleryLocationMeta(rawLocation) {
-  const def = { location: '', network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '', showLineInGallery: false, status: '', vehicleNumber: '', submittedAt: '' };
+  const def = { location: '', network: '', line: '', lineBg: '', lineText: '#FFFFFF', info: '', showLineInGallery: false, status: '', vehicleNumber: '', submittedAt: '', rejectReason: '', rejectedAt: '', rejectedBy: '' };
   if (!rawLocation) return def;
   const s = String(rawLocation).trim();
   if (s.startsWith('{')) {
@@ -267,7 +267,10 @@ function parseGalleryLocationMeta(rawLocation) {
           showLineInGallery: !!(p.sl || p.showLineInGallery),
           status: String(p.st || p.status || ''),
           vehicleNumber: String(p.vn || p.vehicleNumber || ''),
-          submittedAt: String(p.sa || p.submittedAt || '')
+          submittedAt: String(p.sa || p.submittedAt || ''),
+          rejectReason: String(p.rr || p.rejectReason || ''),
+          rejectedAt: String(p.ra || p.rejectedAt || ''),
+          rejectedBy: String(p.rb || p.rejectedBy || '')
         };
       }
     } catch (e) {}
@@ -287,7 +290,10 @@ function serializeGalleryLocationMeta(meta) {
   const st = String(meta.status || '').trim();
   const vn = String(meta.vehicleNumber || '').trim();
   const sa = String(meta.submittedAt || '').trim();
-  if (!net && !ln && !bg && !inf && !sl && !st && !vn && !sa) return loc;
+  const rr = String(meta.rejectReason || '').trim();
+  const ra = String(meta.rejectedAt || '').trim();
+  const rb = String(meta.rejectedBy || '').trim();
+  if (!net && !ln && !bg && !inf && !sl && !st && !vn && !sa && !rr && !ra && !rb) return loc;
   const compact = {};
   if (loc) compact.loc = loc;
   if (net) compact.net = net;
@@ -299,6 +305,9 @@ function serializeGalleryLocationMeta(meta) {
   if (st) compact.st = st;
   if (vn) compact.vn = vn;
   if (sa) compact.sa = sa;
+  if (rr) compact.rr = rr;
+  if (ra) compact.ra = ra;
+  if (rb) compact.rb = rb;
   return JSON.stringify(compact);
 }
 
@@ -318,7 +327,10 @@ function hydrateGalleryPhoto(p) {
     showLineInGallery: clean.showLineInGallery !== undefined ? !!clean.showLineInGallery : parsed.showLineInGallery,
     status: clean.status !== undefined ? clean.status : parsed.status,
     vehicleNumber: clean.vehicleNumber !== undefined ? clean.vehicleNumber : parsed.vehicleNumber,
-    submittedAt: clean.submittedAt !== undefined ? clean.submittedAt : parsed.submittedAt
+    submittedAt: clean.submittedAt !== undefined ? clean.submittedAt : parsed.submittedAt,
+    rejectReason: clean.rejectReason !== undefined ? clean.rejectReason : parsed.rejectReason,
+    rejectedAt: clean.rejectedAt !== undefined ? clean.rejectedAt : parsed.rejectedAt,
+    rejectedBy: clean.rejectedBy !== undefined ? clean.rejectedBy : parsed.rejectedBy
   };
 }
 
@@ -336,7 +348,10 @@ function sanitizeGalleryForSupabase(p) {
     showLineInGallery: p.showLineInGallery !== undefined ? !!p.showLineInGallery : parsed.showLineInGallery,
     status: p.status !== undefined ? p.status : parsed.status,
     vehicleNumber: p.vehicleNumber !== undefined ? p.vehicleNumber : parsed.vehicleNumber,
-    submittedAt: p.submittedAt !== undefined ? p.submittedAt : parsed.submittedAt
+    submittedAt: p.submittedAt !== undefined ? p.submittedAt : parsed.submittedAt,
+    rejectReason: p.rejectReason !== undefined ? p.rejectReason : parsed.rejectReason,
+    rejectedAt: p.rejectedAt !== undefined ? p.rejectedAt : parsed.rejectedAt,
+    rejectedBy: p.rejectedBy !== undefined ? p.rejectedBy : parsed.rejectedBy
   });
   return {
     id: String(p.id || `photo-${Date.now()}`),
@@ -441,7 +456,16 @@ function sanitizeLineForSupabase(l) {
   };
 }
 
+function requireClientAdminWrite(actionLabel = 'write') {
+  if (typeof isAdminAuthenticated === 'function' && isAdminAuthenticated()) {
+    return true;
+  }
+  console.warn(`[Security] Écriture bloquée (${actionLabel}) : session admin non authentifiée.`);
+  return false;
+}
+
 async function saveVehicleToSupabase(vehicle) {
+  if (!requireClientAdminWrite('saveVehicle')) return false;
   const sb = getSupabase();
   if (!sb || !vehicle) return false;
   try {
@@ -463,6 +487,7 @@ async function saveVehicleToSupabase(vehicle) {
 }
 
 async function deleteVehicleFromSupabase(vehicleId) {
+  if (!requireClientAdminWrite('deleteVehicle')) return false;
   const sb = getSupabase();
   if (!sb || !vehicleId) return false;
   try {
@@ -482,6 +507,7 @@ async function deleteVehicleFromSupabase(vehicleId) {
 }
 
 async function saveLineToSupabase(line) {
+  if (!requireClientAdminWrite('saveLine')) return false;
   const sb = getSupabase();
   if (!sb || !line) return false;
   try {
@@ -503,6 +529,7 @@ async function saveLineToSupabase(line) {
 }
 
 async function deleteLineFromSupabase(lineId) {
+  if (!requireClientAdminWrite('deleteLine')) return false;
   const sb = getSupabase();
   if (!sb || !lineId) return false;
   try {
@@ -607,6 +634,7 @@ function sanitizeNewsForSupabase(n) {
 }
 
 async function saveNewsToSupabase(newsItem) {
+  if (!requireClientAdminWrite('saveNews')) return false;
   const sb = getSupabase();
   if (!sb || !newsItem) return false;
   try {
@@ -627,6 +655,7 @@ async function saveNewsToSupabase(newsItem) {
 }
 
 async function deleteNewsFromSupabase(newsId) {
+  if (!requireClientAdminWrite('deleteNews')) return false;
   const sb = getSupabase();
   if (!sb || !newsId) return false;
   try {
@@ -646,6 +675,7 @@ async function deleteNewsFromSupabase(newsId) {
 }
 
 async function saveMovementToSupabase(movement) {
+  if (!requireClientAdminWrite('saveMovement')) return false;
   const sb = getSupabase();
   if (!sb || !movement) return false;
   try {
@@ -666,6 +696,7 @@ async function saveMovementToSupabase(movement) {
 }
 
 async function deleteMovementFromSupabase(movementId) {
+  if (!requireClientAdminWrite('deleteMovement')) return false;
   const sb = getSupabase();
   if (!sb || !movementId) return false;
   try {
@@ -687,9 +718,17 @@ async function deleteMovementFromSupabase(movementId) {
 async function saveGalleryToSupabase(photo) {
   const sb = getSupabase();
   if (!sb || !photo) return false;
+  const isStaff = (typeof isAdminAuthenticated === 'function' && isAdminAuthenticated());
+  const isPendingProposal = photo.status === 'pending' && String(photo.id || '').startsWith('prop-');
+  if (!isStaff && !isPendingProposal) {
+    console.warn('[Security] Écriture galerie bloquée : seuls les admins peuvent publier/modifier une photo.');
+    return false;
+  }
   try {
     const payload = sanitizeGalleryForSupabase(photo);
-    const { error } = await sb.from('gallery').upsert(payload, { onConflict: 'id' });
+    const { error } = isStaff
+      ? await sb.from('gallery').upsert(payload, { onConflict: 'id' })
+      : await sb.from('gallery').insert(payload);
     if (error) {
       console.error('[Supabase] saveGallery error:', error);
       if (typeof showToast === 'function') showToast('Erreur sauvegarde galerie Supabase : ' + error.message);
@@ -707,6 +746,7 @@ async function saveGalleryToSupabase(photo) {
 }
 
 async function deleteGalleryFromSupabase(photoId) {
+  if (!requireClientAdminWrite('deleteGallery')) return false;
   const sb = getSupabase();
   if (!sb || !photoId) return false;
   try {
@@ -1059,6 +1099,7 @@ async function fetchLinesDisplayConfigFromSupabase() {
 }
 
 async function saveLinesDisplayConfigToSupabase(cfg) {
+  if (!requireClientAdminWrite('saveLinesDisplayConfig')) return false;
   const sb = getSupabase();
   if (!sb || !cfg || typeof cfg !== 'object') return false;
   try {
