@@ -6477,37 +6477,6 @@ function getUsersTabContentHtml(accounts) {
         </div>
       </div>
 
-      ${rejectedPhotos.length > 0 ? `
-        <details class="p-4 bg-red-50/50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 space-y-3">
-          <summary class="cursor-pointer font-bold text-xs uppercase tracking-wider text-red-700 dark:text-red-300 flex items-center gap-2 select-none">
-            <i data-lucide="ban" class="w-4 h-4"></i> Propositions refusées (${rejectedPhotos.length})
-          </summary>
-          <div class="space-y-2 pt-2">
-            ${rejectedPhotos.map(p => {
-              const safeIdJs = String(p.id || '').replace(/'/g, "\\'");
-              return `
-                <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-red-200/80 dark:border-red-900/60 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                  <div class="w-full sm:w-28 aspect-video rounded-lg overflow-hidden bg-slate-900 flex-shrink-0">
-                    <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover opacity-80" />
-                  </div>
-                  <div class="flex-1 min-w-0 text-xs space-y-0.5">
-                    <div class="font-bold text-slate-900 dark:text-white truncate">${escapeMagAttr(p.title || ('Véhicule N°' + (p.vehicleNumber || '?')))}</div>
-                    <div class="text-[11px] text-slate-500">Par ${escapeMagAttr(p.author || 'Inconnu')}${p.date ? ' • ' + p.date : ''}${p.rejectedBy ? ' • Refusée par ' + escapeMagAttr(p.rejectedBy) : ''}</div>
-                    <div class="text-[11px] font-semibold text-red-600 dark:text-red-300">Motif : ${escapeMagAttr(p.rejectReason || 'Non précisé')}</div>
-                  </div>
-                  <div class="flex items-center gap-1.5 flex-shrink-0">
-                    <button type="button" onclick="restoreRejectedPhotoProposal('${safeIdJs}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition">Remettre</button>
-                    <button type="button" onclick="deleteRejectedPhotoProposal('${safeIdJs}')" class="p-1.5 text-red-500 hover:text-red-700 transition" title="Supprimer définitivement">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </details>
-      ` : ''}
-
     </div>
   `;
 }
@@ -6884,37 +6853,6 @@ function getBackupTabContentHtml() {
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Réinitialiser
         </button>
       </div>
-
-      ${rejectedPhotos.length > 0 ? `
-        <details class="p-4 bg-red-50/50 dark:bg-red-950/20 rounded-2xl border border-red-200 dark:border-red-900/60 space-y-3">
-          <summary class="cursor-pointer font-bold text-xs uppercase tracking-wider text-red-700 dark:text-red-300 flex items-center gap-2 select-none">
-            <i data-lucide="ban" class="w-4 h-4"></i> Propositions refusées (${rejectedPhotos.length})
-          </summary>
-          <div class="space-y-2 pt-2">
-            ${rejectedPhotos.map(p => {
-              const safeIdJs = String(p.id || '').replace(/'/g, "\\'");
-              return `
-                <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-red-200/80 dark:border-red-900/60 flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                  <div class="w-full sm:w-28 aspect-video rounded-lg overflow-hidden bg-slate-900 flex-shrink-0">
-                    <img src="${escapeMagAttr(p.url)}" alt="${escapeMagAttr(p.title)}" class="w-full h-full object-cover opacity-80" />
-                  </div>
-                  <div class="flex-1 min-w-0 text-xs space-y-0.5">
-                    <div class="font-bold text-slate-900 dark:text-white truncate">${escapeMagAttr(p.title || ('Véhicule N°' + (p.vehicleNumber || '?')))}</div>
-                    <div class="text-[11px] text-slate-500">Par ${escapeMagAttr(p.author || 'Inconnu')}${p.date ? ' • ' + p.date : ''}${p.rejectedBy ? ' • Refusée par ' + escapeMagAttr(p.rejectedBy) : ''}</div>
-                    <div class="text-[11px] font-semibold text-red-600 dark:text-red-300">Motif : ${escapeMagAttr(p.rejectReason || 'Non précisé')}</div>
-                  </div>
-                  <div class="flex items-center gap-1.5 flex-shrink-0">
-                    <button type="button" onclick="restoreRejectedPhotoProposal('${safeIdJs}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] font-bold transition">Remettre</button>
-                    <button type="button" onclick="deleteRejectedPhotoProposal('${safeIdJs}')" class="p-1.5 text-red-500 hover:text-red-700 transition" title="Supprimer définitivement">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </details>
-      ` : ''}
 
     </div>
   `;
