@@ -9036,7 +9036,8 @@ function getInstaVehicleSlug(v) {
   const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const net = String(v?.network || '');
   let netShort = 'Twisto';
-  if (/astuce/i.test(net)) netShort = 'Astuce';
+  if (/twisto/i.test(net)) netShort = 'Twisto';
+  else if (/astuce/i.test(net)) netShort = 'Astuce';
   else if (/\blia\b/i.test(net)) netShort = 'LiA';
   else if (/nomad/i.test(net)) netShort = 'Nomad Car';
   else if (/fil\s*bleu/i.test(net)) netShort = 'Fil Bleu Tours';
@@ -9166,9 +9167,9 @@ function getInstagramStudioTabContentHtml() {
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Choisis un véhicule pour générer sa fiche carrée <strong>1080×1080</strong> prête à poster + la légende complète avec hashtags et crédit photo.</p>
         </div>
-        <a href="https://www.instagram.com/" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:opacity-95 text-white text-xs font-bold shadow flex items-center gap-1.5">
-          <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ouvrir Instagram
-        </a>
+        <button type="button" onclick="runInstagramStudioOneClick(true)" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:opacity-95 text-white text-xs font-bold shadow flex items-center gap-1.5">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i> Préparer &amp; Ouvrir Instagram
+        </button>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
@@ -9387,15 +9388,16 @@ function renderInstagramStudioPreview() {
 
     // 4 info cards at bottom
     const cards = [
-      { label: 'IMMAT.', value: v.plate || v.registration || '-' },
-      { label: 'ÉNERGIE', value: String(v.energy || '-').replace(/\s*\(.*?\)\s*/g, '').slice(0, 14) },
+      { label: 'IMMAT.', value: String(v.plate || v.registration || '-') },
+      { label: 'ÉNERGIE', value: String(v.energy || '-').replace(/\s*\(.*?\)\s*/g, '').trim() },
       { label: 'M.E.S.', value: formatInstaDateFr(v.serviceDate || v.inServiceDate || v.deliveryDate) },
-      { label: 'DÉPÔT', value: String(v.depot || '-').slice(0, 14) }
+      { label: 'DÉPÔT', value: String(v.depot || '-').trim() }
     ];
     const gap = 14;
     const cardW = Math.floor((W - 96 - gap * 3) / 4);
     const cardY = 878;
     const cardH = 112;
+    const maxTextW = cardW - 32;
     cards.forEach((c, i) => {
       const cx = 48 + i * (cardW + gap);
       drawRoundedRectCanvas(ctx, cx, cardY, cardW, cardH, 16);
@@ -9407,11 +9409,23 @@ function renderInstagramStudioPreview() {
 
       ctx.font = '700 17px "Segoe UI", sans-serif';
       ctx.fillStyle = '#94A3B8';
-      ctx.fillText(c.label, cx + 18, cardY + 34);
+      ctx.fillText(c.label, cx + 16, cardY + 34);
 
-      ctx.font = '800 24px "Segoe UI", sans-serif';
+      let fontSize = 24;
+      ctx.font = `800 ${fontSize}px "Segoe UI", sans-serif`;
+      let txt = String(c.value || '-');
+      while (fontSize > 16 && ctx.measureText(txt).width > maxTextW) {
+        fontSize -= 1;
+        ctx.font = `800 ${fontSize}px "Segoe UI", sans-serif`;
+      }
+      if (ctx.measureText(txt).width > maxTextW) {
+        while (txt.length > 3 && ctx.measureText(txt + '…').width > maxTextW) {
+          txt = txt.slice(0, -1);
+        }
+        txt = txt + '…';
+      }
       ctx.fillStyle = '#F8FAFC';
-      ctx.fillText(String(c.value), cx + 18, cardY + 76);
+      ctx.fillText(txt, cx + 16, cardY + 76);
     });
 
     // Footer bar
@@ -9505,11 +9519,37 @@ async function copyInstagramStudioCaption() {
   }
 }
 
-async function runInstagramStudioOneClick() {
+async function runInstagramStudioOneClick(openInstaAfter = false) {
+  const canvas = document.getElementById('insta-studio-canvas');
+  const caption = document.getElementById('insta-studio-caption')?.value || '';
+  const vehicles = (typeof fleetData !== 'undefined' && Array.isArray(fleetData)) ? fleetData : [];
+  const v = vehicles.find(x => x && String(x.id) === String(_instaStudioSelectedVehicleId));
+  const slug = v ? getInstaVehicleSlug(v) : 'tc-normandie';
+
+  // Sur téléphone : partage natif direct vers l'app Instagram (image + légende) si supporté
+  if (openInstaAfter && canvas && navigator.canShare && typeof File === 'function') {
+    try {
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+      if (blob) {
+        const file = new File([blob], `insta-${slug}.jpg`, { type: 'image/jpeg' });
+        if (navigator.canShare({ files: [file] })) {
+          await copyInstagramStudioCaption();
+          await navigator.share({ files: [file], title: `TC.Normandie — ${slug}`, text: caption });
+          return;
+        }
+      }
+    } catch (shareErr) {
+      if (shareErr && shareErr.name === 'AbortError') return;
+    }
+  }
+
   const okImg = downloadInstagramStudioImage();
   await copyInstagramStudioCaption();
+  if (openInstaAfter) {
+    window.open('https://www.instagram.com/', '_blank', 'noopener');
+  }
   if (okImg && typeof showToast === 'function') {
-    showToast('🚀 Fiche téléchargée + légende copiée ! Plus qu\'à coller sur Insta.');
+    showToast('🚀 Fiche téléchargée + légende copiée ! Dans Insta, clique sur Créer puis colle la légende.');
   }
 }
 
