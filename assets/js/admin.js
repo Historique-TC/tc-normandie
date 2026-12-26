@@ -9165,7 +9165,7 @@ function getInstagramStudioTabContentHtml() {
             <span class="px-2 py-0.5 text-[10px] font-black rounded-md bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white uppercase tracking-wider">Privé • Admin</span>
             <h4 class="font-black text-base text-slate-900 dark:text-white">Studio Instagram TC.Normandie</h4>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Choisis un véhicule pour générer sa fiche carrée <strong>1080×1080</strong> prête à poster + la légende complète avec hashtags et crédit photo.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Choisis un véhicule pour générer sa fiche carrée <strong>1440×1440 HD</strong> prête à poster + la légende complète avec hashtags et crédit photo.</p>
         </div>
         <button type="button" onclick="runInstagramStudioOneClick(true)" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:opacity-95 text-white text-xs font-bold shadow flex items-center gap-1.5">
           <i data-lucide="send" class="w-3.5 h-3.5"></i> Préparer &amp; Ouvrir Instagram
@@ -9190,7 +9190,7 @@ function getInstagramStudioTabContentHtml() {
           ${thumbsHtml}
 
           <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg aspect-square w-full max-w-[420px] mx-auto mt-3">
-            <canvas id="insta-studio-canvas" width="1080" height="1080" class="w-full h-full block"></canvas>
+            <canvas id="insta-studio-canvas" width="1440" height="1440" class="w-full h-full block"></canvas>
             <div id="insta-studio-canvas-status" class="hidden absolute inset-0 flex items-center justify-center bg-slate-950/80 text-white text-xs font-bold p-4 text-center"></div>
           </div>
           <p id="insta-studio-cors-note" class="hidden text-[11px] text-amber-600 dark:text-amber-400 text-center font-semibold">⚠️ Cette photo externe bloque l'export automatique (CORS). Utilise une photo hébergée sur le site/Supabase pour le téléchargement direct.</p>
@@ -9208,7 +9208,7 @@ function getInstagramStudioTabContentHtml() {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button type="button" onclick="downloadInstagramStudioImage()" class="py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow transition flex items-center justify-center gap-2">
-              <i data-lucide="download" class="w-4 h-4"></i> Télécharger la fiche (JPG)
+              <i data-lucide="download" class="w-4 h-4"></i> Télécharger la fiche (PNG HD)
             </button>
             <button type="button" onclick="copyInstagramStudioCaption()" class="py-2.5 px-4 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs font-bold shadow transition flex items-center justify-center gap-2">
               <i data-lucide="copy" class="w-4 h-4"></i> Copier la légende
@@ -9295,6 +9295,13 @@ function renderInstagramStudioPreview() {
   const vehicles = (typeof fleetData !== 'undefined' && Array.isArray(fleetData)) ? fleetData : [];
   const v = vehicles.find(x => x && String(x.id) === String(_instaStudioSelectedVehicleId));
   const W = 1080, H = 1080;
+  const exportSize = canvas.width || 1440;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, exportSize, exportSize);
+  const dpiScale = exportSize / W;
+  ctx.scale(dpiScale, dpiScale);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   // Base dark background
   const bg = ctx.createLinearGradient(0, 0, W, H);
@@ -9488,14 +9495,14 @@ function downloadInstagramStudioImage() {
   const v = vehicles.find(x => x && String(x.id) === String(_instaStudioSelectedVehicleId));
   const slug = v ? getInstaVehicleSlug(v) : 'tc-normandie';
   try {
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const dataUrl = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = `insta-${slug}.jpg`;
+    a.download = `insta-${slug}-hd.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    if (typeof showToast === 'function') showToast(`✅ Fiche Insta téléchargée : insta-${slug}.jpg`);
+    if (typeof showToast === 'function') showToast(`✅ Fiche Insta HD téléchargée : insta-${slug}-hd.png`);
     return true;
   } catch (e) {
     alert("Impossible d'exporter cette image car l'hébergeur externe bloque le téléchargement direct (CORS). Choisis une photo stockée sur le site/Supabase.");
@@ -9529,9 +9536,9 @@ async function runInstagramStudioOneClick(openInstaAfter = false) {
   // Sur téléphone : partage natif direct vers l'app Instagram (image + légende) si supporté
   if (openInstaAfter && canvas && navigator.canShare && typeof File === 'function') {
     try {
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (blob) {
-        const file = new File([blob], `insta-${slug}.jpg`, { type: 'image/jpeg' });
+        const file = new File([blob], `insta-${slug}-hd.png`, { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
           await copyInstagramStudioCaption();
           await navigator.share({ files: [file], title: `TC.Normandie — ${slug}`, text: caption });
