@@ -819,7 +819,7 @@ function getPermissionsForRole(roleName) {
 function hasAdminPermission(permKey) {
   if (!isAdminAuthenticated()) return false;
   if (isMainAdminNolhanbj()) return true;
-  if (permKey === 'users' || permKey === 'audit') return false; // Seul Nolhanbj peut modifier les rôles/droits et consulter l'historique global
+  if (permKey === 'users' || permKey === 'audit' || permKey === 'instagram') return false; // Seul Nolhanbj peut modifier les rôles/droits, consulter l'historique global ou utiliser le Studio Instagram
   const acct = getCurrentAdminAccount();
   const role = acct ? acct.role : getAdminRole();
   const perms = getPermissionsForRole(role);
@@ -1186,7 +1186,8 @@ function renderAdminModalContent() {
     { id: 'presets', label: 'Marques &amp; Presets', icon: 'tag' },
     { id: 'backup', label: 'Sauvegardes / JSON', icon: 'database' },
     { id: 'site', label: 'Site &amp; Navigation', icon: 'settings' },
-    { id: 'appearance', label: 'Apparence', icon: 'palette', accent: 'violet' }
+    { id: 'appearance', label: 'Apparence', icon: 'palette', accent: 'violet' },
+    { id: 'instagram', label: 'Studio Insta', icon: 'instagram', accent: 'pink' }
   ];
 
   const allowedTabs = adminTabsConfig.filter(t => hasAdminPermission(t.id));
@@ -1210,6 +1211,10 @@ function renderAdminModalContent() {
             cls = isActive
               ? 'bg-violet-600 text-white shadow-md'
               : 'bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 hover:bg-violet-100 border border-violet-300/40';
+          } else if (t.accent === 'pink') {
+            cls = isActive
+              ? 'bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md'
+              : 'bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 hover:bg-pink-100 border border-pink-300/40';
           }
           return `
             <button type="button" onclick="switchAdminTab('${t.id}')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${cls}">
@@ -1248,6 +1253,9 @@ function renderAdminModalContent() {
   `;
 
   lucide.createIcons();
+  if (activeAdminTab === 'instagram' && typeof renderInstagramStudioPreview === 'function') {
+    setTimeout(() => renderInstagramStudioPreview(), 30);
+  }
   // Scroll to top so forms are always visible
   if (container) container.scrollTop = 0;
 }
@@ -1265,6 +1273,7 @@ function getAdminTabContentHtml(presets, accounts) {
   if (activeAdminTab === 'backup') return getBackupTabContentHtml();
   if (activeAdminTab === 'site') return getSiteTabContentHtml();
   if (activeAdminTab === 'appearance') return getAppearanceTabContentHtml();
+  if (activeAdminTab === 'instagram') return getInstagramStudioTabContentHtml();
   return '';
 }
 
@@ -8976,6 +8985,532 @@ function exportPlanJson() {
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
+}
+
+/* =========================================================================
+   TAB: STUDIO INSTAGRAM PRIVÉ (RÉSERVÉ À NOLHANBJ)
+   ========================================================================= */
+
+let _instaStudioSelectedVehicleId = null;
+let _instaStudioOnlyWithPhoto = true;
+let _instaStudioSearchQuery = '';
+let _instaStudioSelectedPhotoIdx = 0;
+
+function isRealInstaVehiclePhoto(url) {
+  if (!url || typeof url !== 'string') return false;
+  const u = url.trim();
+  if (!u) return false;
+  if (u.includes('no-photo-bus-tram.jpg')) return false;
+  if (u.includes('images.unsplash.com')) return false;
+  return true;
+}
+
+function getVehicleInstaPhotosList(v) {
+  if (!v) return [];
+  const list = [];
+  const seen = new Set();
+  const pushPhoto = (url, author) => {
+    if (!isRealInstaVehiclePhoto(url)) return;
+    if (seen.has(url)) return;
+    seen.add(url);
+    list.push({ url: url.trim(), author: String(author || '').trim() });
+  };
+  const hist = Array.isArray(v.history) ? v.history : [];
+  const mainMeta = hist.find(h => h && h.type === 'photo_main_meta');
+  pushPhoto(v.photo, v.photoAuthor || (mainMeta && mainMeta.author) || 'TC.Normandie');
+  if (Array.isArray(v.photos)) {
+    v.photos.forEach(p => {
+      if (typeof p === 'string') pushPhoto(p, 'Spotteur');
+      else if (p && p.url) pushPhoto(p.url, p.author || 'Spotteur');
+    });
+  }
+  hist.forEach(h => {
+    if (h && h.type === 'photo_gallery' && h.url) {
+      pushPhoto(h.url, h.author || 'Spotteur');
+    }
+  });
+  return list;
+}
+
+function getInstaVehicleSlug(v) {
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const net = String(v?.network || '');
+  let netShort = 'Twisto';
+  if (/astuce/i.test(net)) netShort = 'Astuce';
+  else if (/\blia\b/i.test(net)) netShort = 'LiA';
+  else if (/nomad/i.test(net)) netShort = 'Nomad Car';
+  else if (/fil\s*bleu/i.test(net)) netShort = 'Fil Bleu Tours';
+  else if (net.trim()) netShort = net.trim();
+  return `${norm(netShort)}-${norm(v?.number || 'vehicule')}`;
+}
+
+function getInstaVehicleNetworkShort(v) {
+  const net = String(v?.network || '');
+  if (/twisto/i.test(net)) return 'Twisto';
+  if (/astuce/i.test(net)) return 'Astuce';
+  if (/\blia\b/i.test(net)) return 'LiA';
+  if (/nomad/i.test(net)) return 'Nomad Car';
+  if (/fil\s*bleu/i.test(net)) return 'Fil Bleu';
+  return net.trim() || 'TC Normandie';
+}
+
+function formatInstaDateFr(dateStr) {
+  if (!dateStr) return 'Non renseignée';
+  const s = String(dateStr).trim();
+  const m1 = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m1) return `${String(m1[3]).padStart(2, '0')}/${String(m1[2]).padStart(2, '0')}/${m1[1]}`;
+  const m2 = s.match(/^(\d{4})-(\d{1,2})$/);
+  if (m2) return `${String(m2[2]).padStart(2, '0')}/${m2[1]}`;
+  return s;
+}
+
+function buildInstagramCaptionForVehicle(v, photoAuthor = '') {
+  if (!v) return '';
+  const netShort = getInstaVehicleNetworkShort(v);
+  const netFull = String(v.network || netShort);
+  const num = String(v.number || '').trim();
+  const model = String(v.model || 'Véhicule TC').trim();
+  const kind = /tram/i.test(String(v.type || '')) ? 'Tramway' : (/car/i.test(String(v.type || '')) ? 'Autocar' : 'Bus');
+  const plate = v.plate || v.registration || 'Non renseignée';
+  const energy = v.energy || 'Non renseignée';
+  const depot = v.depot || 'Non renseigné';
+  const svcFr = formatInstaDateFr(v.serviceDate || v.inServiceDate || v.deliveryDate);
+  const author = photoAuthor || 'TC.Normandie';
+  const slug = getInstaVehicleSlug(v);
+  const pageUrl = `https://historique-tc.github.io/tc-normandie/vehicules/${slug}.html`;
+  const netTag = '#' + netShort.replace(/[^a-zA-Z0-9]/g, '');
+  const brandTag = model ? '#' + model.split(' ')[0].replace(/[^a-zA-Z0-9]/g, '') : '';
+  const cityTag = netShort === 'Twisto' ? '#Caen #CaenLaMer' : (netShort === 'Astuce' ? '#Rouen' : (netShort === 'LiA' ? '#LeHavre' : '#Normandie'));
+
+  return [
+    `🚌 ${kind} ${netShort} N° ${num} — ${model}`,
+    ``,
+    `📍 Réseau : ${netFull}`,
+    `🔢 Immatriculation : ${plate}`,
+    `⚡ Motorisation : ${energy}`,
+    `📅 Mise en service : ${svcFr}`,
+    `🏠 Dépôt : ${depot}`,
+    `📸 Crédit photo : ${author}`,
+    ``,
+    `🔎 Fiche complète & historique sur TC Normandie (lien en bio) :`,
+    pageUrl,
+    ``,
+    `🤝 Tu as une photo d'un autre bus ou tram de Normandie ? Envoie-la en DM pour être crédité sur le site !`,
+    ``,
+    `#TCNormandie ${netTag} ${cityTag} #Normandie #BusSpotting #TransportEnCommun ${brandTag}`.trim()
+  ].join('\n');
+}
+
+function getInstagramStudioFilteredVehicles() {
+  const all = (typeof fleetData !== 'undefined' && Array.isArray(fleetData)) ? fleetData : [];
+  const q = _instaStudioSearchQuery.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  return all.filter(v => {
+    if (!v) return false;
+    if (_instaStudioOnlyWithPhoto && getVehicleInstaPhotosList(v).length === 0) return false;
+    if (q) {
+      const hay = `${v.number || ''} ${v.model || ''} ${v.network || ''} ${v.plate || v.registration || ''}`
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const na = parseInt(String(a.number || '').replace(/\D/g, ''), 10);
+    const nb = parseInt(String(b.number || '').replace(/\D/g, ''), 10);
+    if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+    return String(a.number || '').localeCompare(String(b.number || ''));
+  });
+}
+
+function getInstagramStudioTabContentHtml() {
+  if (!isMainAdminNolhanbj()) {
+    return `<div class="p-8 text-center rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm font-bold">Section réservée à l'administrateur principal.</div>`;
+  }
+
+  const vehicles = getInstagramStudioFilteredVehicles();
+  let selected = vehicles.find(v => String(v.id) === String(_instaStudioSelectedVehicleId));
+  if (!selected && vehicles.length > 0) {
+    selected = vehicles[0];
+    _instaStudioSelectedVehicleId = selected.id;
+    _instaStudioSelectedPhotoIdx = 0;
+  }
+
+  const photos = selected ? getVehicleInstaPhotosList(selected) : [];
+  if (_instaStudioSelectedPhotoIdx >= photos.length) _instaStudioSelectedPhotoIdx = 0;
+  const activePhoto = photos[_instaStudioSelectedPhotoIdx] || null;
+  const caption = selected ? buildInstagramCaptionForVehicle(selected, activePhoto ? activePhoto.author : '') : '';
+
+  const optionsHtml = vehicles.map(v => {
+    const pCount = getVehicleInstaPhotosList(v).length;
+    const sel = selected && String(v.id) === String(selected.id) ? 'selected' : '';
+    const net = getInstaVehicleNetworkShort(v);
+    return `<option value="${escapeMagAttr(String(v.id))}" ${sel}>N° ${escapeMagAttr(String(v.number || ''))} — ${escapeMagAttr(String(v.model || ''))} (${escapeMagAttr(net)})${pCount > 0 ? ` • ${pCount} photo(s)` : ' • sans photo'}</option>`;
+  }).join('');
+
+  const thumbsHtml = photos.length > 1 ? `
+    <div class="flex flex-wrap gap-2 mt-3">
+      ${photos.map((p, idx) => `
+        <button type="button" onclick="selectInstagramStudioPhoto(${idx})" class="w-16 h-12 rounded-lg overflow-hidden border-2 transition ${idx === _instaStudioSelectedPhotoIdx ? 'border-pink-500 ring-2 ring-pink-500/30' : 'border-slate-200 dark:border-slate-700 opacity-75 hover:opacity-100'}">
+          <img src="${escapeMagAttr(p.url)}" alt="Photo ${idx + 1}" class="w-full h-full object-cover" />
+        </button>
+      `).join('')}
+    </div>
+  ` : '';
+
+  return `
+    <div class="space-y-5">
+      <div class="bg-gradient-to-r from-fuchsia-600/10 via-pink-600/10 to-sky-500/10 dark:from-fuchsia-950/40 dark:via-pink-950/30 dark:to-sky-950/30 p-4 rounded-2xl border border-pink-300/40 dark:border-pink-800/50 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-black rounded-md bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white uppercase tracking-wider">Privé • Admin</span>
+            <h4 class="font-black text-base text-slate-900 dark:text-white">Studio Instagram TC.Normandie</h4>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Choisis un véhicule pour générer sa fiche carrée <strong>1080×1080</strong> prête à poster + la légende complète avec hashtags et crédit photo.</p>
+        </div>
+        <a href="https://www.instagram.com/" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:opacity-95 text-white text-xs font-bold shadow flex items-center gap-1.5">
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Ouvrir Instagram
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        <!-- Colonne gauche : sélection & aperçu 1080x1080 -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="search" value="${escapeMagAttr(_instaStudioSearchQuery)}" oninput="onInstagramStudioSearch(this.value)" placeholder="Rechercher n°, modèle, plaque..." class="flex-1 min-w-[180px] px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 outline-none focus:ring-2 focus:ring-pink-500" />
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input type="checkbox" ${_instaStudioOnlyWithPhoto ? 'checked' : ''} onchange="toggleInstagramStudioOnlyPhotos(this.checked)" class="rounded text-pink-600 focus:ring-pink-500" />
+              Avec photo uniquement
+            </label>
+          </div>
+
+          <select id="insta-studio-vehicle-select" onchange="selectInstagramStudioVehicle(this.value)" class="w-full px-3 py-2.5 text-xs font-bold rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 outline-none focus:ring-2 focus:ring-pink-500">
+            ${vehicles.length > 0 ? optionsHtml : '<option value="">Aucun véhicule trouvé</option>'}
+          </select>
+
+          ${thumbsHtml}
+
+          <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg aspect-square w-full max-w-[420px] mx-auto mt-3">
+            <canvas id="insta-studio-canvas" width="1080" height="1080" class="w-full h-full block"></canvas>
+            <div id="insta-studio-canvas-status" class="hidden absolute inset-0 flex items-center justify-center bg-slate-950/80 text-white text-xs font-bold p-4 text-center"></div>
+          </div>
+          <p id="insta-studio-cors-note" class="hidden text-[11px] text-amber-600 dark:text-amber-400 text-center font-semibold">⚠️ Cette photo externe bloque l'export automatique (CORS). Utilise une photo hébergée sur le site/Supabase pour le téléchargement direct.</p>
+        </div>
+
+        <!-- Colonne droite : légende & actions -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="insta-studio-caption" class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Légende Instagram prête</label>
+              <button type="button" onclick="copyInstagramStudioCaption()" class="text-[11px] font-bold text-pink-600 dark:text-pink-400 hover:underline">Copier la légende</button>
+            </div>
+            <textarea id="insta-studio-caption" rows="13" class="w-full px-3 py-2.5 text-xs leading-relaxed rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 outline-none focus:ring-2 focus:ring-pink-500 font-sans">${escapeMagAttr(caption)}</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="downloadInstagramStudioImage()" class="py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow transition flex items-center justify-center gap-2">
+              <i data-lucide="download" class="w-4 h-4"></i> Télécharger la fiche (JPG)
+            </button>
+            <button type="button" onclick="copyInstagramStudioCaption()" class="py-2.5 px-4 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs font-bold shadow transition flex items-center justify-center gap-2">
+              <i data-lucide="copy" class="w-4 h-4"></i> Copier la légende
+            </button>
+          </div>
+
+          <button type="button" onclick="runInstagramStudioOneClick()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:opacity-95 text-white text-sm font-black shadow-lg shadow-pink-600/25 transition flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Télécharger la fiche + Copier la légende
+          </button>
+
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            <strong>Astuce :</strong> sur l'app Instagram, clique sur <em>Créer → Plus d'options → Programmer ce post</em> pour préparer plusieurs fiches d'avance sans Facebook ni outil externe.
+          </p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function onInstagramStudioSearch(val) {
+  _instaStudioSearchQuery = String(val || '');
+  _instaStudioSelectedPhotoIdx = 0;
+  const sel = document.getElementById('insta-studio-vehicle-select');
+  if (!sel) {
+    renderAdminModalContent();
+    return;
+  }
+  const vehicles = getInstagramStudioFilteredVehicles();
+  if (vehicles.length > 0 && !vehicles.some(v => String(v.id) === String(_instaStudioSelectedVehicleId))) {
+    _instaStudioSelectedVehicleId = vehicles[0].id;
+  }
+  sel.innerHTML = vehicles.length > 0
+    ? vehicles.map(v => {
+        const pCount = getVehicleInstaPhotosList(v).length;
+        const isSel = String(v.id) === String(_instaStudioSelectedVehicleId) ? 'selected' : '';
+        return `<option value="${escapeMagAttr(String(v.id))}" ${isSel}>N° ${escapeMagAttr(String(v.number || ''))} — ${escapeMagAttr(String(v.model || ''))} (${escapeMagAttr(getInstaVehicleNetworkShort(v))})${pCount > 0 ? ` • ${pCount} photo(s)` : ' • sans photo'}</option>`;
+      }).join('')
+    : '<option value="">Aucun véhicule trouvé</option>';
+  const capEl = document.getElementById('insta-studio-caption');
+  const selected = vehicles.find(v => String(v.id) === String(_instaStudioSelectedVehicleId));
+  if (capEl && selected) {
+    const photos = getVehicleInstaPhotosList(selected);
+    capEl.value = buildInstagramCaptionForVehicle(selected, photos[0] ? photos[0].author : '');
+  }
+  renderInstagramStudioPreview();
+}
+
+function toggleInstagramStudioOnlyPhotos(checked) {
+  _instaStudioOnlyWithPhoto = !!checked;
+  _instaStudioSelectedPhotoIdx = 0;
+  renderAdminModalContent();
+}
+
+function selectInstagramStudioVehicle(vehicleId) {
+  _instaStudioSelectedVehicleId = vehicleId;
+  _instaStudioSelectedPhotoIdx = 0;
+  renderAdminModalContent();
+}
+
+function selectInstagramStudioPhoto(idx) {
+  _instaStudioSelectedPhotoIdx = Math.max(0, Number(idx) || 0);
+  renderAdminModalContent();
+}
+
+function drawRoundedRectCanvas(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function renderInstagramStudioPreview() {
+  const canvas = document.getElementById('insta-studio-canvas');
+  const statusEl = document.getElementById('insta-studio-canvas-status');
+  const corsNote = document.getElementById('insta-studio-cors-note');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  if (corsNote) corsNote.classList.add('hidden');
+
+  const vehicles = (typeof fleetData !== 'undefined' && Array.isArray(fleetData)) ? fleetData : [];
+  const v = vehicles.find(x => x && String(x.id) === String(_instaStudioSelectedVehicleId));
+  const W = 1080, H = 1080;
+
+  // Base dark background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#050B18');
+  bg.addColorStop(1, '#0F1E3A');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  if (!v) {
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = 'bold 36px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Sélectionnez un véhicule', W / 2, H / 2);
+    return;
+  }
+
+  const photos = getVehicleInstaPhotosList(v);
+  const activePhoto = photos[_instaStudioSelectedPhotoIdx] || photos[0] || null;
+
+  const paintOverlay = (authorText) => {
+    // Top subtle vignette
+    const topGrad = ctx.createLinearGradient(0, 0, 0, 210);
+    topGrad.addColorStop(0, 'rgba(5, 11, 24, 0.85)');
+    topGrad.addColorStop(1, 'rgba(5, 11, 24, 0)');
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, W, 210);
+
+    // Bottom strong gradient for specs card
+    const botGrad = ctx.createLinearGradient(0, 560, 0, H);
+    botGrad.addColorStop(0, 'rgba(5, 11, 24, 0)');
+    botGrad.addColorStop(0.45, 'rgba(5, 11, 24, 0.78)');
+    botGrad.addColorStop(1, 'rgba(5, 11, 24, 0.98)');
+    ctx.fillStyle = botGrad;
+    ctx.fillRect(0, 560, W, H - 560);
+
+    // Electric blue top accent bar
+    const barGrad = ctx.createLinearGradient(0, 0, W, 0);
+    barGrad.addColorStop(0, '#0EA5E9');
+    barGrad.addColorStop(0.5, '#38BDF8');
+    barGrad.addColorStop(1, '#2563EB');
+    ctx.fillStyle = barGrad;
+    ctx.fillRect(0, 0, W, 10);
+
+    // Top-left number badge
+    const netShort = getInstaVehicleNetworkShort(v);
+    const numLabel = `N° ${String(v.number || '')}`;
+    ctx.font = '900 38px "Segoe UI", sans-serif';
+    const numW = Math.max(150, ctx.measureText(numLabel).width + 54);
+    drawRoundedRectCanvas(ctx, 44, 42, numW, 68, 18);
+    ctx.fillStyle = '#0EA5E9';
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(numLabel, 71, 77);
+
+    // Network pill next to number
+    ctx.font = '700 28px "Segoe UI", sans-serif';
+    const netW = ctx.measureText(netShort).width + 44;
+    drawRoundedRectCanvas(ctx, 44 + numW + 14, 46, netW, 60, 16);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#E0F2FE';
+    ctx.fillText(netShort, 44 + numW + 36, 77);
+
+    // Top-right branding
+    ctx.textAlign = 'right';
+    ctx.font = '800 30px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText('TC.Normandie', W - 44, 72);
+    ctx.font = '600 18px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#7DD3FC';
+    ctx.fillText('Fiche Parc Officielle', W - 44, 100);
+
+    // Bottom title (Model)
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    const model = String(v.model || 'Véhicule TC').trim();
+    ctx.font = '900 50px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(model.length > 30 ? model.slice(0, 29) + '…' : model, 48, 808);
+
+    // Subtitle line (Operator / Status)
+    const st = String(v.status || 'En service');
+    ctx.font = '600 26px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#38BDF8';
+    ctx.fillText(`${v.operator || netShort}  •  ${st}`, 48, 848);
+
+    // 4 info cards at bottom
+    const cards = [
+      { label: 'IMMAT.', value: v.plate || v.registration || '-' },
+      { label: 'ÉNERGIE', value: String(v.energy || '-').replace(/\s*\(.*?\)\s*/g, '').slice(0, 14) },
+      { label: 'M.E.S.', value: formatInstaDateFr(v.serviceDate || v.inServiceDate || v.deliveryDate) },
+      { label: 'DÉPÔT', value: String(v.depot || '-').slice(0, 14) }
+    ];
+    const gap = 14;
+    const cardW = Math.floor((W - 96 - gap * 3) / 4);
+    const cardY = 878;
+    const cardH = 112;
+    cards.forEach((c, i) => {
+      const cx = 48 + i * (cardW + gap);
+      drawRoundedRectCanvas(ctx, cx, cardY, cardW, cardH, 16);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.font = '700 17px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillText(c.label, cx + 18, cardY + 34);
+
+      ctx.font = '800 24px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText(String(c.value), cx + 18, cardY + 76);
+    });
+
+    // Footer bar
+    ctx.font = '600 20px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#CBD5E1';
+    ctx.textAlign = 'left';
+    ctx.fillText(`📸 © ${authorText || 'TC.Normandie'}`, 48, 1036);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#7DD3FC';
+    ctx.fillText('historique-tc.github.io/tc-normandie', W - 48, 1036);
+  };
+
+  if (!activePhoto) {
+    if (statusEl) statusEl.classList.add('hidden');
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 34px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Aucune photo disponible pour ce véhicule', W / 2, 470);
+    paintOverlay('');
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.textContent = 'Chargement de la photo...';
+    statusEl.classList.remove('hidden');
+  }
+
+  const img = new Image();
+  if (/^https?:\/\//i.test(activePhoto.url)) {
+    img.crossOrigin = 'anonymous';
+  }
+  img.onload = () => {
+    if (statusEl) statusEl.classList.add('hidden');
+    // Cover-crop cleanly inside upper/full square shifted slightly up so bus sits nicely above the bottom card
+    const scale = Math.max(W / img.width, H / img.height);
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    const dx = (W - dw) / 2;
+    const dy = (H - dh) * 0.35;
+    ctx.drawImage(img, dx, dy, dw, dh);
+    paintOverlay(activePhoto.author);
+    try {
+      canvas.toDataURL('image/jpeg', 0.2);
+    } catch (taintErr) {
+      if (corsNote) corsNote.classList.remove('hidden');
+    }
+  };
+  img.onerror = () => {
+    if (statusEl) statusEl.classList.add('hidden');
+    if (corsNote) corsNote.classList.remove('hidden');
+    paintOverlay(activePhoto.author);
+  };
+  img.src = activePhoto.url;
+}
+
+function downloadInstagramStudioImage() {
+  const canvas = document.getElementById('insta-studio-canvas');
+  if (!canvas) return false;
+  const vehicles = (typeof fleetData !== 'undefined' && Array.isArray(fleetData)) ? fleetData : [];
+  const v = vehicles.find(x => x && String(x.id) === String(_instaStudioSelectedVehicleId));
+  const slug = v ? getInstaVehicleSlug(v) : 'tc-normandie';
+  try {
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `insta-${slug}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (typeof showToast === 'function') showToast(`✅ Fiche Insta téléchargée : insta-${slug}.jpg`);
+    return true;
+  } catch (e) {
+    alert("Impossible d'exporter cette image car l'hébergeur externe bloque le téléchargement direct (CORS). Choisis une photo stockée sur le site/Supabase.");
+    return false;
+  }
+}
+
+async function copyInstagramStudioCaption() {
+  const el = document.getElementById('insta-studio-caption');
+  if (!el) return false;
+  const text = el.value || '';
+  try {
+    await navigator.clipboard.writeText(text);
+    if (typeof showToast === 'function') showToast('📋 Légende Instagram copiée !');
+    return true;
+  } catch (e) {
+    el.select();
+    document.execCommand('copy');
+    if (typeof showToast === 'function') showToast('📋 Légende Instagram copiée !');
+    return true;
+  }
+}
+
+async function runInstagramStudioOneClick() {
+  const okImg = downloadInstagramStudioImage();
+  await copyInstagramStudioCaption();
+  if (okImg && typeof showToast === 'function') {
+    showToast('🚀 Fiche téléchargée + légende copiée ! Plus qu\'à coller sur Insta.');
+  }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
