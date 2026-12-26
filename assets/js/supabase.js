@@ -1160,6 +1160,81 @@ function isRemoteStrictlyNewer(remoteIso, localIso, toleranceMs = 1500) {
   return rMs > (lMs + toleranceMs);
 }
 
+function estimateRowPayloadBytes(row) {
+  try {
+    return JSON.stringify(row).length;
+  } catch (e) {
+    return 1024;
+  }
+}
+
+function buildAdaptiveBatches(rows, maxRows = 20, maxBytes = 350 * 1024) {
+  const batches = [];
+  let current = [];
+  let currentBytes = 0;
+  for (const row of rows) {
+    const rowBytes = estimateRowPayloadBytes(row);
+    if (current.length > 0 && (current.length >= maxRows || currentBytes + rowBytes > maxBytes)) {
+      batches.push(current);
+      current = [];
+      currentBytes = 0;
+    }
+    current.push(row);
+    currentBytes += rowBytes;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
+}
+
+function isStatementTimeoutError(error) {
+  const msg = String(error && error.message || '').toLowerCase();
+  const code = String(error && error.code || '');
+  return code === '57014' || msg.includes('statement timeout') || msg.includes('canceling statement');
+}
+
+async function upsertRowsWithRetry(sb, table, batch, label) {
+  const { error } = await sb.from(table).upsert(batch, { onConflict: 'id' });
+  if (!error) return batch.length;
+
+  if (isStatementTimeoutError(error)) {
+    if (batch.length > 1) {
+      const mid = Math.ceil(batch.length / 2);
+      const first = await upsertRowsWithRetry(sb, table, batch.slice(0, mid), label);
+      const second = await upsertRowsWithRetry(sb, table, batch.slice(mid), label);
+      return first + second;
+    }
+    // Une seule ligne trop lourde ou timeout passager : 1 nouvelle tentative
+    await new Promise(r => setTimeout(r, 400));
+    const retry = await sb.from(table).upsert(batch, { onConflict: 'id' });
+    if (!retry.error) return 1;
+    const item = batch[0] || {};
+    const itemInfo = item.id ? ` (id: ${item.id}${item.title ? `, "${item.title}"` : ''})` : '';
+    throw new Error(`Erreur insertion ${label}${itemInfo}: ${retry.error.message} — l'image/entrée est probablement trop volumineuse pour le délai Supabase.`);
+  }
+
+  throw new Error(`Erreur insertion ${label}: ${error.message}`);
+}
+
+async function upsertRowsInChunks(sb, table, rows, options = {}) {
+  const {
+    label = table,
+    maxRows = 25,
+    maxBytes = 350 * 1024,
+    onBatchDone = null
+  } = options;
+  if (!Array.isArray(rows) || rows.length === 0) return 0;
+
+  const batches = buildAdaptiveBatches(rows, maxRows, maxBytes);
+  let done = 0;
+  for (const batch of batches) {
+    done += await upsertRowsWithRetry(sb, table, batch, label);
+    if (typeof onBatchDone === 'function') {
+      onBatchDone(done, rows.length);
+    }
+  }
+  return done;
+}
+
 async function transferAllDataToSupabase(onProgress, options = {}) {
   const sb = getSupabase();
   if (!sb) {
@@ -1178,55 +1253,66 @@ async function transferAllDataToSupabase(onProgress, options = {}) {
 
   if (typeof onProgress === 'function') onProgress("Vérification et transfert de la flotte de bus...", 10);
 
-  // 1. Transfert Véhicules (par lots de 50, avec protection des fiches plus récentes sur le serveur)
+  // 1. Transfert Véhicules (lots adaptatifs, protection des fiches plus récentes sur le serveur)
   if (typeof fleetData !== 'undefined' && Array.isArray(fleetData) && fleetData.length > 0) {
     const remoteVehMap = safeMerge ? await fetchRemoteUpdatedAtMap('vehicles') : new Map();
-    const vehiclesToPush = fleetData.filter(v => {
-      if (!v) return false;
-      if (!safeMerge) return true;
-      const remoteAt = remoteVehMap.get(String(v.id || `bus_${v.number}`));
-      if (isRemoteStrictlyNewer(remoteAt, v.updated_at || v.updatedAt)) {
-        report.skippedNewer++;
-        return false;
+    const vehiclesToPush = fleetData
+      .filter(v => {
+        if (!v) return false;
+        if (!safeMerge) return true;
+        const remoteAt = remoteVehMap.get(String(v.id || `bus_${v.number}`));
+        if (isRemoteStrictlyNewer(remoteAt, v.updated_at || v.updatedAt)) {
+          report.skippedNewer++;
+          return false;
+        }
+        return true;
+      })
+      .map(sanitizeVehicleForSupabase)
+      .filter(Boolean);
+    report.vehicles = await upsertRowsInChunks(sb, 'vehicles', vehiclesToPush, {
+      label: 'flotte',
+      maxRows: 40,
+      maxBytes: 350 * 1024,
+      onBatchDone: (done, total) => {
+        if (typeof onProgress === 'function') {
+          const pct = 10 + Math.round((done / Math.max(1, total)) * 40);
+          onProgress(`Flotte: ${done}/${total} véhicules...`, pct);
+        }
       }
-      return true;
     });
-    const chunkSize = 50;
-    for (let i = 0; i < vehiclesToPush.length; i += chunkSize) {
-      const chunk = vehiclesToPush.slice(i, i + chunkSize).map(sanitizeVehicleForSupabase);
-      const { error } = await sb.from('vehicles').upsert(chunk, { onConflict: 'id' });
-      if (error) throw new Error("Erreur insertion flotte: " + error.message);
-      report.vehicles += chunk.length;
-      if (typeof onProgress === 'function') {
-        const pct = 10 + Math.round(((i + chunk.length) / Math.max(1, vehiclesToPush.length)) * 40);
-        onProgress(`Flotte: ${report.vehicles}/${vehiclesToPush.length} véhicules...`, pct);
-      }
-    }
   }
 
-  // 2. Transfert Lignes
+  // 2. Transfert Lignes (lots adaptatifs)
   if (typeof onProgress === 'function') onProgress("Transfert des lignes & plans...", 55);
   if (typeof linesData !== 'undefined' && Array.isArray(linesData) && linesData.length > 0) {
     const remoteLineMap = safeMerge ? await fetchRemoteUpdatedAtMap('lines') : new Map();
-    const linesToPush = linesData.filter(l => {
-      if (!l) return false;
-      if (!safeMerge) return true;
-      const remoteAt = remoteLineMap.get(String(l.id || l.number));
-      if (isRemoteStrictlyNewer(remoteAt, l.updated_at || l.updatedAt)) {
-        report.skippedNewer++;
-        return false;
+    const linesToPush = linesData
+      .filter(l => {
+        if (!l) return false;
+        if (!safeMerge) return true;
+        const remoteAt = remoteLineMap.get(String(l.id || l.number));
+        if (isRemoteStrictlyNewer(remoteAt, l.updated_at || l.updatedAt)) {
+          report.skippedNewer++;
+          return false;
+        }
+        return true;
+      })
+      .map(sanitizeLineForSupabase)
+      .filter(Boolean);
+    report.lines = await upsertRowsInChunks(sb, 'lines', linesToPush, {
+      label: 'lignes',
+      maxRows: 20,
+      maxBytes: 350 * 1024,
+      onBatchDone: (done, total) => {
+        if (typeof onProgress === 'function') {
+          const pct = 55 + Math.round((done / Math.max(1, total)) * 18);
+          onProgress(`Lignes: ${done}/${total}...`, pct);
+        }
       }
-      return true;
     });
-    if (linesToPush.length > 0) {
-      const sanitizedLines = linesToPush.map(sanitizeLineForSupabase);
-      const { error } = await sb.from('lines').upsert(sanitizedLines, { onConflict: 'id' });
-      if (error) throw new Error("Erreur insertion lignes: " + error.message);
-      report.lines = sanitizedLines.length;
-    }
   }
 
-  // 3. Transfert News
+  // 3. Transfert News (lots adaptatifs)
   if (typeof onProgress === 'function') onProgress("Transfert des actualités...", 75);
   if (typeof newsData !== 'undefined' && Array.isArray(newsData) && newsData.length > 0) {
     const remoteNewsMap = safeMerge ? await fetchRemoteUpdatedAtMap('news') : new Map();
@@ -1241,15 +1327,22 @@ async function transferAllDataToSupabase(onProgress, options = {}) {
         }
         return true;
       })
-      .map(sanitizeNewsForSupabase);
-    if (cleanNews.length > 0) {
-      const { error } = await sb.from('news').upsert(cleanNews, { onConflict: 'id' });
-      if (error) throw new Error("Erreur insertion news: " + error.message);
-      report.news = cleanNews.length;
-    }
+      .map(sanitizeNewsForSupabase)
+      .filter(Boolean);
+    report.news = await upsertRowsInChunks(sb, 'news', cleanNews, {
+      label: 'news',
+      maxRows: 10,
+      maxBytes: 250 * 1024,
+      onBatchDone: (done, total) => {
+        if (typeof onProgress === 'function') {
+          const pct = 75 + Math.round((done / Math.max(1, total)) * 8);
+          onProgress(`Actualités: ${done}/${total}...`, pct);
+        }
+      }
+    });
   }
 
-  // 4. Transfert Mouvements
+  // 4. Transfert Mouvements (lots adaptatifs)
   if (typeof onProgress === 'function') onProgress("Transfert des mouvements...", 85);
   if (typeof movementsData !== 'undefined' && Array.isArray(movementsData) && movementsData.length > 0) {
     const remoteMovMap = safeMerge ? await fetchRemoteUpdatedAtMap('movements') : new Map();
@@ -1263,15 +1356,15 @@ async function transferAllDataToSupabase(onProgress, options = {}) {
       }
       return true;
     });
-    if (movsToPush.length > 0) {
-      const { error } = await sb.from('movements').upsert(movsToPush, { onConflict: 'id' });
-      if (error) throw new Error("Erreur insertion mouvements: " + error.message);
-      report.movements = movsToPush.length;
-    }
+    report.movements = await upsertRowsInChunks(sb, 'movements', movsToPush, {
+      label: 'mouvements',
+      maxRows: 25,
+      maxBytes: 300 * 1024
+    });
   }
 
-  // 5. Transfert Galerie
-  if (typeof onProgress === 'function') onProgress("Transfert de la galerie photo...", 92);
+  // 5. Transfert Galerie (petits lots adaptatifs pour éviter le statement timeout Supabase)
+  if (typeof onProgress === 'function') onProgress("Transfert de la galerie photo...", 90);
   if (typeof galleryData !== 'undefined' && Array.isArray(galleryData) && galleryData.length > 0) {
     const remoteGalMap = safeMerge ? await fetchRemoteUpdatedAtMap('gallery') : new Map();
     const cleanGallery = galleryData
@@ -1287,11 +1380,17 @@ async function transferAllDataToSupabase(onProgress, options = {}) {
       })
       .map(sanitizeGalleryForSupabase)
       .filter(Boolean);
-    if (cleanGallery.length > 0) {
-      const { error } = await sb.from('gallery').upsert(cleanGallery, { onConflict: 'id' });
-      if (error) throw new Error("Erreur insertion galerie: " + error.message);
-      report.gallery = cleanGallery.length;
-    }
+    report.gallery = await upsertRowsInChunks(sb, 'gallery', cleanGallery, {
+      label: 'galerie',
+      maxRows: 5,
+      maxBytes: 200 * 1024,
+      onBatchDone: (done, total) => {
+        if (typeof onProgress === 'function') {
+          const pct = 90 + Math.round((done / Math.max(1, total)) * 6);
+          onProgress(`Galerie: ${done}/${total} photos...`, pct);
+        }
+      }
+    });
   }
 
   if (safeMerge) {
