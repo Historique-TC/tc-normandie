@@ -1191,6 +1191,91 @@ foreach ($rec in $vehicleRecords) {
 $sitemapLines.Add('</urlset>')
 [System.IO.File]::WriteAllText((Join-Path $RootDir 'sitemap.xml'), ($sitemapLines -join "`n"), $utf8NoBom)
 
+# 8b. Generate instagram-feed.xml (RSS 2.0 feed for Make.com / Buffer auto-posting)
+$rssLines = [System.Collections.Generic.List[string]]::new()
+$rssLines.Add('<?xml version="1.0" encoding="UTF-8"?>')
+$rssLines.Add('<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">')
+$rssLines.Add('  <channel>')
+$rssLines.Add('    <title>TC Normandie — Nouvelles Fiches Véhicules</title>')
+$rssLines.Add("    <link>$BaseUrl/</link>")
+$rssLines.Add('    <description>Flux automatique des véhicules avec photo pour publication Instagram (TC Normandie).</description>')
+$rssLines.Add('    <language>fr-FR</language>')
+
+$rfc822Now = [System.DateTimeOffset]::UtcNow.ToString('r')
+$instaItems = @()
+foreach ($rec in $vehicleRecords) {
+  $m = $vehicleMediaMap[$rec.Slug]
+  if (-not $m -or $m.Count -eq 0) { continue }
+  $firstPhoto = $m[0]
+  if (-not $firstPhoto.AbsUrl -or -not ($firstPhoto.AbsUrl -match '^https?://')) { continue }
+  $sortDate = if ($rec.Vehicle.updated_at) { [string]$rec.Vehicle.updated_at } elseif ($rec.Vehicle.serviceDate) { [string]$rec.Vehicle.serviceDate } else { '2020-01-01' }
+  $instaItems += [pscustomobject]@{ Rec = $rec; Photo = $firstPhoto; SortDate = $sortDate }
+}
+
+$instaItems = $instaItems | Sort-Object SortDate -Descending
+foreach ($entry in $instaItems) {
+  $rec = $entry.Rec
+  $v = $rec.Vehicle
+  $photo = $entry.Photo
+  $netShort = $rec.NetShort
+  $netFull = if ($v.network) { [string]$v.network } else { $netShort }
+  $num = [string]$v.number
+  $model = if ($v.model) { [string]$v.model } else { 'Véhicule TC' }
+  $vType = if ($v.type) { [string]$v.type } else { 'Bus' }
+  $kindLabel = if ($vType -match '(?i)tram') { 'Tramway' } elseif ($vType -match '(?i)car') { 'Autocar' } else { 'Bus' }
+  $plate = if ($v.plate) { [string]$v.plate } elseif ($v.registration) { [string]$v.registration } else { 'Non renseignée' }
+  $energy = if ($v.energy) { [string]$v.energy } else { 'Non renseignée' }
+  $depot = if ($v.depot) { [string]$v.depot } else { 'Non renseigné' }
+  $svcDate = if ($v.serviceDate) { [string]$v.serviceDate } elseif ($v.inServiceDate) { [string]$v.inServiceDate } else { [string]$v.deliveryDate }
+  $svcFr = Format-DateFr $svcDate
+  $author = if ($photo.Author) { [string]$photo.Author } else { 'TC Normandie' }
+  $pageUrl = "$BaseUrl/vehicules/$($rec.Slug).html"
+  $netTag = '#' + ($netShort -replace '[^a-zA-Z0-9]', '')
+  $brandTag = if ($model) { '#' + (($model.Split(' ')[0]) -replace '[^a-zA-Z0-9]', '') } else { '' }
+  $cityTag = if ($netShort -eq 'Twisto') { '#Caen #CaenLaMer' } elseif ($netShort -eq 'Astuce') { '#Rouen' } elseif ($netShort -eq 'LiA') { '#LeHavre' } else { '#Normandie' }
+
+  $caption = @"
+🚌 $kindLabel $netShort N° $num — $model
+
+📍 Réseau : $netFull
+🔢 Immatriculation : $plate
+⚡ Motorisation : $energy
+📅 Mise en service : $svcFr
+🏠 Dépôt : $depot
+📸 Crédit photo : $author
+
+🔎 Fiche complète & historique sur TC Normandie (lien en bio) :
+$pageUrl
+
+🤝 Tu as une photo d'un autre bus ou tram de Normandie ? Envoie-la en DM ou sur le site (créditée à ton nom) !
+
+#TCNormandie $netTag $cityTag #Normandie #BusSpotting #TransportEnCommun $brandTag
+"@.Trim()
+
+  $mimeType = if ($photo.AbsUrl -match '\.png(\?|$)') { 'image/png' } elseif ($photo.AbsUrl -match '\.webp(\?|$)') { 'image/webp' } else { 'image/jpeg' }
+  $pubDateStr = $rfc822Now
+  try {
+    if ($v.updated_at) {
+      $pubDateStr = ([System.DateTimeOffset]::Parse([string]$v.updated_at)).ToUniversalTime().ToString('r')
+    }
+  } catch {}
+
+  $rssLines.Add('    <item>')
+  $rssLines.Add("      <title>$(Escape-Xml "$kindLabel $netShort N° $num — $model")</title>")
+  $rssLines.Add("      <link>$(Escape-Xml $pageUrl)</link>")
+  $rssLines.Add("      <guid isPermaLink=""false"">tcn-veh-$(Escape-Xml $rec.Slug)</guid>")
+  $rssLines.Add("      <pubDate>$pubDateStr</pubDate>")
+  $rssLines.Add("      <description>$(Escape-Xml $caption)</description>")
+  $rssLines.Add("      <enclosure url=""$(Escape-Xml $photo.AbsUrl)"" length=""0"" type=""$mimeType"" />")
+  $rssLines.Add("      <media:content url=""$(Escape-Xml $photo.AbsUrl)"" medium=""image"" type=""$mimeType"" />")
+  $rssLines.Add('    </item>')
+}
+
+$rssLines.Add('  </channel>')
+$rssLines.Add('</rss>')
+[System.IO.File]::WriteAllText((Join-Path $RootDir 'instagram-feed.xml'), ($rssLines -join "`n"), $utf8NoBom)
+Write-Host "Generated instagram-feed.xml ($($instaItems.Count) vehicles with real photos)."
+
 # 9. Sync lightweight fallback data/fleet.json and fleet.json (no huge inline base64 blobs)
 if ($vehicles -and $vehicles.Count -gt 0) {
   $cleanFleetForJson = @()

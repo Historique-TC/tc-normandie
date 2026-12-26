@@ -73,13 +73,13 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-10ex.html</loc>
+    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-10.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-10.html</loc>
+    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-10ex.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -211,13 +211,13 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-6.html</loc>
+    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-20.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-20.html</loc>
+    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-6.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -253,13 +253,13 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-11.html</loc>
+    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-7.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-7.html</loc>
+    <loc>https://historique-tc.github.io/tc-normandie/lignes/twisto-11.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -1596,7 +1596,17 @@
     <loc>https://historique-tc.github.io/tc-normandie/vehicules/twisto-542.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://historique-tc.github.io/tc-normandie/assets/img/vehicules/twisto-542-iveco-bus-crossway-le-line.jpg</image:loc>
+      <image:title>Photo Twisto N° 542 — Iveco Bus Crossway LE Line</image:title>
+      <image:caption>Photo Twisto N° 542 — Iveco Bus Crossway LE Line</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://historique-tc.github.io/tc-normandie/assets/img/vehicules/twisto-542-iveco-bus-crossway-le-line-2.jpg</image:loc>
+      <image:title>Photo Twisto N° 542 — Iveco Bus Crossway LE Line</image:title>
+      <image:caption>Photo Twisto N° 542 — Iveco Bus Crossway LE Line</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://historique-tc.github.io/tc-normandie/vehicules/twisto-543.html</loc>
@@ -1685,7 +1695,17 @@
     <loc>https://historique-tc.github.io/tc-normandie/vehicules/twisto-1006.html</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://historique-tc.github.io/tc-normandie/assets/img/vehicules/twisto-1006-alstom-citadis-305.jpg</image:loc>
+      <image:title>Photo Twisto N° 1006 — Alstom Citadis 305</image:title>
+      <image:caption>Photo Twisto N° 1006 — Alstom Citadis 305</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://historique-tc.github.io/tc-normandie/assets/img/vehicules/twisto-1006-alstom-citadis-305-2.jpg</image:loc>
+      <image:title>Photo Twisto N° 1006 — Alstom Citadis 305</image:title>
+      <image:caption>Photo Twisto N° 1006 — Alstom Citadis 305</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://historique-tc.github.io/tc-normandie/vehicules/twisto-1007.html</loc>
