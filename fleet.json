@@ -12014,44 +12014,83 @@
     "id": "twisto_543",
     "number": "543",
     "brand": "Iveco Bus",
-    "model": "Crossway LE Line",
-    "type": "Autocar",
+    "model": "Iveco Bus Crossway LE Line",
+    "type": "Autocar Interurbain",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Twisto (Caen la mer)",
-    "operator": "Keolis Pays Normands",
-    "depot": "Mondeville",
-    "energy": "Diesel",
+    "operator": "Autocars Delcourt",
+    "depot": "Cagny",
+    "energy": "Diesel (Euro VI)",
     "status": "Actuel",
     "plate": "DV-866-SX",
-    "registration": "DV-866-SX (14)",
+    "registration": "DV-866-SX",
     "deliveryDate": "2015-09-01",
     "inServiceDate": "2015-09-01",
     "serviceDate": "2015-09-01",
-    "capacity": "60 passagers",
+    "capacity": "?",
     "doors": 2,
-    "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.05 m",
+    "livery": "Twisto 2002",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "12,22,32,34,Scolaire,Noctibus,Noctiflex (Depuis Avril 2026)",
+      "12,22,30,31,32,34,40,42,Scolaire (Septembre 2025 - Avril 2026)",
+      "12,12ex,22,32,34,37,40,Scolaire (Janvier 2025 - Juillet 2025)",
+      "12,12ex,22,32 (Inconnu - Décembre 2024)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2015-09-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-27T09:23:46.383Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Iveco Tector 7 E32 - 320 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "VNE5046N10M023850",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2015-09-01",
+        "type": "operator_current",
+        "depot": "Cagny",
+        "event": "Exploitant actuel : Autocars Delcourt (Cagny) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "Autocars Delcourt"
+      },
+      {
+        "date": "2015-09-01",
+        "type": "operator_past",
+        "depot": "Giberville / Mondeville",
+        "event": "Ancien exploitant : Keolis Pays Normands • Giberville / Mondeville (Janvier 2018 - Décembre 2024)",
+        "period": "Janvier 2018 - Décembre 2024",
+        "operator": "Keolis Pays Normands"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-01T13:31:18.782+00:00",
+    "updated_at": "2026-12-27T09:23:46.383+00:00",
     "features": [],
     "vin": null
   },
@@ -12059,44 +12098,83 @@
     "id": "twisto_544",
     "number": "544",
     "brand": "Iveco Bus",
-    "model": "Crossway LE Line",
-    "type": "Autocar",
+    "model": "Iveco Bus Crossway LE Line",
+    "type": "Autocar Interurbain",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Twisto (Caen la mer)",
-    "operator": "Keolis Pays Normands",
-    "depot": "Mondeville",
-    "energy": "Diesel",
+    "operator": "Autocars Delcourt",
+    "depot": "Cagny",
+    "energy": "Diesel (Euro VI)",
     "status": "Actuel",
     "plate": "EF-666-HB",
-    "registration": "EF-666-HB (14)",
+    "registration": "EF-666-HB",
     "deliveryDate": "2016-09-01",
     "inServiceDate": "2016-09-01",
     "serviceDate": "2016-09-01",
-    "capacity": "60 passagers",
+    "capacity": "?",
     "doors": 2,
-    "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.05 m",
+    "livery": "Twisto 2002",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "12,22,32,34,Scolaire,Noctibus,Noctiflex (Depuis Avril 2026)",
+      "12,22,30,31,32,34,40,42,Scolaire (Septembre 2025 - Avril 2026)",
+      "12,12ex,22,32,34,37,40,Scolaire (Janvier 2025 - Juillet 2025)",
+      "12,12ex,22,32 (Inconnu - Décembre 2024)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2016-09-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-27T09:25:19.471Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Iveco Tector 7 E32 - 320 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "VNE5046N20M028076",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2016-09-01",
+        "type": "operator_current",
+        "depot": "Cagny",
+        "event": "Exploitant actuel : Autocars Delcourt (Cagny) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "Autocars Delcourt"
+      },
+      {
+        "date": "2016-09-01",
+        "type": "operator_past",
+        "depot": "Giberville / Mondeville",
+        "event": "Ancien exploitant : Keolis Pays Normands • Giberville / Mondeville (Janvier 2018 - Décembre 2024)",
+        "period": "Janvier 2018 - Décembre 2024",
+        "operator": "Keolis Pays Normands"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-27T09:25:19.471+00:00",
     "features": [],
     "vin": null
   },
@@ -12104,44 +12182,83 @@
     "id": "twisto_545",
     "number": "545",
     "brand": "Iveco Bus",
-    "model": "Crossway LE Line",
-    "type": "Autocar",
+    "model": "Iveco Bus Crossway LE Line",
+    "type": "Autocar Interurbain",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Twisto (Caen la mer)",
-    "operator": "Keolis Pays Normands",
-    "depot": "Mondeville",
-    "energy": "Diesel",
+    "operator": "Autocars Delcourt",
+    "depot": "Cagny",
+    "energy": "Diesel (Euro VI)",
     "status": "Actuel",
     "plate": "EF-840-HB",
-    "registration": "EF-840-HB (14)",
+    "registration": "EF-840-HB",
     "deliveryDate": "2016-09-01",
     "inServiceDate": "2016-09-01",
     "serviceDate": "2016-09-01",
-    "capacity": "60 passagers",
+    "capacity": "?",
     "doors": 2,
-    "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.05 m",
+    "livery": "Twisto 2002",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "12,22,32,34,Scolaire,Noctibus,Noctiflex (Depuis Avril 2026)",
+      "12,22,30,31,32,34,40,42,Scolaire (Septembre 2025 - Avril 2026)",
+      "12,12ex,22,32,34,37,40,Scolaire (Janvier 2025 - Juillet 2025)",
+      "12,12ex,22,32 (Inconnu - Décembre 2024)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2016-09-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-27T09:26:22.321Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Iveco Tector 7 E32 - 320 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "VNE5046N20M028094",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2016-09-01",
+        "type": "operator_current",
+        "depot": "Cagny",
+        "event": "Exploitant actuel : Autocars Delcourt (Cagny) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "Autocars Delcourt"
+      },
+      {
+        "date": "2016-09-01",
+        "type": "operator_past",
+        "depot": "Giberville / Mondeville",
+        "event": "Ancien exploitant : Keolis Pays Normands • Giberville / Mondeville (Janvier 2018 - Décembre 2024)",
+        "period": "Janvier 2018 - Décembre 2024",
+        "operator": "Keolis Pays Normands"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.804+00:00",
+    "updated_at": "2026-12-27T09:26:22.321+00:00",
     "features": [],
     "vin": null
   },
@@ -12149,44 +12266,84 @@
     "id": "twisto_546",
     "number": "546",
     "brand": "Mercedes-Benz",
-    "model": "Citaro LE C2",
+    "model": "Mercedes-Benz Citaro LE C2",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
-    "operator": "Keolis Pays Normands",
-    "depot": "Mondeville",
-    "energy": "Diesel",
+    "operator": "Autocars Delcourt",
+    "depot": "Cagny",
+    "energy": "Diesel (Euro VI)",
     "status": "Actuel",
     "plate": "ES-404-TT",
-    "registration": "ES-404-TT (14)",
+    "registration": "ES-404-TT",
     "deliveryDate": "2017-12-01",
     "inServiceDate": "2017-12-01",
     "serviceDate": "2017-12-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.17 m",
+    "livery": "Twisto 2002",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "12,22,32,34,42,Noctibus,Noctiflex (Depuis Avril 2026)",
+      "12,22,30,31,32,34,40,42,Noctibus (Septembre 2025 - Avril 2026)",
+      "12,12ex,22,32,34,37,40 (Janvier 2025 - Juillet 2025)",
+      "12,12ex,22,32 (Inconnu - Décembre 2024)",
+      "12,22,31,32,34 (Juillet 2025 - Août 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2017-12-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-27T09:35:20.479Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz OM936 - 299 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62850513134457",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2017-12-01",
+        "type": "operator_current",
+        "depot": "Cagny",
+        "event": "Exploitant actuel : Autocars Delcourt (Cagny) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "Autocars Delcourt"
+      },
+      {
+        "date": "2017-12-01",
+        "type": "operator_past",
+        "depot": "Giberville / Mondeville",
+        "event": "Ancien exploitant : Keolis Pays Normands • Giberville / Mondeville (Janvier 2018 - Décembre 2024)",
+        "period": "Janvier 2018 - Décembre 2024",
+        "operator": "Keolis Pays Normands"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.804+00:00",
+    "updated_at": "2026-12-27T09:35:20.479+00:00",
     "features": [],
     "vin": null
   },
@@ -12194,44 +12351,85 @@
     "id": "twisto_547",
     "number": "547",
     "brand": "Mercedes-Benz",
-    "model": "Citaro LE C2",
+    "model": "Mercedes-Benz Citaro LE C2",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
-    "operator": "Keolis Pays Normands",
-    "depot": "Mondeville",
-    "energy": "Diesel",
+    "operator": "Autocars Delcourt",
+    "depot": "Cagny",
+    "energy": "Diesel (Euro VI)",
     "status": "Actuel",
     "plate": "ES-408-TT",
-    "registration": "ES-408-TT (14)",
+    "registration": "ES-408-TT",
     "deliveryDate": "2017-12-01",
     "inServiceDate": "2017-12-01",
     "serviceDate": "2017-12-01",
-    "capacity": "105 passagers (29 assis)",
-    "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "capacity": "?",
+    "doors": 2,
+    "length": "12.17 m",
+    "livery": "Twisto 2019",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "12,22,32,34,42,Noctibus,Noctiflex (Depuis Avril 2026)",
+      "12,22,30,31,32,34,40,42,Noctibus (Septembre 2025 - Avril 2026)",
+      "12,12ex,22,32,34,37,40 (Janvier 2025 - Juillet 2025)",
+      "12,12ex,22,32 (Inconnu - Décembre 2024)",
+      "12,22,31,32,34 (Juillet 2025 - Août 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2025-09-01",
+        "event": "Livrée Viking Handball",
+        "period": "Inconnu - Septembre 2025"
+      },
+      {
+        "at": "2026-12-27T09:35:29.938Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz OM936 - 299 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62850513134456",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2017-12-01",
+        "type": "operator_current",
+        "depot": "Cagny",
+        "event": "Exploitant actuel : Autocars Delcourt (Cagny) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "Autocars Delcourt"
+      },
+      {
+        "date": "2017-12-01",
+        "type": "operator_past",
+        "depot": "Giberville / Mondeville",
+        "event": "Ancien exploitant : Keolis Pays Normands • Giberville / Mondeville (Janvier 2018 - Décembre 2024)",
+        "period": "Janvier 2018 - Décembre 2024",
+        "operator": "Keolis Pays Normands"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.134+00:00",
+    "updated_at": "2026-12-27T09:35:29.938+00:00",
     "features": [],
     "vin": null
   },
