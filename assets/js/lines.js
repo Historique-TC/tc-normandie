@@ -1837,7 +1837,36 @@ function renderLineModalBody(line) {
     ${line.history ? `<div><h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-2 flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i> Historique</h3><p class="text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800">${line.history}</p></div>` : ""}
     <div>
       <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3 flex items-center gap-2"><i data-lucide="list" class="w-4 h-4 text-emerald-600"></i> Véhicules référencés (${assigned.length})</h3>
-      ${assigned.length > 0 ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${assigned.map(v => `<div onclick="closeLineModal();openVehicleModal('${v.id}')" class="p-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer transition flex items-center justify-between group"><div><span class="font-bold text-xs text-slate-900 dark:text-white block group-hover:text-emerald-600">N&#176; ${v.number}</span><span class="text-[10px] text-slate-400 truncate block">${v.model}</span></div><i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600"></i></div>`).join("")}</div>` : `<p class="text-xs text-slate-400 italic">Aucun véhicule indexé pour cette ligne.</p>`}
+      ${assigned.length > 0 ? (() => {
+        const groups = {};
+        assigned.forEach(v => {
+          const groupKey = String(v.model || v.type || 'Autre modèle').trim();
+          if (!groups[groupKey]) groups[groupKey] = [];
+          groups[groupKey].push(v);
+        });
+        const sortedGroupKeys = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base', numeric: true }));
+        const sortByFleetNum = (a, b) => {
+          const na = parseInt(String(a.number || '').replace(/\D+/g, ''), 10);
+          const nb = parseInt(String(b.number || '').replace(/\D+/g, ''), 10);
+          if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+          return String(a.number || '').localeCompare(String(b.number || ''), 'fr', { numeric: true });
+        };
+        return `<div class="space-y-4">${sortedGroupKeys.map(key => {
+          const list = groups[key].slice().sort(sortByFleetNum);
+          const escKey = key.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          return `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between px-3 py-1.5 bg-slate-100/90 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
+                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <i data-lucide="bus" class="w-3.5 h-3.5 text-emerald-600"></i> ${escKey}
+                </span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-slate-700">${list.length}</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${list.map(v => `<div onclick="closeLineModal();openVehicleModal('${v.id}')" class="p-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer transition flex items-center justify-between group min-w-0"><div class="min-w-0"><span class="font-bold text-xs text-slate-900 dark:text-white block group-hover:text-emerald-600">N&#176; ${v.number}</span><span class="text-[10px] text-slate-400 truncate block">${v.model || v.type || ''}</span></div><i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 flex-shrink-0"></i></div>`).join("")}</div>
+            </div>
+          `;
+        }).join("")}</div>`;
+      })() : `<p class="text-xs text-slate-400 italic">Aucun véhicule indexé pour cette ligne.</p>`}
     </div>
   </div>`;
 }
