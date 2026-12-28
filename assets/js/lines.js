@@ -1758,11 +1758,19 @@ function renderLineModalBody(line) {
       <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800 leading-relaxed">${line.description || "Non renseigné."}</p>
     </div>
     <div>
-      <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3 flex items-center gap-2"><i data-lucide="bus" class="w-4 h-4 text-emerald-600"></i> Matériel Engagé</h3>
-      <div class="flex flex-wrap gap-2">${(() => {
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2"><i data-lucide="bus" class="w-4 h-4 text-emerald-600"></i> Matériel Engagé</h3>
+        ${(typeof isAdminAuthenticated === 'function' && isAdminAuthenticated() && (typeof hasAdminPermission !== 'function' || hasAdminPermission('line'))) ? `
+          <button type="button" onclick="toggleLineRollingStockQuickEditor('${String(line.id).replace(/'/g, "\\'")}')" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-[11px] font-bold flex items-center gap-1 transition">
+            <i data-lucide="pencil" class="w-3 h-3"></i> Choisir
+          </button>
+        ` : ''}
+      </div>
+      <div id="line-stock-display-${String(line.id).replace(/[^a-zA-Z0-9_-]/g, '')}" class="flex flex-wrap gap-2">${(() => {
         const stockList = parseLineRollingStock(line.rollingStock);
-        return (stockList.length > 0 ? stockList : ["Bus Standard"]).map(m => `<span class="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i> ${m}</span>`).join("");
+        return (stockList.length > 0 ? stockList : ["Non renseigné"]).map(m => `<span class="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 ${m === 'Non renseigné' ? 'text-slate-400 italic' : ''}"><i data-lucide="${m === 'Non renseigné' ? 'minus' : 'check'}" class="w-3.5 h-3.5 ${m === 'Non renseigné' ? 'text-slate-400' : 'text-emerald-500'}"></i> ${m}</span>`).join("");
       })()}</div>
+      <div id="line-stock-editor-${String(line.id).replace(/[^a-zA-Z0-9_-]/g, '')}" class="hidden mt-3 p-3.5 bg-slate-50 dark:bg-slate-800/70 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 space-y-2.5"></div>
     </div>
     ${(() => {
       const opMeta = (line.keyConnections && !Array.isArray(line.keyConnections) && typeof line.keyConnections === 'object')
@@ -1906,6 +1914,128 @@ function openPlanEditorForLine(lineId) {
     activeAdminTab = 'plan_editor';
     openAdminModal();
   }
+}
+
+let _quickStockSelection = [];
+let _quickStockLineId = null;
+
+function _getQuickStockOptions() {
+  if (typeof getAvailableRollingStockOptions === 'function') {
+    const base = getAvailableRollingStockOptions();
+    const out = [...base];
+    _quickStockSelection.forEach(item => {
+      if (item && !out.includes(item)) out.push(item);
+    });
+    return out;
+  }
+  const out = [
+    'Alstom Citadis 305 (Série 1000)',
+    'Iveco Urbanway 12 GNV',
+    'Iveco Urbanway 18 GNV',
+    'Iveco Crealis 18 GNV',
+    'Mercedes Citaro C2',
+    'Mercedes Citaro G C2',
+    'Heuliez GX 137',
+    'Heuliez GX 337',
+    'Bolloré Bluebus 6',
+    'Dietrich City 23',
+    'Iveco Crossway LE',
+    'Bus Standard (12m)',
+    'Bus Articulé (18m)',
+    'Midibus / Minibus'
+  ];
+  if (typeof fleetData !== 'undefined' && Array.isArray(fleetData)) {
+    fleetData.forEach(v => {
+      const m = v && v.model ? String(v.model).trim() : '';
+      if (m && !out.includes(m)) out.push(m);
+    });
+  }
+  _quickStockSelection.forEach(item => {
+    if (item && !out.includes(item)) out.push(item);
+  });
+  return out;
+}
+
+function _renderQuickStockEditorInner(safeId) {
+  const options = _getQuickStockOptions();
+  const chipsHtml = options.map((opt, idx) => {
+    const active = _quickStockSelection.includes(opt);
+    const esc = String(opt).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<button type="button" onclick="toggleQuickStockOption(${idx}, '${safeId}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'}">${active ? '✓ ' : '+ '}${esc}</button>`;
+  }).join('');
+
+  return `
+    <p class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Sélectionnez le matériel engagé sur cette ligne :</p>
+    <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">${chipsHtml}</div>
+    <div class="flex gap-2">
+      <input type="text" id="quick-stock-custom-${safeId}" placeholder="Ajouter un autre modèle / série..." class="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickCustomStock('${safeId}');}" />
+      <button type="button" onclick="addQuickCustomStock('${safeId}')" class="px-3 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition">+ Ajouter</button>
+    </div>
+    <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-200 dark:border-slate-700">
+      <button type="button" onclick="document.getElementById('line-stock-editor-${safeId}')?.classList.add('hidden')" class="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white">Annuler</button>
+      <button type="button" onclick="saveQuickLineRollingStock('${safeId}')" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">Enregistrer</button>
+    </div>
+  `;
+}
+
+function toggleLineRollingStockQuickEditor(lineId) {
+  const safeId = String(lineId).replace(/[^a-zA-Z0-9_-]/g, '');
+  const editor = document.getElementById(`line-stock-editor-${safeId}`);
+  if (!editor) return;
+  if (!editor.classList.contains('hidden') && _quickStockLineId === lineId) {
+    editor.classList.add('hidden');
+    return;
+  }
+  const line = (linesData || []).find(l => l.id === lineId || l.number === lineId);
+  if (!line) return;
+  _quickStockLineId = line.id;
+  _quickStockSelection = parseLineRollingStock(line.rollingStock);
+  editor.innerHTML = _renderQuickStockEditorInner(safeId);
+  editor.classList.remove('hidden');
+}
+
+function toggleQuickStockOption(idx, safeId) {
+  const options = _getQuickStockOptions();
+  const item = options[idx];
+  if (!item) return;
+  const pos = _quickStockSelection.indexOf(item);
+  if (pos >= 0) _quickStockSelection.splice(pos, 1);
+  else _quickStockSelection.push(item);
+  const editor = document.getElementById(`line-stock-editor-${safeId}`);
+  if (editor) editor.innerHTML = _renderQuickStockEditorInner(safeId);
+}
+
+function addQuickCustomStock(safeId) {
+  const input = document.getElementById(`quick-stock-custom-${safeId}`);
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val) return;
+  if (!_quickStockSelection.includes(val)) _quickStockSelection.push(val);
+  const editor = document.getElementById(`line-stock-editor-${safeId}`);
+  if (editor) editor.innerHTML = _renderQuickStockEditorInner(safeId);
+}
+
+async function saveQuickLineRollingStock(safeId) {
+  if (!_quickStockLineId) return;
+  const line = (linesData || []).find(l => l.id === _quickStockLineId);
+  if (!line) return;
+  line.rollingStock = [..._quickStockSelection];
+  line.updated_at = new Date().toISOString();
+  if (typeof safeCacheJsonToLocalStorage === 'function') {
+    safeCacheJsonToLocalStorage('histo14_lines_data_v3', linesData);
+  }
+  if (typeof saveLineToSupabase === 'function') {
+    await saveLineToSupabase(line);
+  }
+  const display = document.getElementById(`line-stock-display-${safeId}`);
+  if (display) {
+    const list = line.rollingStock.length > 0 ? line.rollingStock : ['Non renseigné'];
+    display.innerHTML = list.map(m => `<span class="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 ${m === 'Non renseigné' ? 'text-slate-400 italic' : ''}"><i data-lucide="${m === 'Non renseigné' ? 'minus' : 'check'}" class="w-3.5 h-3.5 ${m === 'Non renseigné' ? 'text-slate-400' : 'text-emerald-500'}"></i> ${m}</span>`).join('');
+    if (typeof lucide !== 'undefined') lucide.createIcons({ nodes: [display] });
+  }
+  document.getElementById(`line-stock-editor-${safeId}`)?.classList.add('hidden');
+  if (typeof renderLines === 'function') renderLines();
+  if (typeof showToast === 'function') showToast(`Matériel engagé de la ligne ${line.number} mis à jour !`);
 }
 
 window.addEventListener("DOMContentLoaded", initLines);

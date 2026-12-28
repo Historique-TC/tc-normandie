@@ -4556,6 +4556,22 @@ function getAvailableRollingStockOptions() {
     'Midibus / Minibus'
   ];
   const merged = [...defaults];
+  // Ajouter aussi les types de véhicules des presets admin et les modèles présents dans le parc
+  try {
+    const presets = typeof getAdminPresets === 'function' ? getAdminPresets() : null;
+    if (presets && Array.isArray(presets.vehicleTypes)) {
+      presets.vehicleTypes.forEach(t => {
+        const clean = String(t || '').trim();
+        if (clean && !merged.includes(clean)) merged.push(clean);
+      });
+    }
+    if (typeof fleetData !== 'undefined' && Array.isArray(fleetData)) {
+      fleetData.forEach(v => {
+        const m = v && v.model ? String(v.model).trim() : '';
+        if (m && !merged.includes(m)) merged.push(m);
+      });
+    }
+  } catch (e) {}
   (tempLineRollingStock || []).forEach(item => {
     if (item && !merged.includes(item)) merged.push(item);
   });
