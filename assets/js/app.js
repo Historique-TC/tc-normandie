@@ -9,17 +9,35 @@ let teamData = [];
 let teamChatData = [];
 let activeChatFilter = 'all';
 let currentActiveTab = 'fleet';
+let _movementsLoaded = false;
+let _newsLoaded = false;
+let _galleryLoaded = false;
+let _teamChatLoaded = false;
+
+function ensureTabDataLoaded(tabId) {
+  if (tabId === 'movements' && !_movementsLoaded) {
+    _movementsLoaded = true;
+    loadMovements();
+  } else if (tabId === 'news' && !_newsLoaded) {
+    _newsLoaded = true;
+    loadNews();
+  } else if (tabId === 'gallery' && !_galleryLoaded) {
+    _galleryLoaded = true;
+    loadGallery();
+  } else if (tabId === 'about' && !_teamChatLoaded) {
+    _teamChatLoaded = true;
+    loadTeamChat();
+  }
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initNavigation();
   initGlobalSearch();
   initKeyboardShortcuts();
-  loadMovements();
-  loadNews();
-  loadGallery();
   loadTeam();
-  loadTeamChat();
+  // Chargement à la demande : ne pas bloquer l'accueil avec 7 Mo de galerie / news !
+  ensureTabDataLoaded(currentActiveTab);
   if (typeof initSupabaseRealtimeCollab === 'function') {
     initSupabaseRealtimeCollab();
   }
@@ -307,6 +325,7 @@ function switchTab(tabId, updateHash = true) {
   updateDocumentSeoMeta(seoMeta.title, seoMeta.desc);
 
   updateHeroBannerForTab(currentActiveTab);
+  ensureTabDataLoaded(currentActiveTab);
 
   if (updateHash) {
     window.location.hash = tabId;

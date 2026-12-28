@@ -583,69 +583,134 @@ function renderPassengerInfoSectionHtml(vehicle) {
   `;
 }
 
-async function initFleet() {
-  try {
-    let loadedFromSupabase = false;
+let _fleetFullHydrationPromise = null;
 
-    // Tentative de chargement en direct depuis Supabase
-    if (typeof fetchFleetFromSupabase === 'function') {
-      try {
-        const sbData = await fetchFleetFromSupabase();
-        if (sbData && Array.isArray(sbData) && sbData.length > 0) {
-          fleetData = sbData.map(hydrateVehicleTechSpecs);
-          loadedFromSupabase = true;
-          console.info(`[TC Normandie] ${sbData.length} véhicules chargés depuis Supabase.`);
-          if (typeof safeCacheJsonToLocalStorage === 'function') {
-            safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
-          } else {
-            try { localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData)); } catch (e) {}
-          }
-        }
-      } catch (sbErr) {
-        console.warn('[TC Normandie] Supabase indisponible, utilisation du cache local:', sbErr);
-      }
-    }
+function mergeVehicleDetailsIntoFleet(sbFullData) {
+  if (!Array.isArray(sbFullData) || sbFullData.length === 0) return;
+  const existingMap = new Map((fleetData || []).map(v => [v.id, v]));
+  const merged = sbFullData.map(raw => {
+    const v = hydrateVehicleTechSpecs(raw);
+    v._detailsLoaded = true;
+    return v;
+  });
+  fleetData = merged;
 
-    if (!loadedFromSupabase) {
-      const FLEET_VERSION = "2026_v6_utf8_fix";
-      const storedVersion = localStorage.getItem('histo14_fleet_version');
-      if (storedVersion !== FLEET_VERSION) {
-        try { localStorage.removeItem('histo14_fleet_data'); } catch (e) {}
-        if (typeof safeSetLocalStorageItem === 'function') {
-          safeSetLocalStorageItem('histo14_fleet_version', FLEET_VERSION);
-        } else {
-          try { localStorage.setItem('histo14_fleet_version', FLEET_VERSION); } catch (e) {}
-        }
-        fleetData = [];
-      } else {
-        const localFleet = localStorage.getItem('histo14_fleet_data');
-        if (localFleet) {
-          try {
-            fleetData = JSON.parse(localFleet).map(hydrateVehicleTechSpecs);
-          } catch (e) {
-            console.warn('Erreur lecture localFleet:', e);
-          }
-        }
-      }
+  if (typeof safeCacheJsonToLocalStorage === 'function') {
+    safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
+  } else {
+    try { localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData)); } catch (e) {}
+  }
 
-      if (!fleetData || fleetData.length < 50) {
-        const response = await fetch('data/fleet.json?t=' + Date.now());
-        const rawJson = await response.json();
-        fleetData = Array.isArray(rawJson) ? rawJson.map(hydrateVehicleTechSpecs) : [];
-        if (typeof safeCacheJsonToLocalStorage === 'function') {
-          safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
-        } else {
-          try { localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData)); } catch (e) {}
-        }
-      }
-    }
-
-
+  // Ne rafraîchir que ce qui est nécessaire pour éviter le scintillement
+  const prevCount = existingMap.size;
+  if (prevCount !== fleetData.length || viewMode === 'grid') {
     updateFleetStats();
     updateNetworkCardCounts();
     populateDynamicNetworkFilters();
     populateSeriesDropdown();
     renderFleet();
+  }
+
+  // Si une fiche véhicule est actuellement ouverte, la rafraîchir avec la photo/historique complet
+  const modal = document.getElementById('vehicle-modal');
+  if (modal && !modal.classList.contains('hidden') && modal.dataset.vehicleId) {
+    const openId = modal.dataset.vehicleId;
+    if (fleetData.some(v => v.id === openId)) {
+      openVehicleModal(openId, true);
+    }
+  }
+}
+
+function hydrateFullFleetInBackground() {
+  if (_fleetFullHydrationPromise) return _fleetFullHydrationPromise;
+  if (typeof fetchFleetFromSupabase !== 'function') return Promise.resolve();
+  _fleetFullHydrationPromise = (async () => {
+    try {
+      const sbData = await fetchFleetFromSupabase();
+      if (sbData && Array.isArray(sbData) && sbData.length > 0) {
+        mergeVehicleDetailsIntoFleet(sbData);
+        console.info(`[TC Normandie] ${sbData.length} véhicules complets synchronisés en arrière-plan.`);
+      }
+    } catch (e) {
+      console.warn('[TC Normandie] Synchronisation complète en arrière-plan échouée:', e);
+    }
+  })();
+  return _fleetFullHydrationPromise;
+}
+
+async function initFleet() {
+  try {
+    const FLEET_VERSION = "2026_v6_utf8_fix";
+    const storedVersion = localStorage.getItem('histo14_fleet_version');
+    if (storedVersion !== FLEET_VERSION) {
+      try { localStorage.removeItem('histo14_fleet_data'); } catch (e) {}
+      if (typeof safeSetLocalStorageItem === 'function') {
+        safeSetLocalStorageItem('histo14_fleet_version', FLEET_VERSION);
+      } else {
+        try { localStorage.setItem('histo14_fleet_version', FLEET_VERSION); } catch (e) {}
+      }
+      fleetData = [];
+    } else {
+      const localFleet = localStorage.getItem('histo14_fleet_data');
+      if (localFleet) {
+        try {
+          const parsed = JSON.parse(localFleet);
+          if (Array.isArray(parsed) && parsed.length >= 50) {
+            fleetData = parsed.map(hydrateVehicleTechSpecs);
+          }
+        } catch (e) {
+          console.warn('Erreur lecture localFleet:', e);
+        }
+      }
+    }
+
+    let renderedImmediately = false;
+    if (Array.isArray(fleetData) && fleetData.length >= 50) {
+      // Affichage instantané depuis le cache local (0 ms)
+      updateFleetStats();
+      updateNetworkCardCounts();
+      populateDynamicNetworkFilters();
+      populateSeriesDropdown();
+      renderFleet();
+      renderedImmediately = true;
+    } else if (typeof fetchFleetMetaFromSupabase === 'function') {
+      // Premier chargement : métadonnées légères (~225 Ko / ~180 ms au lieu de 7 Mo)
+      try {
+        const metaData = await fetchFleetMetaFromSupabase();
+        if (metaData && Array.isArray(metaData) && metaData.length > 0) {
+          fleetData = metaData.map(v => {
+            const hv = hydrateVehicleTechSpecs(v);
+            hv._detailsLoaded = false;
+            return hv;
+          });
+          console.info(`[TC Normandie] ${metaData.length} véhicules (métadonnées rapides) affichés.`);
+          updateFleetStats();
+          updateNetworkCardCounts();
+          populateDynamicNetworkFilters();
+          populateSeriesDropdown();
+          renderFleet();
+          renderedImmediately = true;
+        }
+      } catch (metaErr) {
+        console.warn('[TC Normandie] Chargement rapide Supabase indisponible:', metaErr);
+      }
+    }
+
+    if (!renderedImmediately) {
+      const response = await fetch('data/fleet.json?t=' + Date.now());
+      const rawJson = await response.json();
+      fleetData = Array.isArray(rawJson) ? rawJson.map(hydrateVehicleTechSpecs) : [];
+      if (typeof safeCacheJsonToLocalStorage === 'function') {
+        safeCacheJsonToLocalStorage('histo14_fleet_data', fleetData);
+      } else {
+        try { localStorage.setItem('histo14_fleet_data', JSON.stringify(fleetData)); } catch (e) {}
+      }
+      updateFleetStats();
+      updateNetworkCardCounts();
+      populateDynamicNetworkFilters();
+      populateSeriesDropdown();
+      renderFleet();
+    }
 
     // Check URL parameters for direct vehicle deep-linking (e.g. ?bus=5220 or ?network=Twisto)
     const urlParams = new URLSearchParams(window.location.search);
@@ -661,6 +726,11 @@ async function initFleet() {
         openVehicleModal(targetVehicle.id);
       }
     }
+
+    // Synchronisation des photos & historiques complets en arrière-plan (sans bloquer l'affichage)
+    setTimeout(() => {
+      hydrateFullFleetInBackground();
+    }, 50);
   } catch (error) {
     console.error('Erreur lors du chargement du parc:', error);
     document.getElementById('fleet-container').innerHTML = `
@@ -1175,7 +1245,7 @@ function renderVehicleNaotc(vehicles) {
                 <tr>
                   <th>N° Parc</th>
                   <th>Immatriculation</th>
-                  <th>Mise en service</th>
+                  <th>Mise en circulation</th>
                   <th>Exploitant</th>
                   <th>Dépôt</th>
                   <th>Statut</th>
@@ -1357,7 +1427,7 @@ function renderVehicleTable(vehicles) {
             <th class="py-3 px-2.5 whitespace-nowrap">Type</th>
             <th class="py-3 px-2.5 whitespace-nowrap">Immat.</th>
             <th class="py-3 px-2.5 whitespace-nowrap">Énergie</th>
-            <th class="py-3 px-2.5 whitespace-nowrap">Mise en service</th>
+            <th class="py-3 px-2.5 whitespace-nowrap">Mise en circulation</th>
             <th class="py-3 px-2.5 whitespace-nowrap">Statut</th>
             <th class="py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">Actions</th>
           </tr>
@@ -1440,11 +1510,26 @@ function renderLicensePlate(plate) {
   `;
 }
 
-function openVehicleModal(id) {
+function openVehicleModal(id, skipLazyFetch = false) {
   const filtered = getFilteredFleet();
   currentVehicleIndex = filtered.findIndex(v => v.id === id);
   const vehicle = fleetData.find(v => v.id === id);
   if (!vehicle) return;
+
+  // Charger photo & historique de ce véhicule à la demande si pas encore synchronisés
+  if (!skipLazyFetch && !vehicle._detailsLoaded && typeof fetchVehicleDetailsFromSupabase === 'function' && (!vehicle.photo || !Array.isArray(vehicle.history))) {
+    fetchVehicleDetailsFromSupabase(vehicle.id).then(details => {
+      if (!details) return;
+      vehicle.photo = details.photo || '';
+      vehicle.history = details.history || [];
+      vehicle._detailsLoaded = true;
+      hydrateVehicleTechSpecs(vehicle);
+      const modalEl = document.getElementById('vehicle-modal');
+      if (modalEl && !modalEl.classList.contains('hidden') && modalEl.dataset.vehicleId === String(vehicle.id)) {
+        openVehicleModal(vehicle.id, true);
+      }
+    });
+  }
 
   const modal = document.getElementById('vehicle-modal');
   const modalContent = document.getElementById('vehicle-modal-content');
@@ -1607,7 +1692,7 @@ function openVehicleModal(id) {
             ` : '';
           })()}
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
-            <span class="text-xs text-slate-400 block mb-0.5">Mise en service</span>
+            <span class="text-xs text-slate-400 block mb-0.5">Mise en circulation</span>
             <div class="flex flex-wrap items-baseline gap-1.5">
               <span class="font-bold text-sm text-slate-800 dark:text-slate-200">${formatDate(svcDate)}</span>
               ${vehAge ? `<span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">(${vehAge})</span>` : ''}

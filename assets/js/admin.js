@@ -2028,7 +2028,13 @@ function getVehicleFormHtml(editId = null, presets = null) {
                 : (v.photoAuthor || tempMainPhotoMeta.author || ''))
             : '';
           return `
-            <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border-2 border-emerald-500/60 dark:border-emerald-500/50 space-y-2.5 shadow-sm">
+              <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">
+                  <i data-lucide="star" class="w-3 h-3 fill-emerald-500 text-emerald-500"></i> Photo principale actuelle
+                </span>
+                <span class="text-[10px] text-slate-400">Cliquez sur l'étoile d'une photo ci-dessous pour la mettre en principale</span>
+              </div>
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 <div class="sm:col-span-5">
                   <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Photo principale (optionnelle — URL, PC ou vide)</label>
@@ -3551,9 +3557,14 @@ function renderExtraPhotosRowsHtml() {
         <input type="text" value="${escapeMagAttr(p.author || '')}" oninput="updateExtraPhotoField(${idx}, 'author', this.value)" placeholder="© Photographe" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
         <input type="text" value="${escapeMagAttr(p.line || '')}" oninput="updateExtraPhotoField(${idx}, 'line', this.value)" placeholder="Ligne (ex: 1)" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
         <input type="date" value="${escapeMagAttr(p.date || '')}" oninput="updateExtraPhotoField(${idx}, 'date', this.value)" class="sm:col-span-2 px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-        <button type="button" onclick="removeExtraPhotoRow(${idx})" class="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 transition flex items-center justify-center" title="Supprimer">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-        </button>
+        <div class="sm:col-span-1 flex items-center justify-center gap-0.5">
+          <button type="button" onclick="setExtraPhotoAsMain(${idx})" class="p-1.5 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg transition flex items-center justify-center" title="Définir comme photo principale">
+            <i data-lucide="star" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" onclick="removeExtraPhotoRow(${idx})" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition flex items-center justify-center" title="Supprimer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
         <input type="text" list="presets-networks-list" value="${escapeMagAttr(p.network || '')}" oninput="updateExtraPhotoField(${idx}, 'network', this.value)" placeholder="Réseau (optionnel)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
@@ -3579,6 +3590,62 @@ function addExtraPhotoRow() {
 function removeExtraPhotoRow(idx) {
   tempVehicleExtraPhotos.splice(idx, 1);
   refreshExtraPhotosRows();
+}
+
+function setExtraPhotoAsMain(idx) {
+  const extra = tempVehicleExtraPhotos && tempVehicleExtraPhotos[idx];
+  if (!extra) return;
+  if (!extra.url || !String(extra.url).trim()) {
+    if (typeof showToast === 'function') showToast('Ajoutez d\'abord une image ou URL avant de la définir comme principale.');
+    return;
+  }
+
+  const photoInput = document.getElementById('adm-photo');
+  const authorInput = document.getElementById('adm-author');
+  const lineInput = document.getElementById('adm-photo-line');
+  const dateInput = document.getElementById('adm-photo-date');
+  const netInput = document.getElementById('adm-photo-network');
+  const infoInput = document.getElementById('adm-photo-info');
+  const preview = document.getElementById('adm-photo-preview');
+
+  const prevMain = {
+    url: (photoInput?.value || '').trim(),
+    author: (authorInput?.value || '').trim(),
+    line: (lineInput?.value || '').trim(),
+    date: (dateInput?.value || '').trim(),
+    network: (netInput?.value || '').trim(),
+    info: (infoInput?.value || '').trim()
+  };
+
+  const nextMain = {
+    url: (extra.url || '').trim(),
+    author: (extra.author || '').trim(),
+    line: (extra.line || '').trim(),
+    date: normalizeDateInputValue(extra.date || ''),
+    network: (extra.network || '').trim(),
+    info: (extra.info || '').trim()
+  };
+
+  // Remplacer la photo supplémentaire par l'ancienne photo principale (ou la retirer si l'ancienne était vide)
+  if (prevMain.url && !prevMain.url.includes('no-photo-bus-tram.jpg')) {
+    tempVehicleExtraPhotos[idx] = prevMain;
+  } else {
+    tempVehicleExtraPhotos.splice(idx, 1);
+  }
+
+  if (photoInput) photoInput.value = nextMain.url;
+  if (authorInput) authorInput.value = nextMain.author;
+  if (lineInput) lineInput.value = nextMain.line;
+  if (dateInput) dateInput.value = nextMain.date;
+  if (netInput) netInput.value = nextMain.network;
+  if (infoInput) infoInput.value = nextMain.info;
+
+  if (preview) {
+    preview.innerHTML = `<img src="${nextMain.url}" class="w-full h-full object-cover" />`;
+  }
+
+  refreshExtraPhotosRows();
+  if (typeof showToast === 'function') showToast('★ Photo définie comme photo principale ! Pensez à enregistrer.');
 }
 
 function updateExtraPhotoField(idx, field, value) {

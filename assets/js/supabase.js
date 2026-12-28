@@ -114,7 +114,7 @@ const _WIN1252_REVERSE = {
 const _UTF8_STRICT_DECODER = (typeof TextDecoder !== 'undefined') ? new TextDecoder('utf-8', { fatal: true }) : null;
 
 function fixMojibakeString(str) {
-  if (typeof str !== 'string' || !str || !/[\u00C2\u00C3\u00E2\u00F0]/.test(str) || !_UTF8_STRICT_DECODER) {
+  if (typeof str !== 'string' || !str || str.startsWith('data:') || !/[\u00C2\u00C3\u00E2\u00F0]/.test(str) || !_UTF8_STRICT_DECODER) {
     return str;
   }
   const cpClass = '[\\u0080-\\u00BF\\u20AC\\u201A\\u0192\\u201E\\u2026\\u2020\\u2021\\u02C6\\u2030\\u0160\\u2039\\u0152\\u017D\\u2018\\u2019\\u201C\\u201D\\u2022\\u2013\\u2014\\u02DC\\u2122\\u0161\\u203A\\u0153\\u017E\\u0178]';
@@ -151,6 +151,49 @@ function sanitizeObjectMojibake(val) {
 /* =========================================================================
    1. CHARGEMENT DES DONNÉES (FETCH AVEC RETOUR EN CAS DE SUCCÈS)
    ========================================================================= */
+
+const FLEET_META_COLUMNS = 'id,network,operator,number,brand,model,type,gabarit,energy,status,livery,depot,plate,registration,vin,deliveryDate,inServiceDate,serviceDate,length,doors,capacity,lines,equipments,features,notes,updated_at,created_at';
+
+async function fetchFleetMetaFromSupabase() {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb
+      .from('vehicles')
+      .select(FLEET_META_COLUMNS)
+      .range(0, 9999);
+    if (!error && Array.isArray(data)) {
+      return data.map(sanitizeObjectMojibake);
+    }
+    if (error) {
+      console.warn('[Supabase] fetchFleetMeta error:', error.message);
+    }
+  } catch (err) {
+    console.warn('[Supabase] fetchFleetMeta exception:', err);
+  }
+  return null;
+}
+
+async function fetchVehicleDetailsFromSupabase(vehicleId) {
+  const sb = getSupabase();
+  if (!sb || !vehicleId) return null;
+  try {
+    const { data, error } = await sb
+      .from('vehicles')
+      .select('id,photo,history')
+      .eq('id', vehicleId)
+      .maybeSingle();
+    if (!error && data) {
+      return sanitizeObjectMojibake(data);
+    }
+  } catch (err) {
+    console.warn('[Supabase] fetchVehicleDetails exception:', err);
+  }
+  return null;
+}
+
+window.fetchFleetMetaFromSupabase = fetchFleetMetaFromSupabase;
+window.fetchVehicleDetailsFromSupabase = fetchVehicleDetailsFromSupabase;
 
 async function fetchFleetFromSupabase() {
   const sb = getSupabase();
