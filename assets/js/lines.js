@@ -1590,8 +1590,20 @@ function renderLineModalBody(line) {
     ? `${rc.yBranchStops1[rc.yBranchStops1.length - 1] || ''} / ${rc.yBranchStops2[rc.yBranchStops2.length - 1] || ''}`.replace(/^\s*\/\s*|\s*\/\s*$/g, '')
     : stops[stops.length - 1];
 
-  const assigned = (typeof fleetData !== "undefined" ? fleetData : []).filter(v =>
-    v.lines && v.lines.some(l => {
+  const archiveMeta = getLineArchiveMeta(line);
+
+  const assigned = (typeof fleetData !== "undefined" ? fleetData : []).filter(v => {
+    if (!v || !Array.isArray(v.lines)) return false;
+    // Sur une ligne actuelle, ne garder que les véhicules actifs avec une affectation actuelle (pas ancienne)
+    if (!archiveMeta.archived && typeof isVehicleActiveStatus === 'function' && !isVehicleActiveStatus(v.status)) {
+      return false;
+    }
+    const metaItems = typeof getVehicleLineAssignmentsMeta === 'function' ? getVehicleLineAssignmentsMeta(v) : [];
+    return v.lines.some((l, lIdx) => {
+      const meta = metaItems[lIdx];
+      const isPast = (typeof isPastLineAssignment === 'function' && isPastLineAssignment(l))
+        || (meta && meta.status === 'past');
+      if (!archiveMeta.archived && isPast) return false;
       const raw = (typeof formatLineAssignmentLabel === 'function' ? formatLineAssignmentLabel(l) : String(l || '')).trim();
       const base = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
       const tokens = base.split(/[,/]+/).map(t => t.trim().toLowerCase()).filter(Boolean);
@@ -1603,14 +1615,13 @@ function renderLineModalBody(line) {
         t === ('ligne ' + numLow) ||
         t === ('liane ' + numLow)
       );
-    })
-  );
+    });
+  });
 
   const icon = isTram ? "tram-front" : "bus";
   const isVertical = lineOrientation === "vertical";
   const planHtml = isVertical ? renderNaotcPlanVertical(line, stops) : renderNaotcPlan(line, stops);
 
-  const archiveMeta = getLineArchiveMeta(line);
   const replacementInfo = archiveMeta.archived ? resolveReplacementLine(line) : { type: 'unknown' };
   const replacementBannerHtml = (() => {
     if (replacementInfo.type === 'line') {
@@ -1851,18 +1862,25 @@ function renderLineModalBody(line) {
           if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
           return String(a.number || '').localeCompare(String(b.number || ''), 'fr', { numeric: true });
         };
-        return `<div class="space-y-4">${sortedGroupKeys.map(key => {
+        return `<div class="space-y-2.5">${sortedGroupKeys.map((key, gIdx) => {
           const list = groups[key].slice().sort(sortByFleetNum);
           const escKey = key.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const safeLineId = String(line.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+          const panelId = `line-veh-group-${safeLineId}-${gIdx}`;
+          const chevId = `line-veh-chev-${safeLineId}-${gIdx}`;
           return `
-            <div class="space-y-2">
-              <div class="flex items-center justify-between px-3 py-1.5 bg-slate-100/90 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
-                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                  <i data-lucide="bus" class="w-3.5 h-3.5 text-emerald-600"></i> ${escKey}
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900">
+              <button type="button" onclick="const p=document.getElementById('${panelId}');const c=document.getElementById('${chevId}');if(p){const hidden=p.classList.toggle('hidden');if(c)c.style.transform=hidden?'rotate(0deg)':'rotate(180deg)';}" class="w-full flex items-center justify-between px-3.5 py-2.5 bg-slate-100/90 dark:bg-slate-800/80 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 transition text-left">
+                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2 min-w-0">
+                  <i data-lucide="bus" class="w-3.5 h-3.5 text-emerald-600 flex-shrink-0"></i>
+                  <span class="truncate">${escKey}</span>
                 </span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-slate-700">${list.length}</span>
-              </div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${list.map(v => `<div onclick="closeLineModal();openVehicleModal('${v.id}')" class="p-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer transition flex items-center justify-between group min-w-0"><div class="min-w-0"><span class="font-bold text-xs text-slate-900 dark:text-white block group-hover:text-emerald-600">N&#176; ${v.number}</span><span class="text-[10px] text-slate-400 truncate block">${v.model || v.type || ''}</span></div><i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 flex-shrink-0"></i></div>`).join("")}</div>
+                <span class="flex items-center gap-2 flex-shrink-0">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 border border-slate-200 dark:border-slate-700">${list.length}</span>
+                  <i id="${chevId}" data-lucide="chevron-down" class="w-4 h-4 text-slate-500 transition-transform duration-200"></i>
+                </span>
+              </button>
+              <div id="${panelId}" class="hidden p-2.5 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-3 gap-2">${list.map(v => `<div onclick="closeLineModal();openVehicleModal('${v.id}')" class="p-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer transition flex items-center justify-between group min-w-0"><div class="min-w-0"><span class="font-bold text-xs text-slate-900 dark:text-white block group-hover:text-emerald-600">N&#176; ${v.number}</span><span class="text-[10px] text-slate-400 truncate block">${v.model || v.type || ''}</span></div><i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 group-hover:text-emerald-600 flex-shrink-0"></i></div>`).join("")}</div>
             </div>
           `;
         }).join("")}</div>`;
