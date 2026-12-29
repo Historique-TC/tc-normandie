@@ -1177,8 +1177,10 @@ foreach ($rec in $vehicleRecords) {
   $sitemapLines.Add('    <changefreq>weekly</changefreq>')
   $sitemapLines.Add("    <priority>$prio</priority>")
   if ($media -and $media.Count -gt 0) {
+    $imgType = if ($v.type -match 'Tramway') { 'tramway' } elseif ($v.type -match 'Autocar|Car') { 'autocar' } elseif ($v.type -match 'Minibus|Navette') { 'minibus' } else { 'bus' }
+    $imgCity = Get-NetworkCityHint $rec.NetShort
     foreach ($m in $media) {
-      $caption = "Photo $($rec.NetShort) N° $($v.number) — $($v.model)"
+      $caption = "Photo $imgType $($rec.NetShort) N° $($v.number)$imgCity — $($v.model)"
       $sitemapLines.Add('    <image:image>')
       $sitemapLines.Add("      <image:loc>$(Escape-Xml $m.AbsUrl)</image:loc>")
       $sitemapLines.Add("      <image:title>$(Escape-Xml $caption)</image:title>")
