@@ -932,24 +932,38 @@
 
   <!-- SEO Semantic Directory Summary (Indexable Static Content for Search Engines) -->
   <section aria-label="Présentation des réseaux normands référencés" class="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 mt-6">
-    <div class="bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 text-xs text-slate-600 dark:text-slate-400 grid grid-cols-1 md:grid-cols-3 gap-5">
-      <div>
-        <h2 class="font-extrabold text-slate-800 dark:text-slate-200 text-sm mb-1.5">État de parc Twisto (Caen la mer)</h2>
-        <p class="leading-relaxed">
-          Consultez le parc complet des bus et tramways du réseau <strong>Twisto</strong> (Keolis Caen la mer) : tramways <strong>Alstom Citadis 302</strong> et 305, <strong>Iveco Urbanway 12 &amp; 18 GNV</strong>, <strong>Crealis</strong>, <strong>Heuliez GX 337 / GX 437</strong>, <strong>Mercedes-Benz Citaro</strong>, minibus électriques et véhicules réformés ou transférés.
-        </p>
+    <div class="bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 text-xs text-slate-600 dark:text-slate-400 grid grid-cols-1 md:grid-cols-3 gap-6 shadow-sm">
+      <div class="flex flex-col justify-between gap-2">
+        <div>
+          <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm mb-1.5 flex items-center gap-2">
+            <img src="assets/img/twisto-icon.svg" alt="" class="w-4 h-4 object-contain" aria-hidden="true" />
+            État de parc Twisto (Caen la mer)
+          </h2>
+          <p class="leading-relaxed">
+            Consultez l'état de parc complet des bus et tramways du réseau <strong>Twisto</strong> (<strong>RD Caen la Mer</strong>, Autocars Delcourt &amp; Keolis Pays Normands) : 36 tramways <strong>Alstom Citadis 305</strong>, <strong>Mercedes-Benz Citaro C2 / G C2 / NGT Hybride</strong>, <strong>Scania Citywide LF &amp; LFA II GNV</strong>, <strong>Irisbus Crealis</strong>, <strong>Heuliez GX</strong>, <strong>Iveco Crossway LE</strong>, <strong>Bolloré Bluebus 6</strong>, <strong>Dietrich City 23</strong> et véhicules réformés ou transférés.
+          </p>
+        </div>
+        <a href="parc/twisto.html" class="inline-flex items-center gap-1 font-bold text-[#00547f] dark:text-sky-400 hover:underline mt-1">Voir le parc Twisto &rarr;</a>
       </div>
-      <div>
-        <h2 class="font-extrabold text-slate-800 dark:text-slate-200 text-sm mb-1.5">Réseaux Astuce, LiA &amp; Nomad Car</h2>
-        <p class="leading-relaxed">
-          Suivez les états de parc, numéros de châssis, immatriculations, dépôts et mutations des réseaux normands : <strong>Astuce (Métropole Rouen Normandie)</strong>, <strong>LiA (Le Havre Seine Métropole)</strong> et les autocars régionaux <strong>Nomad Car Normandie</strong>.
-        </p>
+
+      <div class="flex flex-col justify-between gap-2 md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6">
+        <div>
+          <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm mb-1.5">Réseaux Astuce, LiA, Nomad &amp; Fil Bleu</h2>
+          <p class="leading-relaxed">
+            Suivez les états de parc, numéros de châssis (VIN), immatriculations, motorisations, dépôts et mutations des réseaux normands et partenaires : <strong>Astuce (Métropole Rouen Normandie)</strong>, <strong>LiA (Le Havre Seine Métropole)</strong>, les autocars régionaux <strong>Nomad Car Normandie</strong> ainsi que <strong>Fil Bleu (Tours)</strong>.
+          </p>
+        </div>
+        <a href="parc/" class="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400 hover:underline mt-1">Tous les états de parc &rarr;</a>
       </div>
-      <div>
-        <h2 class="font-extrabold text-slate-800 dark:text-slate-200 text-sm mb-1.5">Plans de lignes, Mouvements &amp; Archives</h2>
-        <p class="leading-relaxed">
-          Explorez les plans thermomètres interactifs des lignes <strong>T1, T2, T3</strong>, <strong>Lianes 1 à 4</strong>, lignes urbaines, périurbaines et scolaires, les anciennes lignes archivées, les mouvements de parc (livraisons, transferts, réformes) et la photothèque des spotteurs.
-        </p>
+
+      <div class="flex flex-col justify-between gap-2 md:border-l md:border-slate-100 md:dark:border-slate-800 md:pl-6">
+        <div>
+          <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm mb-1.5">Plans de lignes, Mouvements &amp; Archives</h2>
+          <p class="leading-relaxed">
+            Explorez les plans thermomètres interactifs (dont les tracés en <strong>Y</strong>) des lignes <strong>T1, T2, T3</strong>, <strong>Lianes</strong>, urbaines, périurbaines et scolaires, les anciennes lignes archivées, les mouvements de parc (livraisons, transferts, réformes) et la galerie collaborative des spotteurs.
+          </p>
+        </div>
+        <a href="lignes/" class="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400 hover:underline mt-1">Explorer les plans de lignes &rarr;</a>
       </div>
     </div>
   </section>
@@ -1065,6 +1079,7 @@
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Dernière</span>
           </div>
           <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-violet-600 dark:text-violet-400">[SEO]</span> Mise à jour du bloc de présentation des réseaux avec les vraies données du parc (<strong>RD Caen la Mer</strong>, <strong>Alstom Citadis 305</strong>, <strong>Scania Citywide GNV</strong>, <strong>Fil Bleu Tours</strong> et liens directs vers les parcs et lignes).</li>
             <li><span class="font-bold text-sky-600 dark:text-sky-400">[Design]</span> Refonte des cartes véhicules (vue <em>Cartes</em>) : badges de lignes aux <strong>vraies couleurs officielles</strong>, suppression du défilement horizontal et meilleur alignement de la ligne <em>Lignes / Détails</em>.</li>
             <li><span class="font-bold text-sky-600 dark:text-sky-400">[Design]</span> Logos vectoriels officiels ajoutés sur les cartes réseau : <strong>Twisto</strong>, <strong>Astuce</strong>, <strong>LiA</strong> et <strong>Nomad Car</strong>.</li>
             <li><span class="font-bold text-sky-600 dark:text-sky-400">[Design]</span> Couleurs officielles de chaque réseau appliquées sur les filtres actifs, les bordures de cartes et les badges des fiches véhicules (<em>Twisto #00547f, Astuce #dd0071, LiA #1d1d1b, Nomad #ef434d, Fil Bleu #31357D</em>).</li>
