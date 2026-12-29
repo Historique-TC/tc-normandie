@@ -957,53 +957,281 @@
   <!-- ========================================================================= -->
   <!-- FOOTER                                                                    -->
   <!-- ========================================================================= -->
-  <footer class="bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800/80 py-10 mt-10 text-slate-500 text-xs">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-      
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xs">
-          TCN
-        </div>
-        <div>
-          <p class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            TC Normandie
-            <svg class="w-4 h-3 rounded-[2px] border border-red-900/20 inline-block flex-shrink-0" viewBox="0 0 36 24" aria-hidden="true">
-              <rect width="36" height="24" rx="3" fill="#D41C1C"/>
-              <g transform="translate(7,1.5)">
-                <path d="M18.5 5.5 C21.5 4.8 22 1.8 19 1.8 C17.6 1.8 17.5 3.1 18.5 3.3" fill="none" stroke="#FACC15" stroke-width="1.3" stroke-linecap="round"/>
-                <path d="M5 4.2 C6 2.8 8 3 8.5 4.3 L16 4.1 C17.5 4.1 18.2 5.2 17.8 6.4 L16.2 6.6 L17.3 9 L15.8 9 L14.7 6.8 L10 6.8 L11 9 L9.5 9 L8.5 6.8 L7 6.8 L6 9 L4.6 9 L5.6 6.5 C4.2 6.2 3.8 5 5 4.2 Z" fill="#FACC15"/>
-                <circle cx="5.2" cy="4.3" r="1.7" fill="#FACC15"/>
-              </g>
-              <g transform="translate(7,12)">
-                <path d="M18.5 5.5 C21.5 4.8 22 1.8 19 1.8 C17.6 1.8 17.5 3.1 18.5 3.3" fill="none" stroke="#FACC15" stroke-width="1.3" stroke-linecap="round"/>
-                <path d="M5 4.2 C6 2.8 8 3 8.5 4.3 L16 4.1 C17.5 4.1 18.2 5.2 17.8 6.4 L16.2 6.6 L17.3 9 L15.8 9 L14.7 6.8 L10 6.8 L11 9 L9.5 9 L8.5 6.8 L7 6.8 L6 9 L4.6 9 L5.6 6.5 C4.2 6.2 3.8 5 5 4.2 Z" fill="#FACC15"/>
-                <circle cx="5.2" cy="4.3" r="1.7" fill="#FACC15"/>
-              </g>
-            </svg>
-            — Version 2.0 (2026)
+  <footer class="bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800/80 pt-10 pb-8 mt-10 text-slate-500 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-8 border-b border-slate-200/80 dark:border-slate-800/80">
+        <!-- Col 1: Brand & Version -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-xs shadow-sm flex-shrink-0">
+              TCN
+            </div>
+            <div>
+              <p class="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                TC Normandie
+                <svg class="w-4 h-3 rounded-[2px] border border-red-900/20 inline-block flex-shrink-0" viewBox="0 0 36 24" aria-hidden="true">
+                  <rect width="36" height="24" rx="3" fill="#D41C1C"/>
+                  <g transform="translate(7,1.5)">
+                    <path d="M18.5 5.5 C21.5 4.8 22 1.8 19 1.8 C17.6 1.8 17.5 3.1 18.5 3.3" fill="none" stroke="#FACC15" stroke-width="1.3" stroke-linecap="round"/>
+                    <path d="M5 4.2 C6 2.8 8 3 8.5 4.3 L16 4.1 C17.5 4.1 18.2 5.2 17.8 6.4 L16.2 6.6 L17.3 9 L15.8 9 L14.7 6.8 L10 6.8 L11 9 L9.5 9 L8.5 6.8 L7 6.8 L6 9 L4.6 9 L5.6 6.5 C4.2 6.2 3.8 5 5 4.2 Z" fill="#FACC15"/>
+                    <circle cx="5.2" cy="4.3" r="1.7" fill="#FACC15"/>
+                  </g>
+                  <g transform="translate(7,12)">
+                    <path d="M18.5 5.5 C21.5 4.8 22 1.8 19 1.8 C17.6 1.8 17.5 3.1 18.5 3.3" fill="none" stroke="#FACC15" stroke-width="1.3" stroke-linecap="round"/>
+                    <path d="M5 4.2 C6 2.8 8 3 8.5 4.3 L16 4.1 C17.5 4.1 18.2 5.2 17.8 6.4 L16.2 6.6 L17.3 9 L15.8 9 L14.7 6.8 L10 6.8 L11 9 L9.5 9 L8.5 6.8 L7 6.8 L6 9 L4.6 9 L5.6 6.5 C4.2 6.2 3.8 5 5 4.2 Z" fill="#FACC15"/>
+                    <circle cx="5.2" cy="4.3" r="1.7" fill="#FACC15"/>
+                  </g>
+                </svg>
+              </p>
+              <p class="text-[11px] text-slate-400">Passion Transports Normandie</p>
+            </div>
+          </div>
+          <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+            Base de données collaborative des états de parc, plans de lignes et archives photo des réseaux normands : Twisto, Astuce, LiA &amp; Nomad Car.
           </p>
-          <p class="text-[11px] text-slate-400">Passion Transports Normandie • Twisto • Astuce • LiA • Nomad</p>
+          <button type="button" onclick="openInfoModal('changelog')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            v2.4 — Voir les nouveautés
+          </button>
+        </div>
+
+        <!-- Col 2: Parcs & Lignes -->
+        <div>
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-3">Parcs &amp; Lignes</h3>
+          <ul class="space-y-2 font-semibold">
+            <li><a href="parc/twisto.html" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">État de parc Twisto</a></li>
+            <li><a href="parc/" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Tous les Parcs</a></li>
+            <li><a href="lignes/" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Plans de Lignes</a></li>
+            <li><a href="vehicules/" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Annuaire Fiches</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Communauté -->
+        <div>
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-3">Communauté</h3>
+          <ul class="space-y-2 font-semibold">
+            <li><a href="?tab=movements" onclick="switchTab('movements'); return false;" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Mouvements de parc</a></li>
+            <li><a href="?tab=news" onclick="switchTab('news'); return false;" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Le MAG</a></li>
+            <li><a href="?tab=gallery" onclick="switchTab('gallery'); return false;" class="text-emerald-600 dark:text-emerald-400 hover:underline transition">Contribuer (Photos)</a></li>
+            <li><a href="?tab=about" onclick="switchTab('about'); return false;" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">L'Équipe &amp; Contact</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Informations & Légal -->
+        <div>
+          <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-3">Informations &amp; Légal</h3>
+          <ul class="space-y-2 font-semibold">
+            <li><button type="button" onclick="openInfoModal('changelog')" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer">Changelog (Mises à jour)</button></li>
+            <li><button type="button" onclick="openInfoModal('legal')" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer">Mentions légales</button></li>
+            <li><button type="button" onclick="openInfoModal('legal', 'privacy')" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer">Confidentialité &amp; Données</button></li>
+            <li><a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition">Licence CC BY-NC 4.0</a></li>
+          </ul>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 font-semibold">
-        <a href="parc/twisto.html" class="hover:text-emerald-600 transition">État de parc Twisto</a>
-        <a href="parc/" class="hover:text-emerald-600 transition">Tous les Parcs</a>
-        <a href="lignes/" class="hover:text-emerald-600 transition">Plans de Lignes</a>
-        <a href="vehicules/" class="hover:text-emerald-600 transition">Annuaire Fiches</a>
-        <a href="?tab=movements" onclick="switchTab('movements'); return false;" class="hover:text-emerald-600 transition">Mouvements</a>
-        <a href="?tab=news" onclick="switchTab('news'); return false;" class="hover:text-emerald-600 transition">Le MAG</a>
-        <a href="?tab=gallery" onclick="switchTab('gallery'); return false;" class="hover:text-emerald-600 transition text-emerald-600 dark:text-emerald-400">Contribuer (Photos)</a>
-        <a href="?tab=about" onclick="switchTab('about'); return false;" class="hover:text-emerald-600 transition">L'Équipe &amp; Contact</a>
-      </div>
-
-      <div class="text-center sm:text-right text-[11px] text-slate-400">
-        <p>&copy; 2024–2026 TC Normandie. Site non officiel.</p>
-        <p>Développé par Nolhanbj • Données informatives.</p>
+      <!-- Bottom copyright bar -->
+      <div class="pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+        <p>&copy; Janvier 2027 <span class="font-semibold text-slate-600 dark:text-slate-300">TC Normandie</span> — Ouverture officielle • Site indépendant et non officiel.</p>
+        <p>Développé par <span class="font-semibold text-slate-600 dark:text-slate-300">Nolhanbj</span> • Dernière mise à jour : 29 déc. 2026</p>
       </div>
 
     </div>
   </footer>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL : CHANGELOG (JOURNAL DES MISES À JOUR)                              -->
+  <!-- ========================================================================= -->
+  <div id="changelog-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="changelog-modal-title" onclick="if (event.target === this) closeInfoModal('changelog')">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="changelog-modal-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>Journal des mises à jour</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">v2.4</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Historique des évolutions, corrections et nouveautés de TC Normandie</p>
+        </div>
+        <button type="button" onclick="closeInfoModal('changelog')" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-lg transition cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+        <!-- v2.4 -->
+        <div class="relative pl-5 border-l-2 border-emerald-500 space-y-2">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-white dark:ring-slate-900"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.4</span>
+            <span class="text-[11px] font-semibold text-slate-400">29 décembre 2026</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Dernière</span>
+          </div>
+          <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-sky-600 dark:text-sky-400">[Design]</span> Logos vectoriels officiels ajoutés sur les cartes réseau : <strong>Twisto</strong>, <strong>Astuce</strong>, <strong>LiA</strong> et <strong>Nomad Car</strong>.</li>
+            <li><span class="font-bold text-sky-600 dark:text-sky-400">[Design]</span> Couleurs officielles de chaque réseau appliquées sur les filtres actifs, les bordures de cartes et les badges des fiches véhicules (<em>Twisto #00547f, Astuce #dd0071, LiA #1d1d1b, Nomad #ef434d, Fil Bleu #31357D</em>).</li>
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Refonte du pied de page avec <strong>Changelog</strong> interactif et <strong>Mentions légales</strong>.</li>
+            <li><span class="font-bold text-violet-600 dark:text-violet-400">[SEO]</span> Ajout du champ <code>license</code> (CC BY-NC 4.0) aux données structurées <code>Dataset</code> pour Google Search Console.</li>
+          </ul>
+        </div>
+
+        <!-- v2.3 -->
+        <div class="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700 space-y-2">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-900"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.3</span>
+            <span class="text-[11px] font-semibold text-slate-400">28 décembre 2026</span>
+          </div>
+          <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-amber-600 dark:text-amber-400">[Perf]</span> Chargement accéléré de l'état de parc et chargement différé des onglets secondaires.</li>
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Regroupement des véhicules par modèle et tri par numéro de parc dans les fiches lignes, avec sections repliables et filtrage des affectations actives.</li>
+            <li><span class="font-bold text-sky-600 dark:text-sky-400">[Amélioration]</span> Sélecteur rapide du matériel roulant sur les lignes et choix de la photo principale dans l'administration.</li>
+          </ul>
+        </div>
+
+        <!-- v2.2 -->
+        <div class="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700 space-y-2">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-900"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.2</span>
+            <span class="text-[11px] font-semibold text-slate-400">26 décembre 2026</span>
+          </div>
+          <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-violet-600 dark:text-violet-400">[SEO]</span> Génération automatique complète des pages statiques (états de parc, plans de lignes, fiches véhicules avec photos et sitemap XML).</li>
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Outil privé <em>Studio Insta</em> avec export PNG HD 1440×1440 et légende automatique.</li>
+            <li><span class="font-bold text-rose-600 dark:text-rose-400">[Correction]</span> Transfert fiabilisé de la galerie vers Supabase (lots adaptatifs avec réessai automatique).</li>
+          </ul>
+        </div>
+
+        <!-- v2.1 -->
+        <div class="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700 space-y-2">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-900"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.1</span>
+            <span class="text-[11px] font-semibold text-slate-400">25 décembre 2026</span>
+          </div>
+          <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Plans thermomètres en <strong>Y</strong> (horizontal et vertical) avec fourche SVG alignée et visionneuse photo 16:9.</li>
+            <li><span class="font-bold text-sky-600 dark:text-sky-400">[Amélioration]</span> Affichage des anciennes lignes en rouge, terminus 1/2 réorganisables et durcissement de la sécurité (RLS Supabase).</li>
+            <li><span class="font-bold text-rose-600 dark:text-rose-400">[Correction]</span> Résolution d'une erreur d'affichage dans les onglets Sauvegardes/JSON et Personnes/Accès.</li>
+          </ul>
+        </div>
+
+        <!-- v2.0 -->
+        <div class="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700 space-y-2">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-900"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.0</span>
+            <span class="text-[11px] font-semibold text-slate-400">24 décembre 2026</span>
+          </div>
+          <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Gestion des lignes remplaçantes (anciennes lignes), support du terminus C et module de proposition de photos par les contributeurs.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 flex items-center justify-between text-[11px] text-slate-400">
+        <span>TC Normandie — Base de données collaborative</span>
+        <button type="button" onclick="closeInfoModal('changelog')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold hover:opacity-90 transition cursor-pointer">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL : MENTIONS LÉGALES & CONFIDENTIALITÉ                                -->
+  <!-- ========================================================================= -->
+  <div id="legal-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title" onclick="if (event.target === this) closeInfoModal('legal')">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="legal-modal-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Mentions légales &amp; Confidentialité</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Informations réglementaires — TC Normandie (site indépendant non officiel)</p>
+        </div>
+        <button type="button" onclick="closeInfoModal('legal')" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center font-bold text-lg transition cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+        <section>
+          <h3 class="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">1. Éditeur du site</h3>
+          <p>
+            Le site <strong>TC Normandie</strong> (<code>https://historique-tc.github.io/tc-normandie/</code>) est un projet indépendant, passionné et non officiel, édité à titre bénévole par <strong>Nolhanbj</strong>. Il n'est affilié à aucun exploitant ni autorité organisatrice de transport.
+          </p>
+          <p class="mt-1">
+            Pour toute question, demande de correction ou de retrait d'un contenu : utilisez l'onglet
+            <a href="?tab=about" onclick="closeInfoModal('legal'); switchTab('about'); return false;" class="font-bold text-emerald-600 dark:text-emerald-400 hover:underline">L'Équipe &amp; Contact</a>.
+          </p>
+        </section>
+
+        <section>
+          <h3 class="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">2. Hébergement &amp; Infrastructure</h3>
+          <ul class="space-y-1 list-disc pl-4">
+            <li><strong>Hébergement web :</strong> GitHub Pages — GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, États-Unis.</li>
+            <li><strong>Base de données &amp; stockage :</strong> Supabase, Inc. (stockage sécurisé des fiches techniques, affectations et photographies validées).</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 class="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">3. Propriété intellectuelle &amp; Marques citées</h3>
+          <p>
+            Les noms commerciaux, livrées et logos des réseaux cités (<strong>Twisto</strong>, <strong>Astuce</strong>, <strong>LiA</strong>, <strong>Nomad Car</strong>, <strong>Fil Bleu</strong>, ainsi que les marques constructeurs) demeurent la propriété exclusive de leurs détenteurs respectifs et sont affichés uniquement à des fins d'information et d'identification.
+          </p>
+          <p class="mt-1">
+            Les photographies publiées sur le site restent la propriété de leurs auteurs respectifs (crédités sur chaque fiche). Si vous êtes l'auteur d'une photo et souhaitez modifier son crédit ou demander son retrait, contactez-nous.
+          </p>
+        </section>
+
+        <section>
+          <h3 class="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">4. Licence des données</h3>
+          <p>
+            Sauf mention contraire, la base de données compilée par TC Normandie (états de parc, historiques d'affectations et métadonnées) est mise à disposition sous licence
+            <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" class="font-bold text-emerald-600 dark:text-emerald-400 hover:underline">Creative Commons CC BY-NC 4.0</a>
+            (réutilisation libre à des fins non commerciales avec mention obligatoire de <em>TC Normandie</em> et lien vers la source). Les données sont fournies à titre indicatif et sans garantie d'exhaustivité.
+          </p>
+        </section>
+
+        <section id="legal-privacy-section" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+          <h3 class="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">5. Données personnelles &amp; Cookies (RGPD)</h3>
+          <ul class="space-y-1 list-disc pl-4">
+            <li>Le site n'affiche <strong>aucune publicité</strong> et n'utilise <strong>aucun traceur publicitaire</strong> ni cookie de suivi tiers.</li>
+            <li>Seules des préférences d'interface (comme le mode sombre/clair) sont conservées localement dans votre navigateur via <code>localStorage</code>.</li>
+            <li>Lors d'une proposition de photo ou d'un message, les informations saisies servent uniquement au traitement et à l'attribution du contenu. Conformément au RGPD, vous pouvez demander l'accès ou la suppression de vos données à tout moment via l'onglet <em>L'Équipe &amp; Contact</em>.</li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Dernière révision : 29 décembre 2026</span>
+        <button type="button" onclick="closeInfoModal('legal')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold hover:opacity-90 transition cursor-pointer">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info modals helper (Changelog & Mentions légales) -->
+  <script>
+    function openInfoModal(type, section) {
+      const id = type === 'changelog' ? 'changelog-modal' : 'legal-modal';
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      if (type === 'legal' && section === 'privacy') {
+        const target = document.getElementById('legal-privacy-section');
+        if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      }
+    }
+    function closeInfoModal(type) {
+      const id = type === 'changelog' ? 'changelog-modal' : 'legal-modal';
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      if (!document.querySelector('#changelog-modal:not(.hidden), #legal-modal:not(.hidden)')) {
+        document.body.style.overflow = '';
+      }
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeInfoModal('changelog');
+        closeInfoModal('legal');
+      }
+    });
+  </script>
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
