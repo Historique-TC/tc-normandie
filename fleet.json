@@ -3,7 +3,7 @@
     "id": "astuce_6003",
     "number": "6003",
     "brand": "Heuliez Bus",
-    "model": "GX 437 Linium Elec",
+    "model": "Heuliez Bus GX 437 Linium Elec",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Astuce (Rouen)",
@@ -12,7 +12,7 @@
     "energy": "Électrique",
     "status": "Actuel",
     "plate": "FP-880-WZ",
-    "registration": "FP-880-WZ (76)",
+    "registration": "FP-880-WZ",
     "deliveryDate": "2020-09-01",
     "inServiceDate": "2020-09-01",
     "serviceDate": "2020-09-01",
@@ -20,23 +20,22 @@
     "doors": 4,
     "length": "18.00 m",
     "livery": "Astuce TEOR & Métro",
-    "lines": [
-      "T1",
-      "T2",
-      "T3",
-      "T4"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2020-09-01",
+        "event": "Mise en service sur le réseau Astuce (Rouen)."
+      },
+      {
+        "at": "2026-12-28T11:40:06.554Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Accès PMR ♿",
-      "Écrans voyageurs"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Matériel roulant Métropole Rouen Normandie.",
     "created_at": "2026-11-25T20:26:13.730215+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-28T11:40:06.554+00:00",
     "features": [],
     "vin": null
   },
@@ -207,7 +206,7 @@
     "id": "lia_501",
     "number": "501",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 GNV",
+    "model": "Mercedes-Benz Citaro C2 GNV",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "LiA (Le Havre)",
@@ -216,7 +215,7 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GL-501-LH",
-    "registration": "GL-501-LH (76)",
+    "registration": "GL-501-LH",
     "deliveryDate": "2021-11-01",
     "inServiceDate": "2021-11-01",
     "serviceDate": "2021-11-01",
@@ -224,22 +223,22 @@
     "doors": 3,
     "length": "12.00 m",
     "livery": "LiA Bleu Océan & Blanc",
-    "lines": [
-      "Ligne 1",
-      "Ligne 2",
-      "Ligne 3"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-11-01",
+        "event": "Mise en service sur le réseau LiA (Le Havre)."
+      },
+      {
+        "at": "2026-12-28T11:40:21.339Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette LED",
-      "Accès PMR ♿",
-      "SAEIV TFT"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Matériel roulant Le Havre Seine Métropole.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-28T11:40:21.339+00:00",
     "features": [],
     "vin": null
   },
@@ -247,7 +246,7 @@
     "id": "nomad_901",
     "number": "901",
     "brand": "Iveco Bus",
-    "model": "Crossway Line 13m",
+    "model": "Iveco Bus Crossway Line 13m",
     "type": "Autocar",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
@@ -256,7 +255,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FF-901-NM",
-    "registration": "FF-901-NM (14)",
+    "registration": "FF-901-NM",
     "deliveryDate": "2019-09-01",
     "inServiceDate": "2019-09-01",
     "serviceDate": "2019-09-01",
@@ -264,24 +263,22 @@
     "doors": 2,
     "length": "13.00 m",
     "livery": "Nomad Région Normandie (Bleu & Rouge)",
-    "lines": [
-      "Ligne 101",
-      "Ligne 102",
-      "Ligne 114",
-      "Ligne Express 120"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2019-09-01",
+        "event": "Mise en service sur le réseau Nomad Car (Normandie)."
+      },
+      {
+        "at": "2026-12-28T11:40:33.58Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Ceintures de sécurité",
-      "Élévateur UFR PMR ♿",
-      "Prises USB individuelles",
-      "Wifi bord"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-28T11:40:33.58+00:00",
     "features": [],
     "vin": null
   },
@@ -289,7 +286,7 @@
     "id": "nomad_902",
     "number": "902",
     "brand": "Iveco Bus",
-    "model": "Crossway Line 13m",
+    "model": "Iveco Bus Crossway Line 13m",
     "type": "Autocar",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
@@ -298,7 +295,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FF-902-NM",
-    "registration": "FF-902-NM (14)",
+    "registration": "FF-902-NM",
     "deliveryDate": "2019-09-01",
     "inServiceDate": "2019-09-01",
     "serviceDate": "2019-09-01",
@@ -306,24 +303,22 @@
     "doors": 2,
     "length": "13.00 m",
     "livery": "Nomad Région Normandie (Bleu & Rouge)",
-    "lines": [
-      "Ligne 101",
-      "Ligne 102",
-      "Ligne 114",
-      "Ligne Express 120"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2019-09-01",
+        "event": "Mise en service sur le réseau Nomad Car (Normandie)."
+      },
+      {
+        "at": "2026-12-28T11:40:41.915Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Ceintures de sécurité",
-      "Élévateur UFR PMR ♿",
-      "Prises USB individuelles",
-      "Wifi bord"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-28T11:40:41.915+00:00",
     "features": [],
     "vin": null
   },
@@ -331,7 +326,7 @@
     "id": "nomad_903",
     "number": "903",
     "brand": "Iveco Bus",
-    "model": "Crossway Line 13m",
+    "model": "Iveco Bus Crossway Line 13m",
     "type": "Autocar",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
@@ -340,7 +335,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FF-903-NM",
-    "registration": "FF-903-NM (14)",
+    "registration": "FF-903-NM",
     "deliveryDate": "2019-09-01",
     "inServiceDate": "2019-09-01",
     "serviceDate": "2019-09-01",
@@ -348,24 +343,22 @@
     "doors": 2,
     "length": "13.00 m",
     "livery": "Nomad Région Normandie (Bleu & Rouge)",
-    "lines": [
-      "Ligne 101",
-      "Ligne 102",
-      "Ligne 114",
-      "Ligne Express 120"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2019-09-01",
+        "event": "Mise en service sur le réseau Nomad Car (Normandie)."
+      },
+      {
+        "at": "2026-12-28T11:40:51.4Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Ceintures de sécurité",
-      "Élévateur UFR PMR ♿",
-      "Prises USB individuelles",
-      "Wifi bord"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.804+00:00",
+    "updated_at": "2026-12-28T11:40:51.4+00:00",
     "features": [],
     "vin": null
   },
@@ -373,7 +366,7 @@
     "id": "nomad_905",
     "number": "905",
     "brand": "Mercedes-Benz",
-    "model": "Intouro II ME",
+    "model": "Mercedes-Benz Intouro II ME",
     "type": "Autocar",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
@@ -382,7 +375,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FJ-905-NM",
-    "registration": "FJ-905-NM (14)",
+    "registration": "FJ-905-NM",
     "deliveryDate": "2020-01-01",
     "inServiceDate": "2020-01-01",
     "serviceDate": "2020-01-01",
@@ -390,24 +383,22 @@
     "doors": 2,
     "length": "13.00 m",
     "livery": "Nomad Région Normandie (Bleu & Rouge)",
-    "lines": [
-      "Ligne 101",
-      "Ligne 102",
-      "Ligne 114",
-      "Ligne Express 120"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2020-01-01",
+        "event": "Mise en service sur le réseau Nomad Car (Normandie)."
+      },
+      {
+        "at": "2026-12-28T11:41:00.756Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Ceintures de sécurité",
-      "Élévateur UFR PMR ♿",
-      "Prises USB individuelles",
-      "Wifi bord"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.664+00:00",
+    "updated_at": "2026-12-28T11:41:00.756+00:00",
     "features": [],
     "vin": null
   },
@@ -415,7 +406,7 @@
     "id": "nomad_906",
     "number": "906",
     "brand": "Mercedes-Benz",
-    "model": "Intouro II ME",
+    "model": "Mercedes-Benz Intouro II ME",
     "type": "Autocar",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
@@ -424,7 +415,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FJ-906-NM",
-    "registration": "FJ-906-NM (14)",
+    "registration": "FJ-906-NM",
     "deliveryDate": "2020-01-01",
     "inServiceDate": "2020-01-01",
     "serviceDate": "2020-01-01",
@@ -432,24 +423,22 @@
     "doors": 2,
     "length": "13.00 m",
     "livery": "Nomad Région Normandie (Bleu & Rouge)",
-    "lines": [
-      "Ligne 101",
-      "Ligne 102",
-      "Ligne 114",
-      "Ligne Express 120"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2020-01-01",
+        "event": "Mise en service sur le réseau Nomad Car (Normandie)."
+      },
+      {
+        "at": "2026-12-28T11:41:09.908Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Ceintures de sécurité",
-      "Élévateur UFR PMR ♿",
-      "Prises USB individuelles",
-      "Wifi bord"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-25T20:26:13.730215+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-28T11:41:09.908+00:00",
     "features": [],
     "vin": null
   },
@@ -457,7 +446,7 @@
     "id": "nomad_910",
     "number": "910",
     "brand": "Iveco Bus",
-    "model": "Evadys HD",
+    "model": "Iveco Bus Evadys HD",
     "type": "Autocar",
     "gabarit": "Autocars interurbains & scolaires",
     "network": "Nomad Car (Normandie)",
@@ -466,7 +455,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "GK-910-NM",
-    "registration": "GK-910-NM (14)",
+    "registration": "GK-910-NM",
     "deliveryDate": "2022-09-01",
     "inServiceDate": "2022-09-01",
     "serviceDate": "2022-09-01",
@@ -474,24 +463,22 @@
     "doors": 2,
     "length": "13.00 m",
     "livery": "Nomad Région Normandie (Bleu & Rouge)",
-    "lines": [
-      "Ligne 101",
-      "Ligne 102",
-      "Ligne 114",
-      "Ligne Express 120"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2022-09-01",
+        "event": "Mise en service sur le réseau Nomad Car (Normandie)."
+      },
+      {
+        "at": "2026-12-28T11:41:21.107Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Ceintures de sécurité",
-      "Élévateur UFR PMR ♿",
-      "Prises USB individuelles",
-      "Wifi bord"
-    ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Autocar régional Normandie Mobilités.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-28T11:41:21.107+00:00",
     "features": [],
     "vin": null
   },
@@ -10892,7 +10879,7 @@
     "deliveryDate": "2019-08-01",
     "inServiceDate": "2019-08-01",
     "serviceDate": "2019-08-01",
-    "capacity": "?",
+    "capacity": "74 passagers (24 assis)/(1 UFR)",
     "doors": 3,
     "length": "12.14 m",
     "livery": "CBC (CAEN BASKET CALVADOS)",
@@ -10909,7 +10896,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-24T10:58:16.974Z",
+        "at": "2026-12-28T18:05:13.062Z",
         "type": "last_modified"
       },
       {
@@ -10955,7 +10942,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-24T10:58:16.974+00:00",
+    "updated_at": "2026-12-28T18:05:13.062+00:00",
     "features": [],
     "vin": null
   },
@@ -12446,7 +12433,7 @@
     "id": "twisto_787",
     "number": "787",
     "brand": "Peugeot",
-    "model": "Boxer III TPMR",
+    "model": "Peugeot Boxer III TPMR",
     "type": "Minibus",
     "gabarit": "Midibus & Minibus",
     "network": "Twisto (Caen la mer)",
@@ -12455,7 +12442,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FV-924-SC",
-    "registration": "FV-924-SC (14)",
+    "registration": "FV-924-SC",
     "deliveryDate": "2020-12-01",
     "inServiceDate": "2020-12-01",
     "serviceDate": "2020-12-01",
@@ -12463,27 +12450,22 @@
     "doors": 2,
     "length": "6.50 m",
     "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
-    "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2020-12-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-28T17:41:48.251Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
-    ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-28T17:41:48.251+00:00",
     "features": [],
     "vin": null
   },
@@ -12491,7 +12473,7 @@
     "id": "twisto_788",
     "number": "788",
     "brand": "Peugeot",
-    "model": "Boxer III TPMR",
+    "model": "Peugeot Boxer III TPMR",
     "type": "Minibus",
     "gabarit": "Midibus & Minibus",
     "network": "Twisto (Caen la mer)",
@@ -12500,7 +12482,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FV-898-SC",
-    "registration": "FV-898-SC (14)",
+    "registration": "FV-898-SC",
     "deliveryDate": "2020-12-01",
     "inServiceDate": "2020-12-01",
     "serviceDate": "2020-12-01",
@@ -12508,27 +12490,22 @@
     "doors": 2,
     "length": "6.50 m",
     "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
-    "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2020-12-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-28T17:41:57.441Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
-    ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-01T13:31:19.134+00:00",
+    "updated_at": "2026-12-28T17:41:57.441+00:00",
     "features": [],
     "vin": null
   },
@@ -12536,7 +12513,7 @@
     "id": "twisto_789",
     "number": "789",
     "brand": "Peugeot",
-    "model": "Boxer III TPMR",
+    "model": "Peugeot Boxer III TPMR",
     "type": "Minibus",
     "gabarit": "Midibus & Minibus",
     "network": "Twisto (Caen la mer)",
@@ -12545,7 +12522,7 @@
     "energy": "Diesel",
     "status": "Actuel",
     "plate": "FV-895-SC",
-    "registration": "FV-895-SC (14)",
+    "registration": "FV-895-SC",
     "deliveryDate": "2020-12-01",
     "inServiceDate": "2020-12-01",
     "serviceDate": "2020-12-01",
@@ -12553,27 +12530,22 @@
     "doors": 2,
     "length": "6.50 m",
     "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
-    "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+    "lines": [],
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2020-12-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-28T17:42:09.107Z",
+        "type": "last_modified"
+      }
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
-    ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-28T17:42:09.107+00:00",
     "features": [],
     "vin": null
   },
@@ -14332,17 +14304,17 @@
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
-    "energy": "Électrique (750V)",
+    "energy": "Électrique",
     "status": "Actuel",
     "plate": "GT-492-PK",
     "registration": "GT-492-PK",
     "deliveryDate": "2024-01-01",
     "inServiceDate": "2024-01-01",
     "serviceDate": "2024-01-01",
-    "capacity": "22 passagers (10 assis)",
+    "capacity": "?",
     "doors": 1,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "livery": "Twisto Navette centre-ville 2024",
     "lines": [
       "NVCV (Depuis Janvier 2025)"
     ],
@@ -14354,8 +14326,27 @@
         "event": "Mise en service sur le réseau Twisto."
       },
       {
-        "at": "2026-12-11T22:13:45.599Z",
+        "at": "2026-12-28T17:50:37.493Z",
         "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Blanches",
+            "style": "",
+            "position": "Girouette frontale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "MES 200-250 - 30 kW"
+      },
+      {
+        "vin": "VF9B06G16NK880056",
+        "type": "vin_spec"
       },
       {
         "date": "2026-09-18",
@@ -14385,7 +14376,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-11T22:13:45.599+00:00",
+    "updated_at": "2026-12-28T17:50:37.493+00:00",
     "features": [],
     "vin": null
   },
@@ -14393,7 +14384,7 @@
     "id": "twisto_3202",
     "number": "3202",
     "brand": "Bolloré",
-    "model": "Bluebus 6 Facelift",
+    "model": "Bolloré Bluebus 6 Facelift",
     "type": "Minibus",
     "gabarit": "Midibus & Minibus",
     "network": "Twisto (Caen la mer)",
@@ -14402,35 +14393,67 @@
     "energy": "Électrique",
     "status": "Actuel",
     "plate": "GT-489-PK",
-    "registration": "GT-489-PK (14)",
+    "registration": "GT-489-PK",
     "deliveryDate": "2024-01-01",
     "inServiceDate": "2024-01-01",
     "serviceDate": "2024-01-01",
-    "capacity": "22 passagers (10 assis)",
-    "doors": 2,
+    "capacity": "?",
+    "doors": 1,
     "length": "6.50 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "livery": "Twisto Navette centre-ville 2024",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "NVCV (Depuis Janvier 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2024-01-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-28T17:50:28.449Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Blanches",
+            "style": "",
+            "position": "Girouette frontale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "MES 200-250 - 30 kW"
+      },
+      {
+        "vin": "VF9B06G14NK880055",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2024-01-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2024-01-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen la mer • Hérouville Sphère (Inconnu - Décembre 2024)",
+        "period": "Inconnu - Décembre 2024",
+        "operator": "Keolis Caen la mer"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-28T17:50:28.449+00:00",
     "features": [],
     "vin": null
   },
@@ -14610,7 +14633,7 @@
     "id": "twisto_5202",
     "number": "5202",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -14619,35 +14642,72 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-367-FG",
-    "registration": "GC-367-FG (14)",
+    "registration": "GC-367-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-28T11:12:54.649Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141274",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-01T13:31:18.782+00:00",
+    "updated_at": "2026-12-28T11:12:54.649+00:00",
     "features": [],
     "vin": null
   },
@@ -15336,7 +15396,7 @@
     "id": "twisto_5218",
     "number": "5218",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15345,35 +15405,101 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-372-FG",
-    "registration": "GC-372-FG (14)",
+    "registration": "GC-372-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-5218-mercedes-benz-citaro-c2-ngt-hybr.jpg",
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-28T10:54:39.367Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141299",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-05-25",
+        "info": "Caen Théâtre Quai 1",
+        "line": "Ligne 2 vers Caen Mémorial",
+        "type": "photo_main_meta",
+        "event": "Photo principale (Ligne 2 vers Caen Mémorial)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      },
+      {
+        "url": "",
+        "date": "2025-05-25",
+        "info": "Caen Théâtre Quai 1",
+        "line": "Ligne 2 vers Caen Mémorial",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Alexis)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "url": "",
+        "date": "2026-12-26",
+        "info": "",
+        "line": "Ligne 2 vers Caen Mémorial",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Alexis)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-28T10:54:39.367+00:00",
     "features": [],
     "vin": null
   },
@@ -17143,7 +17269,7 @@
     "deliveryDate": "2024-05-01",
     "inServiceDate": "2024-05-01",
     "serviceDate": "2024-05-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "87 passagers (24 assis)/(1 UFR)",
     "doors": 3,
     "length": "11.99 m",
     "livery": "Twisto 2019 Biogaz",
@@ -17158,7 +17284,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-26T17:43:59.57Z",
+        "at": "2026-12-28T18:05:25.009Z",
         "type": "last_modified"
       },
       {
@@ -17242,7 +17368,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-26T17:43:59.57+00:00",
+    "updated_at": "2026-12-28T18:05:25.009+00:00",
     "features": [],
     "vin": null
   },
