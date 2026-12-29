@@ -698,6 +698,7 @@ foreach ($grp in $groupedByNet) {
     'description' = "État de parc complet des $($netItems.Count) bus et tramways du réseau $netShort$cityHint : numéros de parc, modèles, immatriculations, motorisations, dépôts, mises en service et photos."
     'url'      = $parcUrl
     'inLanguage' = 'fr-FR'
+    'license'  = 'https://creativecommons.org/licenses/by-nc/4.0/'
     'isAccessibleForFree' = $true
     'creator'  = [ordered]@{ '@type' = 'Organization'; 'name' = 'TC Normandie'; 'url' = "$BaseUrl/" }
   } | ConvertTo-Json -Depth 6 -Compress).Replace('</', '<\/')
