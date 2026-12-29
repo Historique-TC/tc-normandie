@@ -1345,9 +1345,49 @@ function renderVehicleCard(v) {
   else if (v.network && /nomad/i.test(v.network)) networkBadgeBg = 'bg-[#ef434d]/95 text-white';
   else if (v.network && /fil bleu/i.test(v.network)) networkBadgeBg = 'bg-[#31357D]/95 text-white';
 
-  const linesHtml = v.lines && v.lines.length > 0 
-    ? v.lines.slice(0, 4).map(line => `<span class="px-2 py-0.5 text-xs font-bold rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 whitespace-nowrap">${escapeHtmlSafe(formatLineAssignmentLabel(line))}</span>`).join(' ')
-    : '<span class="text-xs text-slate-400">Non spécifié</span>';
+  // Extract unique line badges with their official colors (active lines first, fallback to latest past lines)
+  const rawLines = Array.isArray(v.lines) ? v.lines : [];
+  const activeRawLines = rawLines.filter(l => !isPastLineAssignment(l));
+  const sourceLines = activeRawLines.length > 0 ? activeRawLines : rawLines.slice(0, 1);
+  const netName = String(v.network || '').trim();
+  const seenTokens = new Set();
+  const lineTokens = [];
+  sourceLines.forEach(entry => {
+    const { linesText } = splitLineAssignmentParts(entry);
+    String(linesText || '')
+      .split(/[,/]+/)
+      .map(t => t.trim())
+      .filter(Boolean)
+      .forEach(tok => {
+        const key = tok.toLowerCase();
+        if (!seenTokens.has(key)) {
+          seenTokens.add(key);
+          lineTokens.push(tok);
+        }
+      });
+  });
+
+  const maxCardBadges = 5;
+  const visibleTokens = lineTokens.slice(0, maxCardBadges);
+  const extraCount = lineTokens.length - visibleTokens.length;
+
+  const linesHtml = visibleTokens.length > 0
+    ? visibleTokens.map(token => {
+        const match = findMatchingLineObj(token, netName);
+        let style;
+        if (match) {
+          style = { bg: match.color || '#00875A', text: match.textColor || '#FFFFFF' };
+        } else if (!netName || /twisto/i.test(netName)) {
+          style = (typeof getLineBadgeStyle === 'function' ? getLineBadgeStyle(token) : { bg: '#00875A', text: '#FFFFFF' });
+        } else {
+          let hash = 0;
+          for (let i = 0; i < token.length; i++) hash = token.charCodeAt(i) + ((hash << 5) - hash);
+          style = { bg: `hsl(${Math.abs(hash) % 360}, 62%, 38%)`, text: '#FFFFFF' };
+        }
+        const label = token.replace(/^(Liane|Ligne)\s+/i, '');
+        return `<span class="inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-md text-[11px] font-black shadow-sm whitespace-nowrap" style="background:${style.bg};color:${style.text};" title="Ligne ${escapeHtmlSafe(token)}">${escapeHtmlSafe(label)}</span>`;
+      }).join('') + (extraCount > 0 ? `<span class="inline-flex items-center justify-center h-6 px-1.5 rounded-md text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 whitespace-nowrap" title="${extraCount} autre(s) ligne(s)">+${extraCount}</span>` : '')
+    : '<span class="text-[11px] text-slate-400 italic">Non affecté</span>';
 
   return `
     <div class="transit-card bg-white dark:bg-slate-800/90 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow-xl flex flex-col group cursor-pointer" onclick="openVehicleModal('${v.id}')">
@@ -1384,36 +1424,36 @@ function renderVehicleCard(v) {
       </div>
 
       <!-- Card Body -->
-      <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
+      <div class="p-4 flex-1 flex flex-col justify-between gap-3">
         <!-- License Plate & Energy -->
         <div class="flex items-center justify-between gap-2">
           ${renderLicensePlate(v.registration)}
-          <span class="px-2.5 py-1 rounded-full text-xs font-medium ${energyBadgeClass}">
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold flex-shrink-0 ${energyBadgeClass}">
             ${v.energy ? v.energy.split(' ')[0] : 'Diesel'}
           </span>
         </div>
 
         <!-- Quick Specs Grid -->
-        <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-          <div>
-            <span class="block text-slate-400 dark:text-slate-500 font-medium">${isActif ? 'Exploitant' : 'Dernier exploitant'}</span>
-            <span class="font-bold text-slate-800 dark:text-slate-200 truncate block">${v.operator || (isActif ? 'Keolis Caen la mer' : '-')}</span>
+        <div class="grid grid-cols-2 gap-2.5 text-xs text-slate-600 dark:text-slate-400 bg-slate-50/90 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+          <div class="min-w-0">
+            <span class="block text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500 font-semibold">${isActif ? 'Exploitant' : 'Dernier exploitant'}</span>
+            <span class="font-bold text-slate-800 dark:text-slate-200 truncate block mt-0.5">${v.operator || (isActif ? 'Keolis Caen la mer' : '-')}</span>
           </div>
-          <div>
-            <span class="block text-slate-400 dark:text-slate-500 font-medium">${isActif ? 'Dépôt' : 'Dernier dépôt'}</span>
-            <span class="font-semibold text-slate-700 dark:text-slate-300 truncate block">${v.depot || (isActif ? 'Dépôt de Caen' : '-')}</span>
+          <div class="min-w-0">
+            <span class="block text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500 font-semibold">${isActif ? 'Dépôt' : 'Dernier dépôt'}</span>
+            <span class="font-semibold text-slate-700 dark:text-slate-300 truncate block mt-0.5">${v.depot || (isActif ? 'Dépôt de Caen' : '-')}</span>
           </div>
         </div>
 
         <!-- Lines and Action -->
-        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <div class="flex items-center gap-1.5 overflow-hidden">
-            <span class="text-xs font-medium text-slate-400">Lignes :</span>
-            <div class="flex items-center gap-1 overflow-x-auto">
+        <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap flex-shrink-0">Lignes :</span>
+            <div class="flex flex-wrap items-center gap-1 min-w-0">
               ${linesHtml}
             </div>
           </div>
-          <a href="${getVehicleSeoPagePath(v)}" onclick="event.preventDefault(); event.stopPropagation(); openVehicleModal('${v.id}');" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+          <a href="${getVehicleSeoPagePath(v)}" onclick="event.preventDefault(); event.stopPropagation(); openVehicleModal('${v.id}');" class="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5 flex-shrink-0 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">
             Détails <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
           </a>
         </div>
