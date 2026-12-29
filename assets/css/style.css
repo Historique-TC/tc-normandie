@@ -239,6 +239,41 @@ body {
   box-shadow: 0 2px 8px var(--twisto-primary-glow);
 }
 
+/* Official brand colors when network filter pill is selected */
+.filter-btn.net-btn[data-value="Twisto"].active {
+  background: #00547f;
+  color: #FFFFFF;
+  border-color: #00547f;
+  box-shadow: 0 2px 8px rgba(0, 84, 127, 0.35);
+}
+.filter-btn.net-btn[data-value="Astuce (Rouen)"].active {
+  background: #dd0071;
+  color: #FFFFFF;
+  border-color: #dd0071;
+  box-shadow: 0 2px 8px rgba(221, 0, 113, 0.35);
+}
+.filter-btn.net-btn[data-value="LiA (Le Havre)"].active {
+  background: #1d1d1b;
+  color: #FFFFFF;
+  border-color: #a99887;
+  box-shadow: 0 2px 8px rgba(29, 29, 27, 0.35);
+}
+.filter-btn.net-btn[data-value="Nomad Car (Normandie)"].active {
+  background: #ef434d;
+  color: #FFFFFF;
+  border-color: #ef434d;
+  box-shadow: 0 2px 8px rgba(239, 67, 77, 0.35);
+}
+.filter-btn.net-btn[data-value*="Fil Bleu" i].active {
+  background: #31357D;
+  color: #FFFFFF;
+  border-color: #31357D;
+  box-shadow: 0 2px 8px rgba(49, 53, 125, 0.35);
+}
+.filter-btn.net-btn.active > span {
+  background-color: #FFFFFF;
+}
+
 /* Modal Animations */
 .modal-enter {
   opacity: 0;

@@ -919,7 +919,9 @@ function populateDynamicNetworkFilters() {
     btn.className = `filter-btn net-btn dynamic-net-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold transition flex items-center gap-1${activeFilters.network === net ? ' active' : ''}`;
     btn.dataset.value = net;
     btn.onclick = () => selectNetworkFilter(net, btn);
-    btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-500"></span> ${escapeHtmlSafe(net)}`;
+    const lowerNet = net.toLowerCase();
+    const dotColor = lowerNet.includes('fil bleu') ? 'bg-[#31357D]' : 'bg-indigo-500';
+    btn.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span> ${escapeHtmlSafe(net)}`;
     row.appendChild(btn);
   });
 }
@@ -928,7 +930,7 @@ function selectNetworkFilter(network, triggerElement) {
   activeFilters.network = network;
 
   document.querySelectorAll('.network-card').forEach(card => {
-    card.classList.remove('border-emerald-600', 'border-blue-600', 'border-sky-600', 'border-amber-600', 'shadow-md', 'scale-[1.02]');
+    card.classList.remove('border-emerald-600', 'border-[#00547f]', 'border-[#dd0071]', 'border-[#1d1d1b]', 'border-[#a99887]', 'border-[#ef434d]', 'border-blue-600', 'border-sky-600', 'border-amber-600', 'shadow-md', 'scale-[1.02]');
     card.classList.add('border-slate-200', 'dark:border-slate-700');
   });
 
@@ -940,7 +942,12 @@ function selectNetworkFilter(network, triggerElement) {
   });
 
   if (triggerElement && triggerElement.classList.contains('network-card')) {
-    triggerElement.classList.add('border-emerald-600', 'shadow-md', 'scale-[1.02]');
+    let activeBorder = 'border-emerald-600';
+    if (network === 'Twisto') activeBorder = 'border-[#00547f]';
+    else if (String(network).includes('Astuce')) activeBorder = 'border-[#dd0071]';
+    else if (String(network).includes('LiA')) activeBorder = 'border-[#1d1d1b]';
+    else if (String(network).includes('Nomad')) activeBorder = 'border-[#ef434d]';
+    triggerElement.classList.add(activeBorder, 'shadow-md', 'scale-[1.02]');
     triggerElement.classList.remove('border-slate-200', 'dark:border-slate-700');
   }
 
@@ -1330,12 +1337,13 @@ function renderVehicleCard(v) {
   // Badges styling
   const energyBadgeClass = getVehicleEnergyBadgeClass(v.energy);
 
-  // Network badge color
+  // Network badge color (official logo colors)
   let networkBadgeBg = 'bg-slate-900/80 text-slate-200';
-  if (v.network && v.network.includes('Twisto')) networkBadgeBg = 'bg-emerald-700/90 text-white';
-  else if (v.network && v.network.includes('Astuce')) networkBadgeBg = 'bg-blue-700/90 text-white';
-  else if (v.network && v.network.includes('LiA')) networkBadgeBg = 'bg-sky-700/90 text-white';
-  else if (v.network && v.network.includes('Nomad')) networkBadgeBg = 'bg-amber-700/90 text-white';
+  if (v.network && /twisto/i.test(v.network)) networkBadgeBg = 'bg-[#00547f]/95 text-white';
+  else if (v.network && /astuce/i.test(v.network)) networkBadgeBg = 'bg-[#dd0071]/95 text-white';
+  else if (v.network && /\blia\b/i.test(v.network)) networkBadgeBg = 'bg-[#1d1d1b]/95 text-white border border-[#a99887]/50';
+  else if (v.network && /nomad/i.test(v.network)) networkBadgeBg = 'bg-[#ef434d]/95 text-white';
+  else if (v.network && /fil bleu/i.test(v.network)) networkBadgeBg = 'bg-[#31357D]/95 text-white';
 
   const linesHtml = v.lines && v.lines.length > 0 
     ? v.lines.slice(0, 4).map(line => `<span class="px-2 py-0.5 text-xs font-bold rounded bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 whitespace-nowrap">${escapeHtmlSafe(formatLineAssignmentLabel(line))}</span>`).join(' ')
@@ -1590,7 +1598,7 @@ function openVehicleModal(id, skipLazyFetch = false) {
             N° ${escapeHtmlSafe(a.number)}${a.label ? ` <span class="opacity-75 font-normal">(${escapeHtmlSafe(a.label)})</span>` : ''}
           </span>
         `).join('')}
-        <span class="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold rounded-xl backdrop-blur-md bg-blue-600/80 text-white border border-white/20">
+        <span class="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold rounded-xl backdrop-blur-md text-white border border-white/20 ${/twisto/i.test(vehicle.network || 'Twisto') ? 'bg-[#00547f]/90' : /astuce/i.test(vehicle.network || '') ? 'bg-[#dd0071]/90' : /\blia\b/i.test(vehicle.network || '') ? 'bg-[#1d1d1b]/90 border-[#a99887]/60' : /nomad/i.test(vehicle.network || '') ? 'bg-[#ef434d]/90' : /fil bleu/i.test(vehicle.network || '') ? 'bg-[#31357D]/90' : 'bg-slate-800/85'}">
           ${vehicle.network || 'Twisto'}
         </span>
         <span class="px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-xl backdrop-blur-md ${isActif ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-red-500/20 text-red-300 border border-red-500/40'}">
