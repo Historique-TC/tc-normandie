@@ -407,6 +407,27 @@ function sanitizeGalleryForSupabase(p) {
   };
 }
 
+async function fetchGalleryRangeFromSupabase(offset = 0, limit = 12) {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const end = Math.max(offset, offset + limit - 1);
+    const { data, error } = await sb
+      .from('gallery')
+      .select('*')
+      .order('date', { ascending: false })
+      .range(offset, end);
+    if (error) {
+      console.warn('[Supabase] fetchGalleryRange error:', error.message);
+      return null;
+    }
+    return Array.isArray(data) ? data.map(hydrateGalleryPhoto) : [];
+  } catch (err) {
+    console.warn('[Supabase] fetchGalleryRange exception:', err);
+    return null;
+  }
+}
+
 async function fetchGalleryFromSupabase() {
   const sb = getSupabase();
   if (!sb) return null;

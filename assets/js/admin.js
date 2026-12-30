@@ -1095,6 +1095,83 @@ function openEditLineModal(id) {
   openAdminModal();
 }
 
+let _seenPendingProposalIds = null;
+
+function getPendingPhotoProposals() {
+  if (typeof galleryData === 'undefined' || !Array.isArray(galleryData)) return [];
+  return galleryData
+    .map(raw => typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw)
+    .filter(p => p && p.status === 'pending');
+}
+
+function getPendingPhotoProposalsCount() {
+  return getPendingPhotoProposals().length;
+}
+
+function requestPhotoProposalDesktopNotif() {
+  if (typeof Notification === 'undefined') {
+    if (typeof showToast === 'function') showToast('Votre navigateur ne supporte pas les notifications bureau.', 'alert-triangle');
+    return;
+  }
+  if (Notification.permission === 'granted') {
+    if (typeof showToast === 'function') showToast('Notifications bureau déjà activées !', 'check-circle-2');
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    if (perm === 'granted') {
+      if (typeof showToast === 'function') showToast('Notifications bureau activées pour les nouvelles photos !', 'check-circle-2');
+      try {
+        new Notification('TC Normandie — Notifications activées', {
+          body: 'Vous serez averti dès qu\'une nouvelle photo est proposée.'
+        });
+      } catch (e) {}
+    } else if (perm === 'denied') {
+      if (typeof showToast === 'function') showToast('Notifications bloquées dans les réglages du navigateur.', 'alert-triangle');
+    }
+    if (typeof renderAdminModalContent === 'function') renderAdminModalContent();
+  });
+}
+
+function checkPendingPhotoProposalsNotification() {
+  if (!isAdminAuthenticated() || !hasAdminPermission('photo')) return;
+  const pending = getPendingPhotoProposals();
+  const currentIds = new Set(pending.map(p => p.id).filter(Boolean));
+
+  if (_seenPendingProposalIds === null) {
+    _seenPendingProposalIds = currentIds;
+    if (pending.length > 0 && typeof showToast === 'function') {
+      const s = pending.length > 1 ? 's' : '';
+      showToast(`${pending.length} proposition${s} de photo en attente de validation`, 'camera');
+    }
+    return;
+  }
+
+  const newlyArrived = pending.filter(p => p.id && !_seenPendingProposalIds.has(p.id));
+  _seenPendingProposalIds = currentIds;
+  if (newlyArrived.length === 0) return;
+
+  const first = newlyArrived[0];
+  const label = newlyArrived.length === 1
+    ? `Nouvelle photo proposée (${first.vehicleNumber ? 'N°' + first.vehicleNumber : first.title || 'véhicule'}${first.author ? ' par ' + first.author : ''})`
+    : `${newlyArrived.length} nouvelles photos proposées en attente !`;
+
+  if (typeof showToast === 'function') {
+    showToast(label, 'camera');
+  }
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    try {
+      const n = new Notification('TC Normandie — Nouvelle proposition de photo', {
+        body: label
+      });
+      n.onclick = () => {
+        window.focus();
+        openAdminModal();
+        switchAdminTab('photo');
+      };
+    } catch (e) {}
+  }
+}
+
 function updateAdminUI() {
   const isAuth = isAdminAuthenticated();
   const authBtn = document.getElementById('admin-auth-btn');
@@ -1102,13 +1179,22 @@ function updateAdminUI() {
   if (authBtn) {
     if (isAuth) {
       const user = escapeMagAttr(getAdminUsername());
-      authBtn.className = "px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20 whitespace-nowrap flex-shrink-0";
+      const pendingCount = hasAdminPermission('photo') ? getPendingPhotoProposalsCount() : 0;
+      const badgeHtml = pendingCount > 0
+        ? `<span class="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow ring-2 ring-white dark:ring-slate-900 animate-pulse" title="${pendingCount} proposition${pendingCount > 1 ? 's' : ''} de photo en attente">${pendingCount}</span>`
+        : '';
+      authBtn.className = "relative px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20 whitespace-nowrap flex-shrink-0";
+      authBtn.title = pendingCount > 0
+        ? `Espace Admin — ${pendingCount} proposition${pendingCount > 1 ? 's' : ''} de photo en attente`
+        : "Espace Admin";
       authBtn.innerHTML = `
         <i data-lucide="shield-check" class="w-4 h-4 flex-shrink-0"></i>
         <span class="hidden sm:inline max-w-[140px] truncate">Admin (${user})</span>
+        ${badgeHtml}
       `;
     } else {
       authBtn.className = "px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap flex-shrink-0";
+      authBtn.title = "Espace réservé aux administrateurs";
       authBtn.innerHTML = `
         <i data-lucide="lock" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
         <span class="hidden sm:inline">Espace Admin</span>
@@ -1216,9 +1302,13 @@ function renderAdminModalContent() {
               ? 'bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md'
               : 'bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 hover:bg-pink-100 border border-pink-300/40';
           }
+          const tabPendingCount = t.id === 'photo' ? getPendingPhotoProposalsCount() : 0;
+          const tabBadgeHtml = tabPendingCount > 0
+            ? `<span class="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black inline-flex items-center justify-center">${tabPendingCount}</span>`
+            : '';
           return `
             <button type="button" onclick="switchAdminTab('${t.id}')" class="px-3 py-2 rounded-xl font-bold transition flex items-center gap-1.5 whitespace-nowrap ${cls}">
-              <i data-lucide="${t.icon}" class="w-4 h-4"></i> ${t.label}
+              <i data-lucide="${t.icon}" class="w-4 h-4"></i> ${t.label}${tabBadgeHtml}
             </button>
           `;
         }).join('')}
@@ -2061,6 +2151,9 @@ function getVehicleFormHtml(editId = null, presets = null) {
                   <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Date</label>
                   <input type="date" id="adm-photo-date" value="${normalizeDateInputValue(tempMainPhotoMeta.date || '')}" class="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none" />
                 </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                ${buildPhotoLinePickerHtml({ inputId: 'adm-photo-line', networkInputId: 'adm-photo-network', lineValue: tempMainPhotoMeta.line || '', networkValue: tempMainPhotoMeta.network || (v && v.network) || '', pickerKey: 'veh-main' })}
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                 <div class="sm:col-span-4">
@@ -3539,6 +3632,148 @@ function syncVehiclePhotosToGallery(vehicle, mainMeta, extraPhotos) {
   return addedCount;
 }
 
+function getPhotoLineOptions(networkHint) {
+  const list = (typeof linesData !== 'undefined' && Array.isArray(linesData)) ? linesData : [];
+  const active = list.filter(l => l && l.number && !l.isArchived && l.status !== 'archived' && l.status !== 'old');
+  const normNet = String(networkHint || '').trim().toLowerCase();
+
+  const sorted = [...active].sort((a, b) => {
+    const aNet = String(a.network || '').toLowerCase();
+    const bNet = String(b.network || '').toLowerCase();
+    const aMatch = normNet && (aNet.includes(normNet) || normNet.includes(aNet)) ? 0 : 1;
+    const bMatch = normNet && (bNet.includes(normNet) || normNet.includes(bNet)) ? 0 : 1;
+    if (aMatch !== bMatch) return aMatch - bMatch;
+    return String(a.number).localeCompare(String(b.number), 'fr', { numeric: true, sensitivity: 'base' });
+  });
+
+  return sorted.map(l => {
+    const dirs = [];
+    const addDir = (val) => {
+      const clean = String(val || '').trim();
+      if (clean && !dirs.some(d => d.toLowerCase() === clean.toLowerCase())) {
+        dirs.push(clean);
+      }
+    };
+    addDir(l.terminusA);
+    addDir(l.terminusB);
+    if (typeof getLineTerminusC === 'function') addDir(getLineTerminusC(l));
+    else addDir(l.terminusC);
+    return {
+      number: String(l.number).trim(),
+      network: String(l.network || '').trim(),
+      type: String(l.type || '').trim(),
+      directions: dirs
+    };
+  });
+}
+
+function parsePhotoLineAndDirection(rawVal) {
+  const raw = String(rawVal || '').trim();
+  if (!raw) return { lineNum: '', direction: '' };
+  const m = raw.match(/^([^\s]+)\s+vers\s+(.+)$/i);
+  if (m) {
+    return { lineNum: m[1].trim(), direction: m[2].trim() };
+  }
+  return { lineNum: raw, direction: '' };
+}
+
+function buildPhotoLinePickerHtml({ inputId = '', networkInputId = '', lineValue = '', networkValue = '', pickerKey = 'gal', extraIdx = null }) {
+  const opts = getPhotoLineOptions(networkValue);
+  const parsed = parsePhotoLineAndDirection(lineValue);
+  const matchedLine = opts.find(o => o.number.toLowerCase() === parsed.lineNum.toLowerCase());
+  const dirs = matchedLine ? matchedLine.directions : [];
+  const lineSelId = `adm-line-sel-${pickerKey}`;
+  const dirSelId = `adm-dir-sel-${pickerKey}`;
+  const safeInputId = escapeMagAttr(inputId);
+  const safeNetInputId = escapeMagAttr(networkInputId);
+  const extraArg = extraIdx !== null && extraIdx !== undefined ? extraIdx : 'null';
+
+  return `
+    <div class="sm:col-span-6">
+      <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Sélection rapide — Ligne (bus / tram)</label>
+      <select id="${lineSelId}" onchange="handlePhotoLineSelectChange('${pickerKey}', '${safeInputId}', '${safeNetInputId}', ${extraArg})" class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-semibold">
+        <option value="">— Choisir une ligne —</option>
+        ${opts.map(o => {
+          const isSel = matchedLine && o.number.toLowerCase() === matchedLine.number.toLowerCase();
+          const netTag = o.network ? ` (${o.network})` : '';
+          const typeTag = o.type ? ` • ${o.type}` : '';
+          return `<option value="${escapeMagAttr(o.number)}" data-network="${escapeMagAttr(o.network)}" ${isSel ? 'selected' : ''}>Ligne ${escapeMagAttr(o.number)}${escapeMagAttr(typeTag)}${escapeMagAttr(netTag)}</option>`;
+        }).join('')}
+      </select>
+    </div>
+    <div class="sm:col-span-6">
+      <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">Direction (terminus auto)</label>
+      <select id="${dirSelId}" onchange="handlePhotoDirectionSelectChange('${pickerKey}', '${safeInputId}', ${extraArg})" ${dirs.length === 0 ? 'disabled' : ''} class="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50">
+        <option value="">${dirs.length > 0 ? '— Sans direction précise —' : '— Choisir d\'abord une ligne —'}</option>
+        ${dirs.map(d => {
+          const isSel = parsed.direction && d.toLowerCase() === parsed.direction.toLowerCase();
+          return `<option value="${escapeMagAttr(d)}" ${isSel ? 'selected' : ''}>Vers ${escapeMagAttr(d)}</option>`;
+        }).join('')}
+      </select>
+    </div>
+  `;
+}
+
+function handlePhotoLineSelectChange(pickerKey, inputId, networkInputId, extraIdx) {
+  const lineSel = document.getElementById(`adm-line-sel-${pickerKey}`);
+  const dirSel = document.getElementById(`adm-dir-sel-${pickerKey}`);
+  if (!lineSel) return;
+
+  const selectedNum = String(lineSel.value || '').trim();
+  const selectedOpt = lineSel.options[lineSel.selectedIndex];
+  const lineNet = selectedOpt ? String(selectedOpt.getAttribute('data-network') || '').trim() : '';
+
+  if (dirSel) {
+    const opts = getPhotoLineOptions(lineNet);
+    const matched = opts.find(o => o.number.toLowerCase() === selectedNum.toLowerCase());
+    const dirs = matched ? matched.directions : [];
+    if (dirs.length > 0) {
+      dirSel.disabled = false;
+      dirSel.innerHTML = `<option value="">— Sans direction précise —</option>` +
+        dirs.map(d => `<option value="${escapeMagAttr(d)}">Vers ${escapeMagAttr(d)}</option>`).join('');
+    } else {
+      dirSel.disabled = true;
+      dirSel.innerHTML = `<option value="">— Choisir d'abord une ligne —</option>`;
+    }
+  }
+
+  const targetInput = inputId ? document.getElementById(inputId) : null;
+  if (targetInput) targetInput.value = selectedNum;
+
+  if (networkInputId && lineNet) {
+    const netInput = document.getElementById(networkInputId);
+    if (netInput && !String(netInput.value || '').trim()) {
+      netInput.value = lineNet;
+    }
+  }
+
+  if (extraIdx !== null && extraIdx !== undefined && typeof updateExtraPhotoField === 'function') {
+    updateExtraPhotoField(extraIdx, 'line', selectedNum);
+    if (lineNet && tempVehicleExtraPhotos && tempVehicleExtraPhotos[extraIdx] && !tempVehicleExtraPhotos[extraIdx].network) {
+      updateExtraPhotoField(extraIdx, 'network', lineNet);
+    }
+  }
+}
+
+function handlePhotoDirectionSelectChange(pickerKey, inputId, extraIdx) {
+  const lineSel = document.getElementById(`adm-line-sel-${pickerKey}`);
+  const dirSel = document.getElementById(`adm-dir-sel-${pickerKey}`);
+  if (!lineSel || !dirSel) return;
+
+  const selectedNum = String(lineSel.value || '').trim();
+  const selectedDir = String(dirSel.value || '').trim();
+  const combined = selectedNum
+    ? (selectedDir ? `${selectedNum} Vers ${selectedDir}` : selectedNum)
+    : '';
+
+  const targetInput = inputId ? document.getElementById(inputId) : null;
+  if (targetInput) targetInput.value = combined;
+
+  if (extraIdx !== null && extraIdx !== undefined && typeof updateExtraPhotoField === 'function') {
+    updateExtraPhotoField(extraIdx, 'line', combined);
+  }
+}
+
 function renderExtraPhotosRowsHtml() {
   if (!tempVehicleExtraPhotos || tempVehicleExtraPhotos.length === 0) {
     return `<p class="text-[11px] text-slate-400 italic">Aucune photo supplémentaire. Cliquez sur "+ Ajouter une photo".</p>`;
@@ -3555,7 +3790,7 @@ function renderExtraPhotosRowsHtml() {
           ${p.url ? `<img src="${p.url}" class="w-9 h-7 rounded object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0" />` : ''}
         </div>
         <input type="text" value="${escapeMagAttr(p.author || '')}" oninput="updateExtraPhotoField(${idx}, 'author', this.value)" placeholder="© Photographe" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
-        <input type="text" value="${escapeMagAttr(p.line || '')}" oninput="updateExtraPhotoField(${idx}, 'line', this.value)" placeholder="Ligne (ex: 1)" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+        <input type="text" id="adm-extra-photo-line-${idx}" value="${escapeMagAttr(p.line || '')}" oninput="updateExtraPhotoField(${idx}, 'line', this.value)" placeholder="Ligne (ex: 1)" class="sm:col-span-2 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
         <input type="date" value="${escapeMagAttr(p.date || '')}" oninput="updateExtraPhotoField(${idx}, 'date', this.value)" class="sm:col-span-2 px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
         <div class="sm:col-span-1 flex items-center justify-center gap-0.5">
           <button type="button" onclick="setExtraPhotoAsMain(${idx})" class="p-1.5 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40 rounded-lg transition flex items-center justify-center" title="Définir comme photo principale">
@@ -3565,6 +3800,9 @@ function renderExtraPhotosRowsHtml() {
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        ${buildPhotoLinePickerHtml({ inputId: `adm-extra-photo-line-${idx}`, lineValue: p.line || '', networkValue: p.network || '', pickerKey: `extra-${idx}`, extraIdx: idx })}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
         <input type="text" list="presets-networks-list" value="${escapeMagAttr(p.network || '')}" oninput="updateExtraPhotoField(${idx}, 'network', this.value)" placeholder="Réseau (optionnel)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
@@ -5131,6 +5369,10 @@ function getPhotoTabContentHtml() {
             </div>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
+            ${buildPhotoLinePickerHtml({ inputId: 'adm-photo-line-gal', networkInputId: 'adm-photo-network', lineValue: curLine, networkValue: curNet, pickerKey: 'gal' })}
+          </div>
+
           <div>
             <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none mb-2">
               <input type="checkbox" id="adm-photo-show-line" ${curShowLine ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-600" />
@@ -5345,6 +5587,7 @@ async function approvePhotoProposal(photoId) {
   }
 
   if (typeof renderGallery === 'function') renderGallery();
+  if (typeof updateAdminUI === 'function') updateAdminUI();
   if (typeof showToast === 'function') showToast(`Proposition validée, publiée dans la galerie${linkedVehicleLabel} !`, 'check-circle-2');
   renderAdminModalContent();
 }
@@ -5420,6 +5663,7 @@ async function confirmRejectPhotoProposal(photoId) {
     await saveGalleryToSupabase(rejectedObj);
   }
   if (typeof renderGallery === 'function') renderGallery();
+  if (typeof updateAdminUI === 'function') updateAdminUI();
   if (typeof showToast === 'function') showToast('Proposition refusée avec justification.');
   renderAdminModalContent();
 }
@@ -9643,7 +9887,7 @@ async function runInstagramStudioOneClick(openInstaAfter = false) {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+function initAdminRuntime() {
   updateAdminUI();
   if (typeof syncAdminConfigFromSupabase === 'function') {
     syncAdminConfigFromSupabase().then(() => updateAdminUI());
@@ -9657,5 +9901,11 @@ window.addEventListener('DOMContentLoaded', () => {
   if (typeof applyAppearanceSettings === 'function') {
     applyAppearanceSettings(getAppearanceSettings());
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initAdminRuntime);
+} else {
+  initAdminRuntime();
+}
 

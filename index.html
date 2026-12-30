@@ -14,6 +14,12 @@
   <meta name="theme-color" content="#00875A" />
   <link rel="canonical" id="canonical-link" href="https://historique-tc.github.io/tc-normandie/" />
 
+  <!-- Préconnexions réseau pour accélérer le chargement -->
+  <link rel="preconnect" href="https://ovtldavqzacgjtjcjarv.supabase.co" crossorigin />
+  <link rel="dns-prefetch" href="https://ovtldavqzacgjtjcjarv.supabase.co" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" crossorigin />
+
   <!-- Open Graph / Facebook / WhatsApp / Discord -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="TC Normandie" />
@@ -78,31 +84,8 @@
   }
   </script>
 
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            twisto: {
-              50: '#F0FDF4',
-              100: '#DCFCE7',
-              200: '#BBF7D0',
-              300: '#86EFAC',
-              400: '#4ADE80',
-              500: '#22C55E',
-              600: '#00875A', // Twisto primary green
-              700: '#005F3F',
-              800: '#064E3B',
-              900: '#022C22',
-            }
-          }
-        }
-      }
-    }
-  </script>
+  <!-- Tailwind CSS compilé (statique, rapide, sans compilateur JS CDN) -->
+  <link rel="stylesheet" href="assets/css/tailwind.css?v=20261230e" />
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -188,7 +171,7 @@
           </div>
 
           <!-- Admin Authentication / Dashboard Trigger Button -->
-          <button id="admin-auth-btn" onclick="openAdminModal()" class="px-2 sm:px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap flex-shrink-0" title="Espace réservé aux administrateurs">
+          <button id="admin-auth-btn" onclick="openAdminModalLazy()" class="px-2 sm:px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 shadow-sm whitespace-nowrap flex-shrink-0" title="Espace réservé aux administrateurs">
             <i data-lucide="lock" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
             <span class="hidden sm:inline">Espace Admin</span>
           </button>
@@ -645,17 +628,30 @@
     <!-- TAB 5: GALERIE PHOTOS DES SPOTEURS                                      -->
     <!-- ======================================================================= -->
     <div id="tab-gallery" class="tab-content hidden space-y-6">
-      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-black text-slate-900 dark:text-white">Galerie Photographique & Spotteurs</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Clichés haute résolution des bus et tramways sur le réseau, capturés par la communauté d'amateurs passionnés.
-          </p>
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-black text-slate-900 dark:text-white">Galerie Photographique & Spotteurs</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Clichés haute résolution des bus et tramways sur le réseau, capturés par la communauté d'amateurs passionnés.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button onclick="openPhotoProposalModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
+              <i data-lucide="camera" class="w-4 h-4"></i> Proposer une Photo
+            </button>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <button onclick="openPhotoProposalModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
-            <i data-lucide="camera" class="w-4 h-4"></i> Proposer une Photo
-          </button>
+        <!-- Recherche par numéro de bus / modèle / ligne / spotteur -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input type="text" id="gallery-search-input" oninput="renderGallery({ skipAdminRefresh: true })" placeholder="Rechercher un n° de bus (ex: 5257, 6203), modèle, ligne, lieu ou photographe..." class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 text-slate-800 dark:text-slate-100 placeholder-slate-400 transition" />
+            <button type="button" id="gallery-search-clear" onclick="clearGallerySearch()" aria-label="Effacer la recherche" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs font-bold transition cursor-pointer">
+              &times;
+            </button>
+          </div>
+          <span id="gallery-search-count" class="text-xs font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap sm:text-right"></span>
         </div>
       </div>
 
@@ -921,11 +917,16 @@
       <img id="lightbox-image" src="" alt="Photo agrandie" class="w-full h-full object-cover block" />
       <span id="lightbox-watermark" class="hidden photo-copyright-watermark pointer-events-none select-none"></span>
     </div>
-    <div class="mt-3 flex flex-col items-center gap-2 max-w-2xl w-full px-2" onclick="event.stopPropagation()">
-      <div id="lightbox-meta" class="flex flex-wrap items-center justify-center gap-2"></div>
-      <p id="lightbox-caption" class="text-white/90 text-sm font-semibold text-center"></p>
-      <div id="lightbox-details" class="hidden w-full flex flex-wrap items-center justify-center gap-2 text-xs text-white/85"></div>
-      <p id="lightbox-info" class="hidden text-white/80 text-xs text-center bg-white/10 px-4 py-2 rounded-xl border border-white/15 leading-relaxed"></p>
+    <div class="mt-3 w-full max-w-[92vw] sm:max-w-4xl bg-slate-900/85 backdrop-blur-xl border border-white/10 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3" onclick="event.stopPropagation()">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0 space-y-1.5">
+          <div id="lightbox-meta" class="flex flex-wrap items-center gap-2"></div>
+          <p id="lightbox-caption" class="text-white text-base sm:text-lg font-black tracking-tight leading-snug"></p>
+        </div>
+        <div id="lightbox-action" class="hidden flex-shrink-0"></div>
+      </div>
+      <div id="lightbox-details" class="hidden pt-3 border-t border-white/10 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300"></div>
+      <p id="lightbox-info" class="hidden text-slate-300 text-xs bg-white/5 border-l-2 border-emerald-400/70 px-3 py-2 rounded-r-lg leading-relaxed"></p>
     </div>
     </div>
   </div>
@@ -1006,7 +1007,7 @@
           </p>
           <button type="button" onclick="openInfoModal('changelog')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            v2.4 — Voir les nouveautés
+            v2.5 — Voir les nouveautés
           </button>
         </div>
 
@@ -1047,7 +1048,7 @@
       <!-- Bottom copyright bar -->
       <div class="pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
         <p>&copy; Janvier 2027 <span class="font-semibold text-slate-600 dark:text-slate-300">TC Normandie</span> — Ouverture officielle • Site indépendant et non officiel.</p>
-        <p>Développé par <span class="font-semibold text-slate-600 dark:text-slate-300">Nolhanbj</span> • Dernière mise à jour : 29 déc. 2026</p>
+        <p>Développé par <span class="font-semibold text-slate-600 dark:text-slate-300">Nolhanbj</span> • Dernière mise à jour : 30 déc. 2026</p>
       </div>
 
     </div>
@@ -1062,7 +1063,7 @@
         <div>
           <h2 id="changelog-modal-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <span>Journal des mises à jour</span>
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">v2.4</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">v2.5</span>
           </h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Historique des évolutions, corrections et nouveautés de TC Normandie</p>
         </div>
@@ -1070,13 +1071,32 @@
       </div>
 
       <div class="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-        <!-- v2.4 -->
+        <!-- v2.5 -->
         <div class="relative pl-5 border-l-2 border-emerald-500 space-y-2">
           <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-white dark:ring-slate-900"></span>
           <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.5</span>
+            <span class="text-[11px] font-semibold text-slate-400">30 décembre 2026</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Dernière</span>
+          </div>
+          <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-amber-600 dark:text-amber-400">[Perf]</span> <strong>Cache IndexedDB + chargement progressif</strong> de la Galerie : affichage des 12 premières photos dès le premier lot et ouverture quasi instantanée aux visites suivantes (même pour les photos encodées en base64).</li>
+            <li><span class="font-bold text-sky-600 dark:text-sky-400">[Amélioration]</span> Regroupement automatique des photos du <strong>même jour par numéro de bus</strong> dans la Galerie et mention explicite <em>« Lieu de prise de la photo »</em> dans la lightbox.</li>
+            <li><span class="font-bold text-sky-600 dark:text-sky-400">[Design]</span> Refonte de la fiche d'informations sous les photos en plein écran (lightbox) : carte sombre épurée avec titre, badge de ligne, bouton direct vers la fiche véhicule et métadonnées alignées sans doublons.</li>
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Sélecteur rapide <strong>ligne (bus / tram) + direction (terminus auto)</strong> dans l'administration des photos : onglet <em>Galerie</em>, photo principale du véhicule et photos supplémentaires.</li>
+            <li><span class="font-bold text-amber-600 dark:text-amber-400">[Perf]</span> Remplacement du CDN Tailwind JS par une feuille CSS statique minifiée (<code>assets/css/tailwind.css</code>, 80 Ko / ~12 Ko gzip) et chargement <strong>à la demande</strong> de <code>admin.js</code> (533 Ko) uniquement pour les administrateurs.</li>
+            <li><span class="font-bold text-amber-600 dark:text-amber-400">[Perf]</span> Chargement nettement accéléré : scripts en chargement différé (<code>defer</code>), préconnexions Supabase/CDN, affichage <strong>instantané depuis le cache</strong> avec squelette animé dans la Galerie et décodage d'images asynchrone (<code>decoding="async"</code>).</li>
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Barre de <strong>recherche instantanée dans la Galerie</strong> (par numéro de bus, modèle, ligne, lieu ou photographe) avec compteur de résultats.</li>
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> <strong>Notifications admin en direct</strong> pour les propositions de photos : badge rouge sur le bouton <em>Admin</em> et l'onglet <em>Galerie</em>, alerte toast et notification navigateur optionnelle.</li>
+          </ul>
+        </div>
+
+        <!-- v2.4 -->
+        <div class="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700 space-y-2">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-900"></span>
+          <div class="flex flex-wrap items-center gap-2">
             <span class="font-extrabold text-slate-900 dark:text-white">v2.4</span>
             <span class="text-[11px] font-semibold text-slate-400">29 décembre 2026</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Dernière</span>
           </div>
           <ul class="space-y-1.5 text-xs leading-relaxed">
             <li><span class="font-bold text-violet-600 dark:text-violet-400">[SEO]</span> Enrichissement des titres et légendes des 77 photos dans <code>sitemap.xml</code> (ajout du type <em>bus/tramway/minibus</em> et de la ville <em>Caen la mer, Rouen, Le Havre…</em>) pour Google Images.</li>
@@ -1251,12 +1271,11 @@
   </script>
 
   <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/supabase.js?v=20261228a"></script>
-  <script src="assets/js/fleet.js?v=20261228a"></script>
-  <script src="assets/js/lines.js?v=20261228d"></script>
-  <script src="assets/js/plan-scanner.js?v=6"></script>
-  <script src="assets/js/admin.js?v=20261228b"></script>
-  <script src="assets/js/app.js?v=20261228a"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="assets/js/supabase.js?v=20261230g" defer></script>
+  <script src="assets/js/fleet.js?v=20261230c" defer></script>
+  <script src="assets/js/lines.js?v=20261230c" defer></script>
+  <script src="assets/js/plan-scanner.js?v=6" defer></script>
+  <script src="assets/js/app.js?v=20261230g" defer></script>
 </body>
 </html>

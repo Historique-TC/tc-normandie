@@ -52,6 +52,9 @@ document.addEventListener('DOMContentLoaded', () => {
       loadTeamChat();
     }
   }, 20000);
+  if (sessionStorage.getItem('histo14_admin_auth') === 'true' && typeof ensureAdminLoaded === 'function') {
+    ensureAdminLoaded();
+  }
   lucide.createIcons();
 });
 
@@ -865,15 +868,159 @@ function getDefaultGallery() {
   ];
 }
 
+/* --- INDEXEDDB GALLERY CACHE (supports base64 photos without 5MB localStorage limit) --- */
+const _TCN_IDB_NAME = 'tc_normandie_cache_v1';
+const _TCN_IDB_STORE = 'kv';
+
+function _openTcnCacheDb() {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') return resolve(null);
+    try {
+      const req = indexedDB.open(_TCN_IDB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(_TCN_IDB_STORE)) {
+          db.createObjectStore(_TCN_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function readGalleryFromIndexedDb() {
+  const db = await _openTcnCacheDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(_TCN_IDB_STORE, 'readonly');
+      const req = tx.objectStore(_TCN_IDB_STORE).get('gallery_data');
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function saveGalleryToIndexedDb(items) {
+  if (!Array.isArray(items) || items.length === 0) return;
+  const db = await _openTcnCacheDb();
+  if (!db) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(_TCN_IDB_STORE, 'readwrite');
+      tx.objectStore(_TCN_IDB_STORE).put(items, 'gallery_data');
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function renderGallerySkeleton() {
+  const container = document.getElementById('gallery-container');
+  if (!container) return;
+  container.innerHTML = Array.from({ length: 6 }).map(() => `
+    <div class="rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 aspect-video animate-pulse relative">
+      <div class="absolute bottom-4 left-4 right-4 space-y-2">
+        <div class="h-3 w-1/2 bg-slate-300 dark:bg-slate-700 rounded-full"></div>
+        <div class="h-2.5 w-3/4 bg-slate-300/80 dark:bg-slate-700/80 rounded-full"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
 async function loadGallery() {
   try {
-    // 1. Supabase en priorité
+    // 1. Affichage ultra-rapide depuis IndexedDB (conserve les vraies photos base64 !)
+    let renderedFromCache = false;
+    const idbCached = await readGalleryFromIndexedDb();
+    if (idbCached && idbCached.length > 0) {
+      galleryData = idbCached.map(p => typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(p) : p);
+      renderGallery({ skipAdminRefresh: true });
+      renderedFromCache = true;
+    } else {
+      // Fallback localStorage si dispo avec vraies URLs
+      const saved = localStorage.getItem('histo14_gallery_data');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const hydrated = parsed
+              .map(p => typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(p) : p)
+              .filter(p => p && p.url);
+            if (hydrated.length > 0) {
+              galleryData = hydrated;
+              renderGallery({ skipAdminRefresh: true });
+              renderedFromCache = true;
+            }
+          }
+        } catch (e) {
+          console.warn("Erreur lecture galerie:", e);
+        }
+      }
+    }
+
+    if (!renderedFromCache) {
+      renderGallerySkeleton();
+    }
+
+    // 2. Chargement progressif depuis Supabase (12 premières photos tout de suite, puis le reste par lots)
+    if (typeof fetchGalleryRangeFromSupabase === 'function') {
+      try {
+        const FIRST_BATCH = 12;
+        const BATCH_SIZE = 15;
+        const firstChunk = await fetchGalleryRangeFromSupabase(0, FIRST_BATCH);
+        if (Array.isArray(firstChunk) && firstChunk.length > 0) {
+          const mergedMap = new Map();
+          firstChunk.forEach(p => { if (p && p.id) mergedMap.set(p.id, p); });
+          if (!renderedFromCache) {
+            galleryData = Array.from(mergedMap.values());
+            renderGallery({ skipAdminRefresh: true });
+          }
+
+          // Charger le reste par lots si le premier lot est plein
+          if (firstChunk.length === FIRST_BATCH) {
+            let offset = FIRST_BATCH;
+            let keepGoing = true;
+            while (keepGoing) {
+              const chunk = await fetchGalleryRangeFromSupabase(offset, BATCH_SIZE);
+              if (!Array.isArray(chunk) || chunk.length === 0) break;
+              chunk.forEach(p => { if (p && p.id) mergedMap.set(p.id, p); });
+              if (!renderedFromCache) {
+                galleryData = Array.from(mergedMap.values());
+                renderGallery({ skipAdminRefresh: true });
+              }
+              offset += chunk.length;
+              if (chunk.length < BATCH_SIZE) keepGoing = false;
+            }
+          }
+
+          const finalGallery = Array.from(mergedMap.values());
+          galleryData = finalGallery;
+          renderGallery();
+          saveGalleryToIndexedDb(finalGallery);
+          cacheAppJsonSafe('histo14_gallery_data', finalGallery);
+          return;
+        }
+      } catch (err) {
+        console.warn('[TC Normandie] Supabase galerie progressif indisponible, repli:', err);
+      }
+    }
+
+    // Fallback complet si fetchGalleryRange indisponible
     if (typeof fetchGalleryFromSupabase === 'function') {
       try {
         const sbGallery = await fetchGalleryFromSupabase();
         if (sbGallery && Array.isArray(sbGallery) && sbGallery.length > 0) {
           galleryData = sbGallery;
           renderGallery();
+          saveGalleryToIndexedDb(sbGallery);
           cacheAppJsonSafe('histo14_gallery_data', galleryData);
           return;
         }
@@ -882,22 +1029,13 @@ async function loadGallery() {
       }
     }
 
-    const saved = localStorage.getItem('histo14_gallery_data');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        galleryData = Array.isArray(parsed)
-          ? parsed.map(p => typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(p) : p)
-          : getDefaultGallery();
-      } catch (e) {
-        console.warn("Erreur lecture galerie:", e);
-        galleryData = getDefaultGallery();
-      }
-    } else {
+    if (!renderedFromCache) {
       galleryData = getDefaultGallery();
       cacheAppJsonSafe('histo14_gallery_data', galleryData);
+      renderGallery();
+    } else if (typeof updateAdminUI === 'function') {
+      updateAdminUI();
     }
-    renderGallery();
   } catch (e) {
     console.error('Erreur chargement galerie:', e);
   }
@@ -922,21 +1060,109 @@ function openGalleryPhotoLightbox(photoId) {
   });
 }
 
-function renderGallery() {
+function clearGallerySearch() {
+  const input = document.getElementById('gallery-search-input');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  renderGallery({ skipAdminRefresh: true });
+}
+
+function renderGallery(options) {
   const container = document.getElementById('gallery-container');
   if (!container) return;
+  const skipAdminRefresh = !!(options && options.skipAdminRefresh);
 
-  const publishedPhotos = (Array.isArray(galleryData) ? galleryData : []).filter(raw => {
+  if (!skipAdminRefresh) {
+    if (typeof updateAdminUI === 'function') {
+      updateAdminUI();
+    }
+    if (typeof checkPendingPhotoProposalsNotification === 'function') {
+      checkPendingPhotoProposalsNotification();
+    }
+  }
+
+  const allPublished = (Array.isArray(galleryData) ? galleryData : []).filter(raw => {
     const p = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
     return !p || (p.status !== 'pending' && p.status !== 'rejected');
   });
 
-  if (publishedPhotos.length === 0) {
+  const searchInput = document.getElementById('gallery-search-input');
+  const clearBtn = document.getElementById('gallery-search-clear');
+  const countEl = document.getElementById('gallery-search-count');
+  const rawQuery = searchInput ? String(searchInput.value || '').trim() : '';
+  const query = rawQuery.toLowerCase();
+  const normalizedNumQuery = query.replace(/^n[°o\s.]*/i, '').trim();
+
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !rawQuery);
+  }
+
+  const filteredPhotos = !query ? allPublished : allPublished.filter(raw => {
+    const p = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(raw) : raw;
+    if (!p) return false;
+    const vehNum = String(p.vehicleNumber || '').toLowerCase();
+    const title = String(p.title || '').toLowerCase();
+    const line = String(p.line || '').toLowerCase();
+    const network = String(p.network || '').toLowerCase();
+    const author = String(p.author || '').toLowerCase();
+    const loc = String(p.displayLocation || p.location || '').toLowerCase();
+    const info = String(p.info || '').toLowerCase();
+    const haystack = `${vehNum} ${title} ${line} ${network} ${author} ${loc} ${info}`;
+    return haystack.includes(query) || (normalizedNumQuery && (vehNum.includes(normalizedNumQuery) || title.includes(normalizedNumQuery)));
+  });
+
+  // Regrouper automatiquement les photos du même jour par numéro de bus (ex: tous les 5257 ensemble)
+  const extractPhotoBusKey = (p) => {
+    if (!p) return '';
+    if (p.vehicleNumber) return String(p.vehicleNumber).trim();
+    const m = String(p.title || '').match(/N°\s*([A-Za-z0-9-]+)/i);
+    return m ? m[1].trim() : String(p.title || '').trim();
+  };
+  const publishedPhotos = [...filteredPhotos].sort((aRaw, bRaw) => {
+    const a = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(aRaw) : aRaw;
+    const b = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(bRaw) : bRaw;
+    const dateA = String((a && a.date) || '').slice(0, 10);
+    const dateB = String((b && b.date) || '').slice(0, 10);
+    if (dateA !== dateB) return dateB.localeCompare(dateA);
+    const busA = extractPhotoBusKey(a);
+    const busB = extractPhotoBusKey(b);
+    if (busA !== busB) return busB.localeCompare(busA, 'fr', { numeric: true, sensitivity: 'base' });
+    return String((b && b.updated_at) || (b && b.id) || '').localeCompare(String((a && a.updated_at) || (a && a.id) || ''));
+  });
+
+  if (countEl) {
+    if (query) {
+      countEl.textContent = `${publishedPhotos.length} résultat${publishedPhotos.length > 1 ? 's' : ''} sur ${allPublished.length}`;
+    } else {
+      countEl.textContent = allPublished.length > 0 ? `${allPublished.length} photo${allPublished.length > 1 ? 's' : ''}` : '';
+    }
+  }
+
+  if (allPublished.length === 0) {
     container.innerHTML = `<div class="col-span-full p-8 text-center text-slate-400 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">Aucune photo dans la galerie.</div>`;
     return;
   }
 
   const esc = (s) => typeof escapeNewsHtml === 'function' ? escapeNewsHtml(s) : String(s || '');
+
+  if (publishedPhotos.length === 0) {
+    container.innerHTML = `
+      <div class="col-span-full p-10 text-center bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+          <i data-lucide="search-x" class="w-6 h-6"></i>
+        </div>
+        <p class="text-sm font-bold text-slate-700 dark:text-slate-200">Aucune photo trouvée pour « ${esc(rawQuery)} »</p>
+        <p class="text-xs text-slate-400">Essayez un autre numéro de bus (ex : 5257, 6203), une ligne, un modèle ou un nom de photographe.</p>
+        <button type="button" onclick="clearGallerySearch()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+          Réinitialiser la recherche
+        </button>
+      </div>
+    `;
+    lucide.createIcons();
+    return;
+  }
 
   container.innerHTML = publishedPhotos.map(rawPhoto => {
     const photo = typeof hydrateGalleryPhoto === 'function' ? hydrateGalleryPhoto(rawPhoto) : rawPhoto;
@@ -948,7 +1174,7 @@ function renderGallery() {
     const safeId = String(photo.id || '').replace(/'/g, "\\'");
     return `
     <div class="group relative rounded-2xl overflow-hidden bg-slate-900 aspect-video cursor-pointer shadow-md" onclick="openGalleryPhotoLightbox('${safeId}')">
-      <img src="${esc(photo.url)}" alt="${esc(photo.title)}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80'" />
+      <img src="${esc(photo.url)}" alt="${esc(photo.title)}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" decoding="async" onerror="this.src='https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80'" />
       ${(lineBadge || (showLine && photo.network)) ? `
         <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 z-10">
           ${lineBadge}
@@ -1081,6 +1307,7 @@ function openLightbox(src, caption, options = {}) {
   const cap = document.getElementById('lightbox-caption');
   const wm = document.getElementById('lightbox-watermark');
   const metaEl = document.getElementById('lightbox-meta');
+  const actionEl = document.getElementById('lightbox-action');
   const detailsEl = document.getElementById('lightbox-details');
   const infoEl = document.getElementById('lightbox-info');
   if (!lightbox || !img) return;
@@ -1117,54 +1344,73 @@ function openLightbox(src, caption, options = {}) {
   if (metaEl) {
     const parts = [];
     if (networkVal) {
-      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-bold border border-white/15">${esc(networkVal)}</span>`);
+      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 text-[11px] font-bold border border-white/10">${esc(networkVal)}</span>`);
     }
     if (lineVal && typeof resolvePhotoLineBadgeHtml === 'function') {
       const badge = resolvePhotoLineBadgeHtml(lineVal, networkVal, options.lineBg || '', options.lineText || '#FFFFFF');
       if (matchedLine) {
         const safeLineId = String(matchedLine.id || '').replace(/'/g, "\\'");
-        parts.push(`<button type="button" onclick="closeLightbox(); if(typeof switchTab==='function') switchTab('lines', false); if(typeof openLineModal==='function') openLineModal('${safeLineId}');" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition cursor-pointer" title="Voir le plan de la ligne">${badge}<span class="max-w-[220px] truncate">${esc(matchedLine.name || '')}</span><i data-lucide="external-link" class="w-3 h-3 opacity-80"></i></button>`);
+        parts.push(`<button type="button" onclick="closeLightbox(); if(typeof switchTab==='function') switchTab('lines', false); if(typeof openLineModal==='function') openLineModal('${safeLineId}');" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-white hover:opacity-85 transition cursor-pointer" title="Voir le plan de la ligne">${badge}<i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></button>`);
       } else {
-        parts.push(`<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-bold border border-white/15"><span class="text-white/70 font-semibold">Ligne</span>${badge}</span>`);
+        parts.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">${badge}</span>`);
       }
-    }
-    if (options && options.date) {
-      parts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-xs font-semibold border border-white/15 inline-flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3 opacity-80"></i>${formatDate(options.date)}</span>`);
     }
     metaEl.innerHTML = parts.join('');
     metaEl.classList.toggle('hidden', parts.length === 0);
   }
 
-  if (detailsEl) {
-    const detailChips = [];
-    const locVal = options && options.location ? String(options.location).trim() : '';
-    if (locVal) {
-      detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i>${esc(locVal)}</span>`);
-    }
-    if (author) {
-      detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-400"></i>Photo : ${esc(author)}</span>`);
-    }
+  if (actionEl) {
     if (matchedVehicle) {
       const safeVehId = String(matchedVehicle.id || matchedVehicle.number || '').replace(/'/g, "\\'");
-      detailChips.push(`<button type="button" onclick="closeLightbox(); if(typeof switchTab==='function') switchTab('fleet', false); if(typeof openVehicleModal==='function') openVehicleModal('${safeVehId}');" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/35 font-semibold transition cursor-pointer" title="Ouvrir la fiche du véhicule"><i data-lucide="bus" class="w-3.5 h-3.5"></i>N° ${esc(matchedVehicle.number)} — ${esc(matchedVehicle.model || '')}<i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>`);
-      if (matchedVehicle.livery) {
-        detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="palette" class="w-3.5 h-3.5 text-amber-300"></i>${esc(matchedVehicle.livery)}</span>`);
-      }
-      if (matchedVehicle.operator) {
-        detailChips.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15"><i data-lucide="building-2" class="w-3.5 h-3.5 text-sky-300"></i>${esc(matchedVehicle.operator)}</span>`);
-      }
+      actionEl.innerHTML = `
+        <button type="button" onclick="closeLightbox(); if(typeof switchTab==='function') switchTab('fleet', false); if(typeof openVehicleModal==='function') openVehicleModal('${safeVehId}');" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/25 transition cursor-pointer whitespace-nowrap" title="Ouvrir la fiche du véhicule">
+          <i data-lucide="bus" class="w-3.5 h-3.5"></i>
+          <span>Voir la fiche N°${esc(matchedVehicle.number)}</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </button>
+      `;
+      actionEl.classList.remove('hidden');
+    } else {
+      actionEl.innerHTML = '';
+      actionEl.classList.add('hidden');
     }
-    detailsEl.innerHTML = detailChips.join('');
-    detailsEl.classList.toggle('hidden', detailChips.length === 0);
+  }
+
+  if (detailsEl) {
+    const detailItems = [];
+    const locVal = options && options.location ? String(options.location).trim() : '';
+    const locDuplicatesLine = locVal && lineVal && locVal.toLowerCase().includes(lineVal.toLowerCase()) && (!networkVal || locVal.toLowerCase().includes(networkVal.toLowerCase()));
+    if (locVal && !locDuplicatesLine) {
+      detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i><span>${esc(locVal)}</span></span>`);
+    }
+    if (options && options.date) {
+      detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i><span>${formatDate(options.date)}</span></span>`);
+    }
+    if (author) {
+      detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i><span>${esc(author)}</span></span>`);
+    }
+    if (matchedVehicle && matchedVehicle.livery) {
+      detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="palette" class="w-3.5 h-3.5 text-amber-300 flex-shrink-0"></i><span>${esc(matchedVehicle.livery)}</span></span>`);
+    }
+    if (matchedVehicle && matchedVehicle.operator) {
+      detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="building-2" class="w-3.5 h-3.5 text-sky-300 flex-shrink-0"></i><span>${esc(matchedVehicle.operator)}</span></span>`);
+    }
+    detailsEl.innerHTML = detailItems.join('');
+    detailsEl.classList.toggle('hidden', detailItems.length === 0);
   }
 
   if (infoEl) {
     const infoTxt = options && options.info ? String(options.info).trim() : '';
     if (infoTxt) {
-      infoEl.textContent = infoTxt;
+      const looksLikePlace = infoTxt.length <= 50 && !/[.!?;\n]/.test(infoTxt) && !/lieu/i.test(infoTxt);
+      if (looksLikePlace) {
+        infoEl.innerHTML = `<span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i><span><strong class="text-white font-bold">Lieu de prise de la photo :</strong> ${esc(infoTxt)}</span></span>`;
+      } else {
+        infoEl.textContent = infoTxt;
+      }
       infoEl.classList.remove('hidden');
     } else {
-      infoEl.textContent = '';
+      infoEl.innerHTML = '';
       infoEl.classList.add('hidden');
     }
   }
@@ -1410,8 +1656,60 @@ async function handleSubmitPhotoProposal(e) {
   }
 }
 
-function openAdminModalPhoto() {
-  if (typeof openAdminModal === 'function') {
+let _adminScriptLoadPromise = null;
+
+function ensureAdminLoaded() {
+  if (typeof openAdminModal === 'function') return Promise.resolve(true);
+  if (_adminScriptLoadPromise) return _adminScriptLoadPromise;
+
+  const btn = document.getElementById('admin-auth-btn');
+  const prevHtml = btn ? btn.innerHTML : '';
+  if (btn && sessionStorage.getItem('histo14_admin_auth') !== 'true') {
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+  }
+
+  _adminScriptLoadPromise = new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'assets/js/admin.js?v=20261230d';
+    s.async = true;
+    s.onload = () => {
+      if (btn) {
+        btn.disabled = false;
+        btn.style.opacity = '';
+      }
+      if (typeof checkPendingPhotoProposalsNotification === 'function') {
+        checkPendingPhotoProposalsNotification();
+      }
+      resolve(true);
+    };
+    s.onerror = () => {
+      _adminScriptLoadPromise = null;
+      if (btn) {
+        btn.disabled = false;
+        btn.style.opacity = '';
+        btn.innerHTML = prevHtml;
+      }
+      if (typeof showToast === 'function') {
+        showToast('Impossible de charger le module admin.', 'alert-triangle');
+      }
+      resolve(false);
+    };
+    document.body.appendChild(s);
+  });
+  return _adminScriptLoadPromise;
+}
+
+async function openAdminModalLazy() {
+  const ok = await ensureAdminLoaded();
+  if (ok && typeof openAdminModal === 'function') {
+    openAdminModal();
+  }
+}
+
+async function openAdminModalPhoto() {
+  const ok = await ensureAdminLoaded();
+  if (ok && typeof openAdminModal === 'function') {
     openAdminModal();
     if (typeof switchAdminTab === 'function') {
       switchAdminTab('photo');
@@ -1419,8 +1717,9 @@ function openAdminModalPhoto() {
   }
 }
 
-function openAdminModalNews() {
-  if (typeof openAdminModal === 'function') {
+async function openAdminModalNews() {
+  const ok = await ensureAdminLoaded();
+  if (ok && typeof openAdminModal === 'function') {
     openAdminModal();
     if (typeof switchAdminTab === 'function') {
       switchAdminTab('news');
