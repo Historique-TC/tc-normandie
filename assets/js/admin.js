@@ -818,6 +818,7 @@ function getPermissionsForRole(roleName) {
 
 function hasAdminPermission(permKey) {
   if (!isAdminAuthenticated()) return false;
+  if (permKey === 'guide') return true; // Accessible à tout le personnel connecté
   if (isMainAdminNolhanbj()) return true;
   if (permKey === 'users' || permKey === 'audit' || permKey === 'instagram') return false; // Seul Nolhanbj peut modifier les rôles/droits, consulter l'historique global ou utiliser le Studio Instagram
   const acct = getCurrentAdminAccount();
@@ -1273,7 +1274,8 @@ function renderAdminModalContent() {
     { id: 'backup', label: 'Sauvegardes / JSON', icon: 'database' },
     { id: 'site', label: 'Site &amp; Navigation', icon: 'settings' },
     { id: 'appearance', label: 'Apparence', icon: 'palette', accent: 'violet' },
-    { id: 'instagram', label: 'Studio Insta', icon: 'instagram', accent: 'pink' }
+    { id: 'instagram', label: 'Studio Insta', icon: 'instagram', accent: 'pink' },
+    { id: 'guide', label: 'Guide Équipe', icon: 'book-open', accent: 'sky' }
   ];
 
   const allowedTabs = adminTabsConfig.filter(t => hasAdminPermission(t.id));
@@ -1301,6 +1303,10 @@ function renderAdminModalContent() {
             cls = isActive
               ? 'bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white shadow-md'
               : 'bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 hover:bg-pink-100 border border-pink-300/40';
+          } else if (t.accent === 'sky') {
+            cls = isActive
+              ? 'bg-sky-600 text-white shadow-md'
+              : 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 hover:bg-sky-100 border border-sky-300/40';
           }
           const tabPendingCount = t.id === 'photo' ? getPendingPhotoProposalsCount() : 0;
           const tabBadgeHtml = tabPendingCount > 0
@@ -1364,6 +1370,7 @@ function getAdminTabContentHtml(presets, accounts) {
   if (activeAdminTab === 'site') return getSiteTabContentHtml();
   if (activeAdminTab === 'appearance') return getAppearanceTabContentHtml();
   if (activeAdminTab === 'instagram') return getInstagramStudioTabContentHtml();
+  if (activeAdminTab === 'guide') return getTeamGuideTabContentHtml();
   return '';
 }
 
@@ -10751,6 +10758,242 @@ async function runInstagramStudioOneClick(openInstaAfter = false) {
   if (okImg && typeof showToast === 'function') {
     showToast('🚀 Fiche téléchargée + légende copiée ! Dans Insta, clique sur Créer puis colle la légende.');
   }
+}
+
+/* =========================================================================
+   TAB: GUIDE ÉQUIPE INTERACTIF (FORMATION DU PERSONNEL)
+   ========================================================================= */
+
+let activeTeamGuideStep = 0;
+
+function getTeamGuideVideoUrl() {
+  try {
+    return localStorage.getItem('histo14_team_guide_video_url') || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function saveTeamGuideVideoUrl() {
+  const input = document.getElementById('guide-video-url-input');
+  if (!input) return;
+  const val = String(input.value || '').trim();
+  try {
+    if (val) localStorage.setItem('histo14_team_guide_video_url', val);
+    else localStorage.removeItem('histo14_team_guide_video_url');
+  } catch (e) {}
+  if (typeof showToast === 'function') {
+    showToast(val ? 'Lien vidéo de formation enregistré !' : 'Lien vidéo retiré.');
+  }
+  renderAdminModalContent();
+}
+
+function formatGuideVideoEmbed(rawUrl) {
+  const u = String(rawUrl || '').trim();
+  if (!u) return '';
+  const ytMatch = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
+  if (ytMatch) {
+    return `<div class="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-slate-700"><iframe src="https://www.youtube.com/embed/${ytMatch[1]}" class="w-full h-full" allowfullscreen loading="lazy"></iframe></div>`;
+  }
+  if (/\.(mp4|webm|ogg)(\?|$)/i.test(u)) {
+    return `<div class="aspect-video w-full rounded-2xl overflow-hidden bg-black border border-slate-700"><video src="${escapeMagAttr(u)}" controls class="w-full h-full"></video></div>`;
+  }
+  return `<a href="${escapeMagAttr(u)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition"><i data-lucide="play-circle" class="w-4 h-4"></i> Ouvrir la vidéo de formation</a>`;
+}
+
+function setTeamGuideStep(idx) {
+  activeTeamGuideStep = Math.max(0, Math.min(4, idx));
+  renderAdminModalContent();
+}
+
+function getTeamGuideTabContentHtml() {
+  const steps = [
+    {
+      title: 'Connexion & Synchro',
+      icon: 'shield-check',
+      color: 'emerald',
+      duration: '45 s',
+      summary: 'Comprendre la barre admin, le voyant temps réel et les droits de chaque rôle.',
+      actions: [
+        'Vérifie le voyant vert <strong>Temps réel actif</strong> en haut de l\'Espace Admin.',
+        'Avant une grosse session de modifications, clique sur <strong>Actualiser</strong> pour récupérer les dernières modifs de l\'équipe.',
+        'Seuls les onglets autorisés par ton rôle s\'affichent (ex : <em>Véhicules</em>, <em>Lignes</em>, <em>Galerie</em>).',
+        'En cas de doute, pose une question dans le chat d\'équipe (onglet <em>Équipe &amp; Contact</em>).'
+      ],
+      tip: 'Ne partage jamais tes identifiants admin : chaque membre possède son propre accès tracé dans le journal.',
+      ctaLabel: 'Actualiser les données',
+      ctaOnclick: "if(typeof refreshAllFromSupabase==='function') refreshAllFromSupabase();"
+    },
+    {
+      title: 'Secteur Bus & Trams',
+      icon: 'bus',
+      color: 'emerald',
+      duration: '2 min',
+      summary: 'Ajouter, rechercher et modifier une fiche véhicule complète (blocs 1 à 6).',
+      actions: [
+        'Ouvre l\'onglet <strong>Véhicules</strong> et recherche le numéro (ex : <code>5210</code>, <code>1001</code>).',
+        '<strong>Bloc 1</strong> : Réseau, N° de parc, Statut (<em>En Service, Réformé, Cédé, Préservé</em>), exploitant, dépôt et anciens exploitants (en rouge).',
+        '<strong>Bloc 2</strong> : Marque, modèle, énergie, moteur, boîte, plaque, VIN, livrée et dates. <em>Laisse vide si inconnu, n\'invente jamais !</em>',
+        '<strong>Bloc 5</strong> : Affectations de lignes actuelles (vert) / anciennes (rouge) avec boutons <strong>Importer d\'un bus</strong> et <strong>Copier vers d\'autres bus</strong>.',
+        '<strong>Bloc 6</strong> : Photos (l\'étoile ★ choisit la photo principale). Clique sur <strong>Enregistrer les modifications</strong> en bas.'
+      ],
+      tip: 'Pense à cocher « Connecter et publier automatiquement dans la Galerie » pour les nouvelles photos de véhicules.',
+      ctaLabel: 'Aller dans Véhicules',
+      ctaOnclick: "vehicleAdminSubView='list'; switchAdminTab('vehicle');"
+    },
+    {
+      title: 'Modif. en masse (v2.6)',
+      icon: 'layers',
+      color: 'sky',
+      duration: '1 min 30',
+      summary: 'Modifier toute une série de bus en une seule fois sans toucher au VIN ni à la plaque.',
+      actions: [
+        'Dans <strong>Véhicules</strong>, clique sur le bouton bleu <strong>Modifier en masse</strong>.',
+        'Tape une plage de numéros (ex : <code>5210-5230, 5240</code>) puis <strong>Sélectionner</strong>, ou coche directement dans la liste des 269 bus.',
+        'Utilise <strong>↓ Importer d\'un bus...</strong> sur <em>chaque bloc individuel</em> pour reprendre juste les lignes, juste les girouettes ou juste l\'exploitant d\'un autre bus.',
+        '<strong>Seules les cases cochées</strong> sont appliquées. Le N° de parc, l\'immatriculation, le VIN et les photos ne sont <strong>jamais</strong> modifiés.',
+        'Clique sur <strong>Appliquer à X bus sélectionnés</strong> : Supabase est mis à jour automatiquement par lots.'
+      ],
+      tip: 'Parfait lors d\'un changement d\'exploitant, de dépôt, de livrée ou d\'affectation sur toute une série !',
+      ctaLabel: 'Ouvrir Modifier en masse',
+      ctaOnclick: "switchAdminTab('vehicle'); openBulkEditVehicles();"
+    },
+    {
+      title: 'Secteur Photos & Modération',
+      icon: 'camera',
+      color: 'violet',
+      duration: '1 min 45',
+      summary: 'Valider les propositions des visiteurs, créditer les spotteurs et choisir ligne + direction.',
+      actions: [
+        'Quand un visiteur envoie une photo, une <strong>pastille rouge</strong> apparaît sur le bouton <em>Admin</em> et sur l\'onglet <em>Galerie</em>.',
+        'Dans <strong>Propositions en attente</strong> : clique sur <strong>Valider</strong> (ajoute la photo à la Galerie <em>et</em> sur la fiche du bus) ou <strong>Refuser</strong> avec un motif clair (floue, doublon, cadrage 16:9).',
+        'Pour ajouter/modifier une photo : format <strong>16:9 paysage</strong> recommandé et <strong>© Auteur obligatoire</strong>.',
+        'Utilise les 2 menus déroulants <strong>Ligne (bus / tram)</strong> et <strong>Direction (terminus auto)</strong> pour obtenir automatiquement le badge officiel (ex : <code>8 Vers Caen Poincaré</code>).',
+        'Dans la galerie publique, les photos du même jour sont automatiquement regroupées par numéro de bus.'
+      ],
+      tip: 'Renseigne toujours un lieu de prise de vue clair (ex : Caen CHU) : il s\'affiche en légende dans la visionneuse.',
+      ctaLabel: 'Aller dans Galerie / Photos',
+      ctaOnclick: "switchAdminTab('photo');"
+    },
+    {
+      title: 'Secteur Lignes & Plans',
+      icon: 'git-branch',
+      color: 'amber',
+      duration: '1 min 45',
+      summary: 'Gérer les lignes, couleurs officielles, terminus et plans thermomètres (dont tracés en Y).',
+      actions: [
+        'Ouvre l\'onglet <strong>Lignes</strong> pour créer ou éditer une fiche ligne : numéro, nom, réseau, exploitant, terminus A / B (et terminus C pour les branches).',
+        'Respecte toujours les <strong>couleurs officielles</strong> des réseaux : Twisto <code>#00547f</code>, Astuce <code>#dd0071</code>, LiA <code>#1d1d1b</code>, Nomad <code>#ef434d</code>, Fil Bleu <code>#31357D</code>.',
+        'Utilise l\'<strong>Éditeur de Plans</strong> pour organiser les arrêts, correspondances et embranchements en <strong>Y</strong>.',
+        'Après chaque sauvegarde, vérifie rapidement le rendu dans l\'onglet public <strong>Lignes / Affectations</strong>.'
+      ],
+      tip: 'Pour les anciennes lignes supprimées, marque-les comme archivées plutôt que de les supprimer afin de garder l\'historique.',
+      ctaLabel: 'Aller dans Lignes',
+      ctaOnclick: "switchAdminTab('line');"
+    }
+  ];
+
+  const cur = steps[activeTeamGuideStep] || steps[0];
+  const progressPct = Math.round(((activeTeamGuideStep + 1) / steps.length) * 100);
+  const videoUrl = getTeamGuideVideoUrl();
+
+  const colorMap = {
+    emerald: 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+    sky: 'bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+    violet: 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800',
+    amber: 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+  };
+
+  return `
+    <div class="space-y-4">
+      <!-- Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-sky-600 to-emerald-600 text-white shadow-md">
+        <div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold uppercase tracking-wider">Formation interne • Équipe TC Normandie</span>
+          <h3 class="text-lg sm:text-xl font-black mt-1">Guide Interactif du Personnel</h3>
+          <p class="text-xs text-white/85 mt-0.5">Tout ce qu'il faut savoir pour gérer les bus, trams, modifications en masse, photos et lignes.</p>
+        </div>
+        <div class="text-right">
+          <span class="text-xs font-bold block">Étape ${activeTeamGuideStep + 1} / ${steps.length}</span>
+          <div class="w-32 h-2 rounded-full bg-white/25 overflow-hidden mt-1">
+            <div class="h-full bg-white rounded-full transition-all duration-300" style="width:${progressPct}%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step Pills Navigation -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        ${steps.map((st, idx) => {
+          const isAct = idx === activeTeamGuideStep;
+          return `
+            <button type="button" onclick="setTeamGuideStep(${idx})" class="p-2.5 rounded-xl border text-left transition cursor-pointer ${isAct ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white shadow-md' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sky-400'}">
+              <div class="flex items-center justify-between text-[10px] font-bold opacity-75">
+                <span>${idx + 1}. ${st.duration}</span>
+                <i data-lucide="${st.icon}" class="w-3.5 h-3.5"></i>
+              </div>
+              <div class="text-[11px] font-extrabold mt-1 truncate">${st.title}</div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Active Step Card -->
+      <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-4 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${colorMap[cur.color] || colorMap.emerald}">
+              <i data-lucide="${cur.icon}" class="w-3.5 h-3.5"></i> Chapitre ${activeTeamGuideStep + 1} • ~${cur.duration}
+            </span>
+            <h4 class="text-lg font-black text-slate-900 dark:text-white">${cur.title}</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${cur.summary}</p>
+          </div>
+          <button type="button" onclick="${cur.ctaOnclick}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer whitespace-nowrap">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i> ${cur.ctaLabel}
+          </button>
+        </div>
+
+        <ol class="space-y-2.5">
+          ${cur.actions.map((act, i) => `
+            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+              <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center flex-shrink-0 mt-0.5">${i + 1}</span>
+              <span>${act}</span>
+            </li>
+          `).join('')}
+        </ol>
+
+        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 flex items-start gap-2 text-xs text-amber-800 dark:text-amber-200">
+          <i data-lucide="lightbulb" class="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-600"></i>
+          <span><strong>Astuce / Règle d'or :</strong> ${cur.tip}</span>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="setTeamGuideStep(${activeTeamGuideStep - 1})" ${activeTeamGuideStep === 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+            ← Précédent
+          </button>
+          <button type="button" onclick="setTeamGuideStep(${activeTeamGuideStep + 1})" ${activeTeamGuideStep === steps.length - 1 ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-40 text-white text-xs font-bold cursor-pointer">
+            Suivant →
+          </button>
+        </div>
+      </div>
+
+      <!-- Video Embed Slot (ready for future video) -->
+      <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h4 class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+            <i data-lucide="video" class="w-4 h-4 text-sky-600"></i> Vidéo de formation (optionnelle)
+          </h4>
+          <span class="text-[10px] font-semibold text-slate-400">YouTube (non répertoriée) ou lien .mp4</span>
+        </div>
+        ${videoUrl ? formatGuideVideoEmbed(videoUrl) : `<p class="text-xs text-slate-500 dark:text-slate-400 italic">Aucune vidéo liée pour le moment. Colle ci-dessous le lien de ta vidéo dès qu'elle est prête !</p>`}
+        ${isMainAdminNolhanbj() ? `
+          <div class="flex gap-2">
+            <input type="text" id="guide-video-url-input" value="${escapeMagAttr(videoUrl)}" placeholder="https://youtu.be/... ou lien .mp4" class="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-sky-500" />
+            <button type="button" onclick="saveTeamGuideVideoUrl()" class="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap">Enregistrer</button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
 }
 
 function initAdminRuntime() {

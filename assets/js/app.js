@@ -1671,7 +1671,7 @@ function ensureAdminLoaded() {
 
   _adminScriptLoadPromise = new Promise((resolve) => {
     const s = document.createElement('script');
-    s.src = 'assets/js/admin.js?v=20261230j';
+    s.src = 'assets/js/admin.js?v=20261230k';
     s.async = true;
     s.onload = () => {
       if (btn) {

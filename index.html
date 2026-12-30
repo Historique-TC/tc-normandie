@@ -85,7 +85,7 @@
   </script>
 
   <!-- Tailwind CSS compilé (statique, rapide, sans compilateur JS CDN) -->
-  <link rel="stylesheet" href="assets/css/tailwind.css?v=20261230h" />
+  <link rel="stylesheet" href="assets/css/tailwind.css?v=20261230k" />
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -1007,7 +1007,7 @@
           </p>
           <button type="button" onclick="openInfoModal('changelog')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 font-bold text-[11px] hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            v2.6 — Voir les nouveautés
+            v2.7 — Voir les nouveautés
           </button>
         </div>
 
@@ -1063,7 +1063,7 @@
         <div>
           <h2 id="changelog-modal-title" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <span>Journal des mises à jour</span>
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">v2.6</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">v2.7</span>
           </h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Historique des évolutions, corrections et nouveautés de TC Normandie</p>
         </div>
@@ -1071,13 +1071,25 @@
       </div>
 
       <div class="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-        <!-- v2.6 -->
+        <!-- v2.7 -->
         <div class="relative pl-5 border-l-2 border-emerald-500 space-y-2">
           <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-white dark:ring-slate-900"></span>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-extrabold text-slate-900 dark:text-white">v2.6</span>
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.7</span>
             <span class="text-[11px] font-semibold text-slate-400">30 décembre 2026</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">Dernière</span>
+          </div>
+          <ul class="space-y-1.5 text-xs leading-relaxed">
+            <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> Onglet interactif <strong>Guide Équipe</strong> dans l'Espace Admin (5 chapitres : Connexion, Bus &amp; Trams, Modif. en masse, Photos &amp; modération, Lignes &amp; Plans) avec raccourcis directs et lecteur vidéo prêt pour la formation.</li>
+          </ul>
+        </div>
+
+        <!-- v2.6 -->
+        <div class="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700 space-y-2">
+          <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 ring-4 ring-white dark:ring-slate-900"></span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-900 dark:text-white">v2.6</span>
+            <span class="text-[11px] font-semibold text-slate-400">30 décembre 2026</span>
           </div>
           <ul class="space-y-1.5 text-xs leading-relaxed">
             <li><span class="font-bold text-emerald-600 dark:text-emerald-400">[Nouveau]</span> <strong>Modification en masse ultra-rapide</strong> dans l'admin Véhicules : sélection par plage (ex: <code>5210-5230</code>), import depuis un bus modèle, et mise à jour simultanée de l'exploitant/dépôt, fiche technique (<em>sans VIN ni immatriculation</em>), équipements, SIV/girouettes, affectations de lignes et notes.</li>
@@ -1288,6 +1300,6 @@
   <script src="assets/js/fleet.js?v=20261230c" defer></script>
   <script src="assets/js/lines.js?v=20261230c" defer></script>
   <script src="assets/js/plan-scanner.js?v=6" defer></script>
-  <script src="assets/js/app.js?v=20261230j" defer></script>
+  <script src="assets/js/app.js?v=20261230k" defer></script>
 </body>
 </html>
