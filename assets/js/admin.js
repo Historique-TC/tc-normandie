@@ -1520,6 +1520,8 @@ function loadVehicleForEdit(id) {
 function getVehicleTabContentHtml(presets) {
   if (vehicleAdminSubView === 'list') {
     return getVehicleListHtml();
+  } else if (vehicleAdminSubView === 'bulk') {
+    return getBulkEditVehiclesHtml(presets);
   } else {
     return getVehicleFormHtml(editingVehicleId, presets);
   }
@@ -1535,9 +1537,12 @@ function getVehicleListHtml() {
           <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
           <input type="text" id="adm-fleet-search" oninput="filterAdminFleetList(this.value)" placeholder="Rechercher par n° de parc, modèle, réseau, immat..." class="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-medium" />
         </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start flex-wrap">
           <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">${countTotal} véhicule(s)</span>
-          <button type="button" onclick="startNewVehicleForm()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm whitespace-nowrap">
+          <button type="button" onclick="openBulkEditVehicles()" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm whitespace-nowrap cursor-pointer" title="Modifier plusieurs bus en même temps (sans toucher au VIN ni à l'immatriculation)">
+            <i data-lucide="layers" class="w-4 h-4"></i> Modifier en masse
+          </button>
+          <button type="button" onclick="startNewVehicleForm()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm whitespace-nowrap cursor-pointer">
             <i data-lucide="plus-circle" class="w-4 h-4"></i> + Nouveau Véhicule
           </button>
         </div>
@@ -1623,6 +1628,867 @@ function filterAdminFleetList(q) {
 
   tbody.innerHTML = matches.map(v => renderAdminVehicleRow(v)).join('');
   lucide.createIcons();
+}
+
+/* =========================================================================
+   MODIFICATION EN MASSE (ULTRA-RAPIDE — SANS VIN NI IMMATRICULATION)
+   ========================================================================= */
+
+let bulkEditState = null;
+
+function initBulkEditState() {
+  return {
+    selectedIds: new Set(),
+    search: '',
+    networkFilter: '',
+    rangeInput: '',
+    sourceVehicleId: '',
+    // Toggle which sections/fields to apply
+    apply: {
+      operator: false,
+      depot: false,
+      operatorPeriod: false,
+      pastOperators: false,
+      brand: false,
+      model: false,
+      type: false,
+      energy: false,
+      battery: false,
+      engine: false,
+      gearbox: false,
+      length: false,
+      capacity: false,
+      doors: false,
+      livery: false,
+      deliveryDate: false,
+      serviceDate: false,
+      features: false,
+      siv: false,
+      girouettes: false,
+      lines: false,
+      notes: false
+    },
+    modes: {
+      pastOperators: 'replace', // 'replace' | 'append'
+      features: 'replace',
+      girouettes: 'replace',
+      lines: 'replace',
+      notes: 'replace'
+    },
+    values: {
+      operator: '',
+      depot: '',
+      operatorPeriod: '',
+      pastOperators: [], // [{ operator, depot, period }]
+      brand: '',
+      model: '',
+      type: '',
+      energy: '',
+      battery: '',
+      engine: '',
+      gearbox: '',
+      length: '',
+      capacity: '',
+      doors: '',
+      livery: '',
+      deliveryDate: '',
+      serviceDate: '',
+      features: [],
+      siv: '',
+      girouettes: [], // [{ position, label, style }]
+      lines: [{ lines: '', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false }],
+      notes: ''
+    },
+    isApplying: false
+  };
+}
+
+function openBulkEditVehicles() {
+  if (!requireAdminPermission('vehicle')) return;
+  if (!bulkEditState) bulkEditState = initBulkEditState();
+  vehicleAdminSubView = 'bulk';
+  renderAdminModalContent();
+}
+
+function getBulkFilteredVehicles() {
+  const s = bulkEditState || initBulkEditState();
+  const q = String(s.search || '').trim().toLowerCase();
+  const net = String(s.networkFilter || '').trim().toLowerCase();
+  return [...(Array.isArray(fleetData) ? fleetData : [])]
+    .filter(v => {
+      if (!v) return false;
+      if (net && String(v.network || '').toLowerCase() !== net) return false;
+      if (!q) return true;
+      const hay = `${v.number || ''} ${v.model || ''} ${v.brand || ''} ${v.network || ''} ${v.operator || ''} ${v.depot || ''}`.toLowerCase();
+      return hay.includes(q);
+    })
+    .sort((a, b) => String(a.number || '').localeCompare(String(b.number || ''), 'fr', { numeric: true, sensitivity: 'base' }));
+}
+
+function refreshBulkTargetGrid() {
+  const grid = document.getElementById('bulk-targets-grid');
+  const countEl = document.getElementById('bulk-selected-count');
+  const btnLabel = document.getElementById('bulk-apply-btn-label');
+  const s = bulkEditState;
+  if (!s) return;
+  const filtered = getBulkFilteredVehicles();
+  if (grid) {
+    if (filtered.length === 0) {
+      grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-4">Aucun véhicule trouvé.</p>`;
+    } else {
+      grid.innerHTML = filtered.map(v => {
+        const checked = s.selectedIds.has(v.id);
+        return `
+          <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer select-none transition ${checked ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-400 text-sky-900 dark:text-sky-200 font-bold' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-sky-300'}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBulkTargetVehicle('${escapeMagAttr(v.id)}', this.checked)" class="w-3.5 h-3.5 accent-sky-600 flex-shrink-0" />
+            <span class="font-mono font-black">${escapeMagAttr(v.number)}</span>
+            <span class="truncate text-[10px] opacity-75">${escapeMagAttr(v.model || '')}</span>
+          </label>
+        `;
+      }).join('');
+    }
+  }
+  const n = s.selectedIds.size;
+  if (countEl) countEl.textContent = `${n} bus sélectionné${n > 1 ? 's' : ''}`;
+  if (btnLabel) btnLabel.textContent = n > 0 ? `Appliquer à ${n} bus sélectionné${n > 1 ? 's' : ''}` : 'Sélectionnez des bus ci-dessus';
+  const applyBtn = document.getElementById('bulk-apply-submit-btn');
+  if (applyBtn) applyBtn.disabled = n === 0 || s.isApplying;
+}
+
+function toggleBulkTargetVehicle(id, checked) {
+  if (!bulkEditState) return;
+  if (checked) bulkEditState.selectedIds.add(id);
+  else bulkEditState.selectedIds.delete(id);
+  refreshBulkTargetGrid();
+}
+
+function setBulkSearch(val) {
+  if (!bulkEditState) return;
+  bulkEditState.search = val;
+  refreshBulkTargetGrid();
+}
+
+function setBulkNetworkFilter(val) {
+  if (!bulkEditState) return;
+  bulkEditState.networkFilter = val;
+  refreshBulkTargetGrid();
+}
+
+function selectAllVisibleBulkVehicles(selectAll) {
+  if (!bulkEditState) return;
+  const filtered = getBulkFilteredVehicles();
+  if (selectAll) {
+    filtered.forEach(v => bulkEditState.selectedIds.add(v.id));
+  } else {
+    bulkEditState.selectedIds.clear();
+  }
+  refreshBulkTargetGrid();
+}
+
+function selectBulkVehiclesByRange() {
+  if (!bulkEditState) return;
+  const input = document.getElementById('bulk-range-input');
+  const raw = String(input ? input.value : bulkEditState.rangeInput || '').trim();
+  bulkEditState.rangeInput = raw;
+  if (!raw) return;
+
+  const tokens = raw.split(/[,;\s]+/).filter(Boolean);
+  let matchedCount = 0;
+  tokens.forEach(tok => {
+    const rangeMatch = tok.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (rangeMatch) {
+      const start = parseInt(rangeMatch[1], 10);
+      const end = parseInt(rangeMatch[2], 10);
+      const lo = Math.min(start, end);
+      const hi = Math.max(start, end);
+      fleetData.forEach(v => {
+        if (!v || !v.number) return;
+        const numVal = parseInt(String(v.number).trim(), 10);
+        if (!isNaN(numVal) && String(numVal) === String(v.number).trim() && numVal >= lo && numVal <= hi) {
+          bulkEditState.selectedIds.add(v.id);
+          matchedCount++;
+        }
+      });
+    } else {
+      const target = tok.toLowerCase();
+      fleetData.forEach(v => {
+        if (v && String(v.number || '').trim().toLowerCase() === target) {
+          bulkEditState.selectedIds.add(v.id);
+          matchedCount++;
+        }
+      });
+    }
+  });
+  refreshBulkTargetGrid();
+  if (typeof showToast === 'function') {
+    showToast(matchedCount > 0 ? `${matchedCount} bus ajouté(s) à la sélection !` : 'Aucun bus trouvé pour cette plage.');
+  }
+}
+
+function importBulkTemplateFromVehicle(vehicleId) {
+  if (!bulkEditState || !vehicleId) return;
+  const v = fleetData.find(x => x && x.id === vehicleId);
+  if (!v) return;
+  const rawHist = Array.isArray(v.history) ? v.history : [];
+  const opCur = rawHist.find(h => h && h.type === 'operator_current');
+  const opPast = rawHist.filter(h => h && h.type === 'operator_past').map(h => ({ operator: h.operator || '', depot: h.depot || '', period: h.period || '' }));
+  const engMeta = rawHist.find(h => h && h.type === 'engine_spec');
+  const gbMeta = rawHist.find(h => h && h.type === 'gearbox_spec');
+  const batMeta = rawHist.find(h => h && h.type === 'battery_spec');
+  const pInfoMeta = rawHist.find(h => h && h.type === 'passenger_info');
+  const rawPInfo = (v.passengerInfo && typeof v.passengerInfo === 'object') ? v.passengerInfo : (pInfoMeta || {});
+
+  bulkEditState.sourceVehicleId = vehicleId;
+  bulkEditState.values = {
+    operator: v.operator || '',
+    depot: v.depot || '',
+    operatorPeriod: opCur ? (opCur.period || '') : '',
+    pastOperators: opPast,
+    brand: v.brand || '',
+    model: v.model || '',
+    type: v.type || '',
+    energy: v.energy || '',
+    battery: v.battery || v.batteryType || (batMeta ? batMeta.battery || '' : ''),
+    engine: v.engine || v.motorType || (engMeta ? engMeta.engine || '' : ''),
+    gearbox: v.gearbox || v.transmission || (gbMeta ? gbMeta.gearbox || '' : ''),
+    length: v.length || '',
+    capacity: v.capacity || '',
+    doors: v.doors != null ? String(v.doors) : '',
+    livery: v.livery || '',
+    deliveryDate: normalizeDateInputValue(v.deliveryDate || ''),
+    serviceDate: normalizeDateInputValue(v.serviceDate || v.inServiceDate || ''),
+    features: Array.isArray(v.features || v.equipments) ? [...(v.features || v.equipments)] : [],
+    siv: rawPInfo.siv || '',
+    girouettes: Array.isArray(rawPInfo.girouettes) ? rawPInfo.girouettes.map(g => ({ position: g.position || 'Girouette frontale', label: g.label || '', style: g.style || '' })) : [],
+    lines: typeof getVehicleParsedAssignments === 'function' && getVehicleParsedAssignments(v).length > 0
+      ? cloneLineAssignmentItems(getVehicleParsedAssignments(v))
+      : [{ lines: '', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false }],
+    notes: v.notes || ''
+  };
+  if (typeof showToast === 'function') {
+    showToast(`Valeurs importées du bus N°${v.number}. Cochez les cases à appliquer !`);
+  }
+  renderAdminModalContent();
+}
+
+function importBulkSectionFromVehicle(section, vehicleId) {
+  if (!bulkEditState || !vehicleId) return;
+  const v = fleetData.find(x => x && x.id === vehicleId);
+  if (!v) return;
+  const rawHist = Array.isArray(v.history) ? v.history : [];
+
+  if (section === 'operators') {
+    const opCur = rawHist.find(h => h && h.type === 'operator_current');
+    const opPast = rawHist.filter(h => h && h.type === 'operator_past').map(h => ({ operator: h.operator || '', depot: h.depot || '', period: h.period || '' }));
+    bulkEditState.values.operator = v.operator || '';
+    bulkEditState.values.depot = v.depot || '';
+    bulkEditState.values.operatorPeriod = opCur ? (opCur.period || '') : '';
+    bulkEditState.values.pastOperators = opPast;
+    bulkEditState.apply.operator = !!v.operator;
+    bulkEditState.apply.depot = !!v.depot;
+    bulkEditState.apply.operatorPeriod = !!(opCur && opCur.period);
+    bulkEditState.apply.pastOperators = opPast.length > 0;
+  } else if (section === 'specs') {
+    const engMeta = rawHist.find(h => h && h.type === 'engine_spec');
+    const gbMeta = rawHist.find(h => h && h.type === 'gearbox_spec');
+    const batMeta = rawHist.find(h => h && h.type === 'battery_spec');
+    bulkEditState.values.brand = v.brand || '';
+    bulkEditState.values.model = v.model || '';
+    bulkEditState.values.type = v.type || '';
+    bulkEditState.values.energy = v.energy || '';
+    bulkEditState.values.battery = v.battery || v.batteryType || (batMeta ? batMeta.battery || '' : '');
+    bulkEditState.values.engine = v.engine || v.motorType || (engMeta ? engMeta.engine || '' : '');
+    bulkEditState.values.gearbox = v.gearbox || v.transmission || (gbMeta ? gbMeta.gearbox || '' : '');
+    bulkEditState.values.length = v.length || '';
+    bulkEditState.values.capacity = v.capacity || '';
+    bulkEditState.values.doors = v.doors != null ? String(v.doors) : '';
+    bulkEditState.values.livery = v.livery || '';
+    bulkEditState.values.deliveryDate = normalizeDateInputValue(v.deliveryDate || '');
+    bulkEditState.values.serviceDate = normalizeDateInputValue(v.serviceDate || v.inServiceDate || '');
+    ['brand', 'model', 'type', 'energy', 'battery', 'engine', 'gearbox', 'length', 'capacity', 'doors', 'livery', 'deliveryDate', 'serviceDate'].forEach(k => {
+      if (bulkEditState.values[k]) bulkEditState.apply[k] = true;
+    });
+  } else if (section === 'features') {
+    const pInfoMeta = rawHist.find(h => h && h.type === 'passenger_info');
+    const rawPInfo = (v.passengerInfo && typeof v.passengerInfo === 'object') ? v.passengerInfo : (pInfoMeta || {});
+    bulkEditState.values.features = Array.isArray(v.features || v.equipments) ? [...(v.features || v.equipments)] : [];
+    bulkEditState.values.siv = rawPInfo.siv || '';
+    bulkEditState.values.girouettes = Array.isArray(rawPInfo.girouettes) ? rawPInfo.girouettes.map(g => ({ position: g.position || 'Girouette frontale', label: g.label || '', style: g.style || '' })) : [];
+    bulkEditState.apply.features = bulkEditState.values.features.length > 0;
+    bulkEditState.apply.siv = !!bulkEditState.values.siv;
+    bulkEditState.apply.girouettes = bulkEditState.values.girouettes.length > 0;
+  } else if (section === 'lines') {
+    const parsed = typeof getVehicleParsedAssignments === 'function' ? getVehicleParsedAssignments(v) : [];
+    bulkEditState.values.lines = parsed.length > 0
+      ? cloneLineAssignmentItems(parsed)
+      : [{ lines: '', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false }];
+    bulkEditState.apply.lines = parsed.length > 0;
+  }
+
+  const labels = {
+    operators: 'Exploitant / Dépôt',
+    specs: 'Fiche technique',
+    features: 'Équipements / SIV / Girouettes',
+    lines: 'Affectations de lignes'
+  };
+  if (typeof showToast === 'function') {
+    showToast(`${labels[section] || 'Infos'} importé(s) depuis le bus N°${v.number} !`);
+  }
+  renderAdminModalContent();
+}
+
+function renderBulkSectionImportSelect(section, sortedAll) {
+  return `
+    <select onchange="if(this.value){importBulkSectionFromVehicle('${section}', this.value); this.value='';}" class="px-2 py-1 text-[10px] font-bold bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg max-w-[170px] cursor-pointer" title="Importer uniquement ce bloc depuis un autre véhicule">
+      <option value="">↓ Importer d'un bus...</option>
+      ${sortedAll.map(v => `<option value="${escapeMagAttr(v.id)}">N°${escapeMagAttr(v.number)} — ${escapeMagAttr(v.model || '')}</option>`).join('')}
+    </select>
+  `;
+}
+
+function toggleBulkFieldApply(field, checked) {
+  if (!bulkEditState) return;
+  bulkEditState.apply[field] = !!checked;
+}
+
+function updateBulkValue(field, val) {
+  if (!bulkEditState) return;
+  bulkEditState.values[field] = val;
+  if (val !== '' && !bulkEditState.apply[field]) {
+    bulkEditState.apply[field] = true;
+    const chk = document.getElementById(`bulk-chk-${field}`);
+    if (chk) chk.checked = true;
+  }
+}
+
+function setBulkMode(field, mode) {
+  if (!bulkEditState) return;
+  bulkEditState.modes[field] = mode;
+}
+
+function addBulkPastOperatorRow() {
+  if (!bulkEditState) return;
+  bulkEditState.values.pastOperators.push({ operator: '', depot: '', period: '' });
+  bulkEditState.apply.pastOperators = true;
+  renderAdminModalContent();
+}
+
+function removeBulkPastOperatorRow(idx) {
+  if (!bulkEditState) return;
+  bulkEditState.values.pastOperators.splice(idx, 1);
+  renderAdminModalContent();
+}
+
+function toggleBulkFeature(feat) {
+  if (!bulkEditState) return;
+  const list = bulkEditState.values.features;
+  const i = list.indexOf(feat);
+  if (i >= 0) list.splice(i, 1);
+  else list.push(feat);
+  bulkEditState.apply.features = true;
+  renderAdminModalContent();
+}
+
+function addBulkCustomFeature() {
+  const input = document.getElementById('bulk-custom-feature-input');
+  const val = String(input ? input.value : '').trim();
+  if (!val || !bulkEditState) return;
+  if (!bulkEditState.values.features.includes(val)) {
+    bulkEditState.values.features.push(val);
+  }
+  bulkEditState.apply.features = true;
+  input.value = '';
+  renderAdminModalContent();
+}
+
+function addBulkGirouetteRow() {
+  if (!bulkEditState) return;
+  bulkEditState.values.girouettes.push({ position: 'Girouette frontale / latérale / arrière', label: '', style: '' });
+  bulkEditState.apply.girouettes = true;
+  renderAdminModalContent();
+}
+
+function removeBulkGirouetteRow(idx) {
+  if (!bulkEditState) return;
+  bulkEditState.values.girouettes.splice(idx, 1);
+  renderAdminModalContent();
+}
+
+function addBulkLineRow() {
+  if (!bulkEditState) return;
+  bulkEditState.values.lines.push({ lines: '', period: '', status: 'current', network: '', customBg: '', customText: '#FFFFFF', shape: 'square', logoUrl: '', showCustomizer: false });
+  bulkEditState.apply.lines = true;
+  renderAdminModalContent();
+}
+
+function removeBulkLineRow(idx) {
+  if (!bulkEditState) return;
+  bulkEditState.values.lines.splice(idx, 1);
+  renderAdminModalContent();
+}
+
+function getBulkEditVehiclesHtml(presets) {
+  if (!bulkEditState) bulkEditState = initBulkEditState();
+  const s = bulkEditState;
+  const nets = Array.from(new Set(fleetData.map(v => v && v.network).filter(Boolean))).sort();
+  const sortedAll = [...fleetData].filter(Boolean).sort((a, b) => String(a.number || '').localeCompare(String(b.number || ''), 'fr', { numeric: true }));
+  const filtered = getBulkFilteredVehicles();
+  const quickFeatures = [
+    'Climatisation intégrale', 'Accès PMR / Rampe UFR motorisée', 'Prises de recharge USB passagers',
+    'Vidéoprotection embarquée', 'Écrans TFT SAEIV dynamiques', 'Annonces sonores & visuelles',
+    'Plancher bas intégral', 'Rétroviseurs Caméras', 'Wi-Fi 4G à bord', 'Éclairage Full LED',
+    'Girouettes diode couleur'
+  ];
+
+  const fieldRow = (key, label, inputHtml, colSpan = 'sm:col-span-4') => `
+    <div class="${colSpan} space-y-1">
+      <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+        <input type="checkbox" id="bulk-chk-${key}" ${s.apply[key] ? 'checked' : ''} onchange="toggleBulkFieldApply('${key}', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+        <span>${label}</span>
+      </label>
+      ${inputHtml}
+    </div>
+  `;
+
+  return `
+    <div class="space-y-4">
+      <!-- Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-sky-600"></i>
+            Modification en masse ultra-rapide
+          </h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Cochez uniquement les champs à modifier. <strong>N° de parc, Immatriculation, VIN et Photos</strong> ne sont jamais touchés.
+          </p>
+        </div>
+        <button type="button" onclick="vehicleAdminSubView = 'list'; renderAdminModalContent();" class="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer">
+          ← Retour à la liste
+        </button>
+      </div>
+
+      <!-- STEP 1: Target Vehicles Selection -->
+      <div class="p-3.5 rounded-2xl bg-sky-50/60 dark:bg-sky-950/25 border border-sky-200 dark:border-sky-900/70 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-black text-sky-900 dark:text-sky-200 uppercase tracking-wide">1. Sélectionner les véhicules à modifier</span>
+          <span id="bulk-selected-count" class="px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[11px] font-black">${s.selectedIds.size} bus sélectionné${s.selectedIds.size > 1 ? 's' : ''}</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input type="text" value="${escapeMagAttr(s.search)}" oninput="setBulkSearch(this.value)" placeholder="Filtrer (n°, modèle, dépôt...)" class="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-sky-500" />
+          <select onchange="setBulkNetworkFilter(this.value)" class="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+            <option value="">Tous les réseaux</option>
+            ${nets.map(n => `<option value="${escapeMagAttr(n)}" ${s.networkFilter === n ? 'selected' : ''}>${escapeMagAttr(n)}</option>`).join('')}
+          </select>
+          <div class="sm:col-span-5 flex gap-1.5">
+            <input type="text" id="bulk-range-input" value="${escapeMagAttr(s.rangeInput)}" placeholder="Plage ex: 5210-5230, 5240" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-sky-500" onkeydown="if(event.key==='Enter'){event.preventDefault(); selectBulkVehiclesByRange();}" />
+            <button type="button" onclick="selectBulkVehiclesByRange()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-[11px] font-bold whitespace-nowrap cursor-pointer">Sélectionner</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+          <button type="button" onclick="selectAllVisibleBulkVehicles(true)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 font-bold cursor-pointer">Tout cocher (${filtered.length})</button>
+          <button type="button" onclick="selectAllVisibleBulkVehicles(false)" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold cursor-pointer">Tout décocher</button>
+          <div class="ml-auto flex items-center gap-1.5">
+            <span class="text-slate-500 font-semibold">Pré-remplir depuis :</span>
+            <select onchange="importBulkTemplateFromVehicle(this.value)" class="px-2 py-1 text-[11px] bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-800 rounded-lg font-bold text-emerald-700 dark:text-emerald-300 max-w-[190px]">
+              <option value="">— Choisir un bus modèle —</option>
+              ${sortedAll.map(v => `<option value="${escapeMagAttr(v.id)}" ${s.sourceVehicleId === v.id ? 'selected' : ''}>N°${escapeMagAttr(v.number)} — ${escapeMagAttr(v.model || '')}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <div id="bulk-targets-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-1.5 max-h-56 overflow-y-auto p-1">
+          ${filtered.map(v => {
+            const checked = s.selectedIds.has(v.id);
+            return `
+              <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs cursor-pointer select-none transition ${checked ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-400 text-sky-900 dark:text-sky-200 font-bold' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-sky-300'}">
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBulkTargetVehicle('${escapeMagAttr(v.id)}', this.checked)" class="w-3.5 h-3.5 accent-sky-600 flex-shrink-0" />
+                <span class="font-mono font-black">${escapeMagAttr(v.number)}</span>
+                <span class="truncate text-[10px] opacity-75">${escapeMagAttr(v.model || '')}</span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- STEP 2: Bloc 1 - Exploitant, Dépôt & Anciens exploitants -->
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+            <i data-lucide="building-2" class="w-4 h-4 text-emerald-600"></i> 1. Exploitant, Dépôt &amp; Anciens exploitants
+          </h4>
+          ${renderBulkSectionImportSelect('operators', sortedAll)}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          ${fieldRow('operator', 'Exploitant actuel', `<input type="text" list="presets-operators-list" value="${escapeMagAttr(s.values.operator)}" oninput="updateBulkValue('operator', this.value)" placeholder="ex: RD Caen la Mer" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />`)}
+          ${fieldRow('depot', 'Dépôt actuel', `<input type="text" list="presets-depots-list" value="${escapeMagAttr(s.values.depot)}" oninput="updateBulkValue('depot', this.value)" placeholder="ex: Hérouville Sphère" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />`)}
+          ${fieldRow('operatorPeriod', 'Période exploitant', `<input type="text" value="${escapeMagAttr(s.values.operatorPeriod)}" oninput="updateBulkValue('operatorPeriod', this.value)" placeholder="ex: Depuis Janvier 2025" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />`)}
+        </div>
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-red-600 dark:text-red-400 cursor-pointer">
+              <input type="checkbox" id="bulk-chk-pastOperators" ${s.apply.pastOperators ? 'checked' : ''} onchange="toggleBulkFieldApply('pastOperators', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+              <span>Anciens exploitants &amp; dépôts (en rouge)</span>
+            </label>
+            <div class="flex items-center gap-1.5">
+              <select onchange="setBulkMode('pastOperators', this.value)" class="px-2 py-1 text-[10px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg">
+                <option value="replace" ${s.modes.pastOperators === 'replace' ? 'selected' : ''}>Remplacer</option>
+                <option value="append" ${s.modes.pastOperators === 'append' ? 'selected' : ''}>Ajouter à la suite</option>
+              </select>
+              <button type="button" onclick="addBulkPastOperatorRow()" class="px-2.5 py-1 bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 rounded-lg text-[10px] font-bold cursor-pointer">+ Ajouter</button>
+            </div>
+          </div>
+          ${s.values.pastOperators.map((op, idx) => `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 p-2 rounded-xl bg-red-50/40 dark:bg-red-950/20 border border-red-200/70 dark:border-red-900/50 items-center">
+              <input type="text" value="${escapeMagAttr(op.operator || '')}" oninput="bulkEditState.values.pastOperators[${idx}].operator = this.value; bulkEditState.apply.pastOperators = true;" placeholder="Ancien exploitant" class="sm:col-span-4 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <input type="text" value="${escapeMagAttr(op.depot || '')}" oninput="bulkEditState.values.pastOperators[${idx}].depot = this.value; bulkEditState.apply.pastOperators = true;" placeholder="Ancien dépôt" class="sm:col-span-4 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <input type="text" value="${escapeMagAttr(op.period || '')}" oninput="bulkEditState.values.pastOperators[${idx}].period = this.value; bulkEditState.apply.pastOperators = true;" placeholder="Période" class="sm:col-span-3 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <button type="button" onclick="removeBulkPastOperatorRow(${idx})" class="sm:col-span-1 text-red-500 hover:text-red-700 text-xs font-bold p-1 cursor-pointer">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- STEP 2: Bloc 2 - Fiche Technique & Motorisation (sans VIN ni Immat) -->
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h4 class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+            <i data-lucide="wrench" class="w-4 h-4 text-emerald-600"></i> 2. Fiche Technique &amp; Motorisation
+          </h4>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${renderBulkSectionImportSelect('specs', sortedAll)}
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-bold">Immatriculation &amp; VIN protégés</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          ${fieldRow('brand', 'Marque / Constructeur', `<input type="text" value="${escapeMagAttr(s.values.brand)}" oninput="updateBulkValue('brand', this.value)" placeholder="ex: Mercedes-Benz" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`, 'sm:col-span-6')}
+          ${fieldRow('model', 'Modèle du Véhicule', `<input type="text" value="${escapeMagAttr(s.values.model)}" oninput="updateBulkValue('model', this.value)" placeholder="ex: Mercedes-Benz Citaro C2 NGT" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`, 'sm:col-span-6')}
+          ${fieldRow('type', 'Type de matériel', `<input type="text" value="${escapeMagAttr(s.values.type)}" oninput="updateBulkValue('type', this.value)" placeholder="ex: Bus Standard (12m)" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('energy', 'Énergie / Motorisation', `<input type="text" value="${escapeMagAttr(s.values.energy)}" oninput="updateBulkValue('energy', this.value)" placeholder="ex: Gaz / BioGNV" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('battery', 'Batterie (optionnel)', `<input type="text" value="${escapeMagAttr(s.values.battery)}" oninput="updateBulkValue('battery', this.value)" placeholder="ex: LFP 350 kWh" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('engine', 'Type de moteur', `<input type="text" value="${escapeMagAttr(s.values.engine)}" oninput="updateBulkValue('engine', this.value)" placeholder="ex: Mercedes-Benz M936G - 302 ch" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`, 'sm:col-span-6')}
+          ${fieldRow('gearbox', 'Boîte de vitesses', `<input type="text" value="${escapeMagAttr(s.values.gearbox)}" oninput="updateBulkValue('gearbox', this.value)" placeholder="ex: Automatique Voith D854.6" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`, 'sm:col-span-6')}
+          ${fieldRow('length', 'Longueur', `<input type="text" value="${escapeMagAttr(s.values.length)}" oninput="updateBulkValue('length', this.value)" placeholder="ex: 12.14 m" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('capacity', 'Capacité passagers', `<input type="text" value="${escapeMagAttr(s.values.capacity)}" oninput="updateBulkValue('capacity', this.value)" placeholder="ex: 100" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('doors', 'Portes', `<input type="text" value="${escapeMagAttr(s.values.doors)}" oninput="updateBulkValue('doors', this.value)" placeholder="ex: 3" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('livery', 'Livrée extérieure', `<input type="text" value="${escapeMagAttr(s.values.livery)}" oninput="updateBulkValue('livery', this.value)" placeholder="ex: Twisto 2019 Biogaz" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('deliveryDate', 'Date de Livraison', `<input type="date" value="${escapeMagAttr(s.values.deliveryDate)}" oninput="updateBulkValue('deliveryDate', this.value)" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+          ${fieldRow('serviceDate', 'Mise en Service', `<input type="date" value="${escapeMagAttr(s.values.serviceDate)}" oninput="updateBulkValue('serviceDate', this.value)" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`)}
+        </div>
+      </div>
+
+      <!-- STEP 2: Bloc 3 - Équipements & SIV / Girouettes -->
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white cursor-pointer">
+            <input type="checkbox" id="bulk-chk-features" ${s.apply.features ? 'checked' : ''} onchange="toggleBulkFieldApply('features', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+            <span>3. Équipements &amp; Confort (${s.values.features.length})</span>
+          </label>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${renderBulkSectionImportSelect('features', sortedAll)}
+            <select onchange="setBulkMode('features', this.value)" class="px-2 py-1 text-[10px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg">
+              <option value="replace" ${s.modes.features === 'replace' ? 'selected' : ''}>Remplacer</option>
+              <option value="append" ${s.modes.features === 'append' ? 'selected' : ''}>Ajouter aux existants</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${quickFeatures.map(f => {
+            const on = s.values.features.includes(f);
+            return `<button type="button" onclick="toggleBulkFeature('${escapeMagAttr(f)}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${on ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-emerald-400'}">${on ? '✓ ' : '+ '}${escapeMagAttr(f)}</button>`;
+          }).join('')}
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="bulk-custom-feature-input" placeholder="Ajouter un équipement personnalisé..." class="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" onkeydown="if(event.key==='Enter'){event.preventDefault(); addBulkCustomFeature();}" />
+          <button type="button" onclick="addBulkCustomFeature()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer">+ Ajouter</button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+          ${fieldRow('siv', 'SIV / Écrans TFT (Informations voyageurs)', `<input type="text" value="${escapeMagAttr(s.values.siv)}" oninput="updateBulkValue('siv', this.value)" placeholder="ex: Écran LCD" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none" />`, 'w-full')}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input type="checkbox" id="bulk-chk-girouettes" ${s.apply.girouettes ? 'checked' : ''} onchange="toggleBulkFieldApply('girouettes', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+              <span>Girouettes (${s.values.girouettes.length})</span>
+            </label>
+            <div class="flex items-center gap-1.5">
+              <select onchange="setBulkMode('girouettes', this.value)" class="px-2 py-1 text-[10px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg">
+                <option value="replace" ${s.modes.girouettes === 'replace' ? 'selected' : ''}>Remplacer</option>
+                <option value="append" ${s.modes.girouettes === 'append' ? 'selected' : ''}>Ajouter</option>
+              </select>
+              <button type="button" onclick="addBulkGirouetteRow()" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-[10px] font-bold cursor-pointer">+ Ajouter une girouette</button>
+            </div>
+          </div>
+          ${s.values.girouettes.map((g, idx) => `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
+              <input type="text" value="${escapeMagAttr(g.position || '')}" oninput="bulkEditState.values.girouettes[${idx}].position = this.value; bulkEditState.apply.girouettes = true;" placeholder="Position" class="sm:col-span-4 px-2 py-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <input type="text" value="${escapeMagAttr(g.label || '')}" oninput="bulkEditState.values.girouettes[${idx}].label = this.value; bulkEditState.apply.girouettes = true;" placeholder="Modèle (ex: Hanover Displays LED Polychrome)" class="sm:col-span-5 px-2 py-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <input type="text" value="${escapeMagAttr(g.style || '')}" oninput="bulkEditState.values.girouettes[${idx}].style = this.value; bulkEditState.apply.girouettes = true;" placeholder="Style" class="sm:col-span-2 px-2 py-1 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <button type="button" onclick="removeBulkGirouetteRow(${idx})" class="sm:col-span-1 text-red-500 hover:text-red-700 text-xs font-bold p-1 cursor-pointer">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- STEP 2: Bloc 4 - Affectations de Lignes & Notes -->
+      <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="flex items-center gap-1.5 text-xs font-black text-slate-900 dark:text-white cursor-pointer">
+            <input type="checkbox" id="bulk-chk-lines" ${s.apply.lines ? 'checked' : ''} onchange="toggleBulkFieldApply('lines', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+            <i data-lucide="git-branch" class="w-4 h-4 text-emerald-600"></i>
+            <span>4. Affectations de Lignes</span>
+          </label>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${renderBulkSectionImportSelect('lines', sortedAll)}
+            <select onchange="setBulkMode('lines', this.value)" class="px-2 py-1 text-[10px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg">
+              <option value="replace" ${s.modes.lines === 'replace' ? 'selected' : ''}>Remplacer</option>
+              <option value="append" ${s.modes.lines === 'append' ? 'selected' : ''}>Ajouter à la suite</option>
+            </select>
+            <button type="button" onclick="addBulkLineRow()" class="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-lg text-[10px] font-bold cursor-pointer">+ Ajouter une affectation</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          ${s.values.lines.map((l, idx) => `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5 p-2 rounded-xl border ${l.status === 'old' ? 'bg-red-50/40 dark:bg-red-950/20 border-red-200 dark:border-red-900/50' : 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50'} items-center">
+              <input type="text" value="${escapeMagAttr(l.lines || '')}" oninput="bulkEditState.values.lines[${idx}].lines = this.value; bulkEditState.apply.lines = true;" placeholder="ex: 1,2,3,4,5" class="sm:col-span-4 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-bold" />
+              <input type="text" value="${escapeMagAttr(l.network || '')}" oninput="bulkEditState.values.lines[${idx}].network = this.value; bulkEditState.apply.lines = true;" placeholder="Réseau (opt.)" class="sm:col-span-2 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <input type="text" value="${escapeMagAttr(l.period || '')}" oninput="bulkEditState.values.lines[${idx}].period = this.value; bulkEditState.apply.lines = true;" placeholder="Période" class="sm:col-span-3 px-2 py-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none" />
+              <select onchange="bulkEditState.values.lines[${idx}].status = this.value; bulkEditState.apply.lines = true; renderAdminModalContent();" class="sm:col-span-2 px-2 py-1 text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
+                <option value="current" ${l.status !== 'old' ? 'selected' : ''}>Actuelle (Vert)</option>
+                <option value="old" ${l.status === 'old' ? 'selected' : ''}>Ancienne (Rouge)</option>
+              </select>
+              <button type="button" onclick="removeBulkLineRow(${idx})" class="sm:col-span-1 text-red-500 hover:text-red-700 text-xs font-bold p-1 cursor-pointer">✕</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input type="checkbox" id="bulk-chk-notes" ${s.apply.notes ? 'checked' : ''} onchange="toggleBulkFieldApply('notes', this.checked)" class="w-3.5 h-3.5 accent-emerald-600" />
+              <span>Notes &amp; Observations particulières</span>
+            </label>
+            <select onchange="setBulkMode('notes', this.value)" class="px-2 py-1 text-[10px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg">
+              <option value="replace" ${s.modes.notes === 'replace' ? 'selected' : ''}>Remplacer</option>
+              <option value="append" ${s.modes.notes === 'append' ? 'selected' : ''}>Ajouter à la suite</option>
+            </select>
+          </div>
+          <textarea rows="2" oninput="updateBulkValue('notes', this.value)" placeholder="Observations à appliquer..." class="w-full px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500">${escapeMagAttr(s.values.notes)}</textarea>
+        </div>
+      </div>
+
+      <!-- Sticky Footer -->
+      <div class="sticky bottom-0 z-20 p-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-2xl flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <span id="bulk-progress-status" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+          Seuls les champs cochés seront modifiés.
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="vehicleAdminSubView = 'list'; renderAdminModalContent();" class="px-3.5 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer">Annuler</button>
+          <button type="button" id="bulk-apply-submit-btn" onclick="applyBulkEditToVehicles()" ${s.selectedIds.size === 0 ? 'disabled' : ''} class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-extrabold flex items-center gap-2 transition shadow-md shadow-emerald-600/25 cursor-pointer">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span id="bulk-apply-btn-label">${s.selectedIds.size > 0 ? `Appliquer à ${s.selectedIds.size} bus sélectionné${s.selectedIds.size > 1 ? 's' : ''}` : 'Sélectionnez des bus ci-dessus'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function applyBulkEditToVehicles() {
+  if (!requireAdminPermission('vehicle')) return;
+  if (!bulkEditState || bulkEditState.isApplying) return;
+  const s = bulkEditState;
+  const targetIds = Array.from(s.selectedIds);
+  if (targetIds.length === 0) {
+    showToast('Sélectionnez au moins un bus à modifier.');
+    return;
+  }
+
+  const activeFields = Object.keys(s.apply).filter(k => s.apply[k]);
+  if (activeFields.length === 0) {
+    showToast('Cochez au moins un champ à modifier.');
+    return;
+  }
+
+  s.isApplying = true;
+  const btn = document.getElementById('bulk-apply-submit-btn');
+  const statusEl = document.getElementById('bulk-progress-status');
+  if (btn) btn.disabled = true;
+
+  const nowIso = new Date().toISOString();
+  const modifiedVehicles = [];
+
+  try {
+    targetIds.forEach(id => {
+      const idx = fleetData.findIndex(v => v && v.id === id);
+      if (idx === -1) return;
+      const orig = fleetData[idx];
+      const v = { ...orig };
+      let hist = Array.isArray(orig.history) ? orig.history.map(h => ({ ...h })) : [];
+
+      // Always remove last_modified so we can append a fresh one
+      hist = hist.filter(h => h && h.type !== 'last_modified');
+
+      // Block 1: Operator / Depot / Period / Past operators
+      if (s.apply.operator) v.operator = String(s.values.operator || '').trim();
+      if (s.apply.depot) v.depot = String(s.values.depot || '').trim();
+      if (s.apply.operatorPeriod) {
+        hist = hist.filter(h => h && h.type !== 'operator_current');
+        const periodTxt = String(s.values.operatorPeriod || '').trim();
+        if (periodTxt) {
+          hist.push({
+            type: 'operator_current',
+            date: v.serviceDate || v.inServiceDate || '',
+            operator: v.operator || '',
+            depot: v.depot || '',
+            period: periodTxt,
+            event: `Exploitant actuel : ${v.operator || ''}${v.depot ? ` (${v.depot})` : ''} — ${periodTxt}`
+          });
+        }
+      }
+      if (s.apply.pastOperators) {
+        const cleanPast = (s.values.pastOperators || [])
+          .filter(op => op && (op.operator || op.depot || op.period))
+          .map(op => ({
+            type: 'operator_past',
+            date: v.serviceDate || v.inServiceDate || '',
+            operator: String(op.operator || '').trim(),
+            depot: String(op.depot || '').trim(),
+            period: String(op.period || '').trim(),
+            event: `Ancien exploitant : ${String(op.operator || '').trim()}${op.depot ? ` • ${String(op.depot).trim()}` : ''}${op.period ? ` (${String(op.period).trim()})` : ''}`
+          }));
+        if (s.modes.pastOperators === 'replace') {
+          hist = hist.filter(h => h && h.type !== 'operator_past');
+        }
+        hist.push(...cleanPast);
+      }
+
+      // Block 2: Technical specs (NEVER plate / registration / vin / chassis / number)
+      if (s.apply.brand) v.brand = String(s.values.brand || '').trim();
+      if (s.apply.model) v.model = String(s.values.model || '').trim();
+      if (s.apply.type) v.type = String(s.values.type || '').trim();
+      if (s.apply.energy) v.energy = String(s.values.energy || '').trim();
+      if (s.apply.battery) {
+        v.battery = String(s.values.battery || '').trim();
+        hist = hist.filter(h => h && h.type !== 'battery_spec');
+        if (v.battery) hist.push({ type: 'battery_spec', battery: v.battery });
+      }
+      if (s.apply.engine) {
+        v.engine = String(s.values.engine || '').trim();
+        hist = hist.filter(h => h && h.type !== 'engine_spec');
+        if (v.engine) hist.push({ type: 'engine_spec', engine: v.engine });
+      }
+      if (s.apply.gearbox) {
+        v.gearbox = String(s.values.gearbox || '').trim();
+        hist = hist.filter(h => h && h.type !== 'gearbox_spec');
+        if (v.gearbox) hist.push({ type: 'gearbox_spec', gearbox: v.gearbox });
+      }
+      if (s.apply.length) v.length = String(s.values.length || '').trim();
+      if (s.apply.capacity) v.capacity = String(s.values.capacity || '').trim();
+      if (s.apply.doors) v.doors = String(s.values.doors || '').trim();
+      if (s.apply.livery) v.livery = String(s.values.livery || '').trim();
+      if (s.apply.deliveryDate) v.deliveryDate = String(s.values.deliveryDate || '').trim();
+      if (s.apply.serviceDate) {
+        const d = String(s.values.serviceDate || '').trim();
+        v.serviceDate = d;
+        v.inServiceDate = d;
+      }
+
+      // Block 3: Features + SIV & Girouettes
+      if (s.apply.features) {
+        const incoming = (s.values.features || []).map(x => String(x || '').trim()).filter(Boolean);
+        if (s.modes.features === 'append') {
+          const existing = Array.isArray(orig.features || orig.equipments) ? [...(orig.features || orig.equipments)] : [];
+          incoming.forEach(f => { if (!existing.includes(f)) existing.push(f); });
+          v.features = existing;
+          v.equipments = existing;
+        } else {
+          v.features = [...incoming];
+          v.equipments = [...incoming];
+        }
+      }
+      if (s.apply.siv || s.apply.girouettes) {
+        const prevPInfo = orig.passengerInfo || hist.find(h => h && h.type === 'passenger_info') || {};
+        const nextSiv = s.apply.siv ? String(s.values.siv || '').trim() : String(prevPInfo.siv || '').trim();
+        const prevGir = Array.isArray(prevPInfo.girouettes) ? prevPInfo.girouettes.map(g => ({ ...g })) : [];
+        let nextGir = prevGir;
+        if (s.apply.girouettes) {
+          const incomingGir = (s.values.girouettes || []).filter(g => g && (g.position || g.label || g.style)).map(g => ({
+            position: String(g.position || 'Girouette frontale').trim(),
+            label: String(g.label || '').trim(),
+            style: String(g.style || '').trim()
+          }));
+          nextGir = s.modes.girouettes === 'append' ? [...prevGir, ...incomingGir] : incomingGir;
+        }
+        hist = hist.filter(h => h && h.type !== 'passenger_info');
+        if (nextSiv || nextGir.length > 0) {
+          v.passengerInfo = { siv: nextSiv, girouettes: nextGir };
+          hist.push({ type: 'passenger_info', siv: nextSiv, girouettes: nextGir });
+        } else {
+          delete v.passengerInfo;
+        }
+      }
+
+      // Block 4: Line assignments & Notes
+      if (s.apply.lines && typeof buildLineAssignmentsPayload === 'function') {
+        const combined = s.modes.lines === 'append' && typeof getVehicleParsedAssignments === 'function'
+          ? [...cloneLineAssignmentItems(getVehicleParsedAssignments(orig)), ...cloneLineAssignmentItems(s.values.lines)]
+          : cloneLineAssignmentItems(s.values.lines);
+        const payload = buildLineAssignmentsPayload(combined);
+        v.lines = payload.lines;
+        hist = hist.filter(h => h && h.type !== 'line_assignments_meta');
+        if (payload.assignmentMetaItems.length > 0) {
+          hist.push({ type: 'line_assignments_meta', items: payload.assignmentMetaItems });
+        }
+      }
+      if (s.apply.notes) {
+        const incomingNote = String(s.values.notes || '').trim();
+        if (s.modes.notes === 'append' && orig.notes) {
+          v.notes = incomingNote ? `${String(orig.notes).trim()}\n${incomingNote}` : orig.notes;
+        } else {
+          v.notes = incomingNote;
+        }
+      }
+
+      hist.push({ type: 'last_modified', at: nowIso });
+      v.history = hist;
+      v.updated_at = nowIso;
+
+      fleetData[idx] = v;
+      modifiedVehicles.push(v);
+    });
+
+    // Save to Supabase in small parallel batches of 5 for speed + reliability
+    if (typeof saveVehicleToSupabase === 'function' && modifiedVehicles.length > 0) {
+      const BATCH = 5;
+      for (let i = 0; i < modifiedVehicles.length; i += BATCH) {
+        const slice = modifiedVehicles.slice(i, i + BATCH);
+        if (statusEl) {
+          statusEl.textContent = `Enregistrement Supabase : ${Math.min(i + slice.length, modifiedVehicles.length)} / ${modifiedVehicles.length} bus...`;
+        }
+        await Promise.all(slice.map(veh => saveVehicleToSupabase(veh)));
+      }
+    }
+
+    cacheAdminJsonSafe('histo14_fleet_data', fleetData);
+    if (typeof renderFleet === 'function') renderFleet();
+    if (typeof logAdminAuditEvent === 'function') {
+      logAdminAuditEvent('bulk_edit', 'vehicle', `Modification en masse (${modifiedVehicles.length} bus)`, [
+        { field: 'Champs modifiés', from: '', to: activeFields.join(', ') }
+      ]);
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(`${modifiedVehicles.length} bus modifiés avec succès !`, 'check-circle-2');
+    }
+    vehicleAdminSubView = 'list';
+    renderAdminModalContent();
+  } finally {
+    s.isApplying = false;
+    if (btn) btn.disabled = s.selectedIds.size === 0;
+  }
 }
 
 function startNewVehicleForm() {
