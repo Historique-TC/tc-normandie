@@ -9541,7 +9541,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-19T18:21:50.56Z",
+        "at": "2026-12-30T17:22:57.942Z",
         "type": "last_modified"
       },
       {
@@ -9615,7 +9615,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-19T18:21:50.56+00:00",
+    "updated_at": "2026-12-30T17:22:57.942+00:00",
     "features": [],
     "vin": null
   },
@@ -13188,41 +13188,96 @@
     "id": "twisto_1009",
     "number": "1009",
     "brand": "Alstom",
-    "model": "Citadis 305",
+    "model": "Alstom Citadis 305",
     "type": "Tramway",
     "gabarit": "Tramway",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Centre de Maintenance (Fleury-sur-Orne)",
-    "energy": "Électrique",
+    "energy": "Électrique (750V) / Batterie",
     "status": "Actuel",
     "plate": "Rame 1009",
     "registration": "Rame 1009",
-    "deliveryDate": "2019-03-01",
-    "inServiceDate": "2019-07-27",
-    "serviceDate": "2019-07-27",
+    "deliveryDate": "2019-02-01",
+    "inServiceDate": "2019-02-01",
+    "serviceDate": "2019-02-01",
     "capacity": "210 voyageurs (dont 52 assis)",
     "doors": 6,
     "length": "33.00 m",
-    "livery": "Twisto Tramway Blanc & Vert Caennais",
+    "livery": "Twisto Tramway",
     "lines": [
-      "T1",
-      "T2",
-      "T3"
+      "T1,T2,T3 (Depuis Juillet 2019)"
     ],
-    "equipments": [
-      "100% Plancher bas intégral",
-      "Climatisation intégrale",
-      "Rampe d'accès PMR / UFR ♿",
-      "Écrans TFT SAEIV voyageurs",
-      "Prises USB passagers",
-      "Vidéoprotection intégrée"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-1009-alstom-citadis-305.jpg",
+    "history": [
+      {
+        "date": "2019-02-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "date": "2025-03-01",
+        "event": "Livrée  Millénaire Caen 2025",
+        "period": "Mars 2025 - Décembre 2025"
+      },
+      {
+        "at": "2026-12-30T21:08:06.869Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Actia LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "vin": "VNE-TWISTO-1009",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-05-23",
+        "info": "Caen Saint-Pierre",
+        "line": "T1 Vers IFS Jean Vilar",
+        "type": "photo_main_meta",
+        "event": "Photo principale (T1 Vers IFS Jean Vilar)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2019-02-01",
+        "type": "operator_current",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Exploitant actuel : RD Caen la Mer (Centre de Maintenance (Fleury-sur-Orne)) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2019-02-01",
+        "type": "operator_past",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Ancien exploitant : Keolis Caen la mer • Centre de Maintenance (Fleury-sur-Orne) (Février 2019 - Décembre 2024)",
+        "period": "Février 2019 - Décembre 2024",
+        "operator": "Keolis Caen la mer"
+      },
+      {
+        "url": "",
+        "date": "2025-09-20",
+        "info": "Centre de Maintenance Tramway Fleury-sur-Orne",
+        "line": "CEMT",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Nolhanbj)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Rame Alstom Citadis 305 du tramway de Caen la mer.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-30T21:08:06.869+00:00",
     "features": [],
     "vin": null
   },
@@ -13230,41 +13285,91 @@
     "id": "twisto_1010",
     "number": "1010",
     "brand": "Alstom",
-    "model": "Citadis 305",
+    "model": "Alstom Citadis 305",
     "type": "Tramway",
     "gabarit": "Tramway",
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Centre de Maintenance (Fleury-sur-Orne)",
-    "energy": "Électrique",
+    "energy": "Électrique (750V) / Batterie",
     "status": "Actuel",
     "plate": "Rame 1010",
     "registration": "Rame 1010",
-    "deliveryDate": "2019-03-01",
-    "inServiceDate": "2019-07-27",
-    "serviceDate": "2019-07-27",
+    "deliveryDate": "2019-02-01",
+    "inServiceDate": "2019-02-01",
+    "serviceDate": "2019-02-01",
     "capacity": "210 voyageurs (dont 52 assis)",
     "doors": 6,
     "length": "33.00 m",
-    "livery": "Twisto Tramway Blanc & Vert Caennais",
+    "livery": "Twisto Tramway",
     "lines": [
-      "T1",
-      "T2",
-      "T3"
+      "T1,T2,T3 (Depuis Juillet 2019)"
     ],
-    "equipments": [
-      "100% Plancher bas intégral",
-      "Climatisation intégrale",
-      "Rampe d'accès PMR / UFR ♿",
-      "Écrans TFT SAEIV voyageurs",
-      "Prises USB passagers",
-      "Vidéoprotection intégrée"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-1010-alstom-citadis-305.jpg",
+    "history": [
+      {
+        "date": "2019-02-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T21:11:39.06Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Actia LED Polychromes Oranges",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "vin": "VNE-TWISTO-1010",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-04-28",
+        "info": "IFS Jean Vilar",
+        "line": "T1 Vers Hérouville Saint-Clair",
+        "type": "photo_main_meta",
+        "event": "Photo principale (T1 Vers Hérouville Saint-Clair)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2019-02-01",
+        "type": "operator_current",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Exploitant actuel : RD Caen la Mer (Centre de Maintenance (Fleury-sur-Orne)) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2019-02-01",
+        "type": "operator_past",
+        "depot": "Centre de Maintenance (Fleury-sur-Orne)",
+        "event": "Ancien exploitant : Keolis Caen la mer • Centre de Maintenance (Fleury-sur-Orne) (Février 2019 - Décembre 2024)",
+        "period": "Février 2019 - Décembre 2024",
+        "operator": "Keolis Caen la mer"
+      },
+      {
+        "url": "",
+        "date": "2025-09-20",
+        "info": "Centre de maintenance Tramway Fleury-sur-Orne",
+        "line": "CEMT",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Nolhanbj)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Rame Alstom Citadis 305 du tramway de Caen la mer.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-30T21:11:39.06+00:00",
     "features": [],
     "vin": null
   },
@@ -14845,7 +14950,7 @@
     "id": "twisto_5203",
     "number": "5203",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -14854,35 +14959,81 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-355-FG",
-    "registration": "GC-355-FG (14)",
+    "registration": "GC-355-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-5203-mercedes-benz-citaro-c2-ngt.jpg",
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T17:44:09.754Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141275",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-02-19",
+        "info": "Caen Théâtre Quai 1",
+        "line": "Sans Voyageur",
+        "type": "photo_main_meta",
+        "event": "Photo principale (Sans Voyageur)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.664+00:00",
+    "updated_at": "2026-12-30T17:44:09.754+00:00",
     "features": [],
     "vin": null
   },
@@ -14890,7 +15041,7 @@
     "id": "twisto_5204",
     "number": "5204",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -14899,35 +15050,72 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-039-PV",
-    "registration": "GC-039-PV (14)",
+    "registration": "GC-039-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T17:48:11.074Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141276",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-30T17:48:11.074+00:00",
     "features": [],
     "vin": null
   },
@@ -14941,44 +15129,84 @@
     "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Hérouville Sphère",
-    "energy": "Gaz Naturel (BioGNV)",
+    "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-358-FG",
     "registration": "GC-358-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
     "equipments": [],
-    "photo": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
+    "photo": "assets/img/vehicules/twisto-5205-mercedes-benz-citaro-c2-ngt.jpg",
     "history": [
       {
         "date": "2021-10-01",
         "event": "Mise en service sur le réseau Twisto."
       },
       {
-        "at": "2026-12-11T22:15:04.151Z",
+        "at": "2026-12-30T18:03:11.882Z",
         "type": "last_modified"
       },
       {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
         "type": "engine_spec",
-        "engine": "Cursor 8"
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141277",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-12-09",
+        "info": "Hérouville Saint-Clair",
+        "line": "8 Vers CAEN Poincaré",
+        "type": "photo_main_meta",
+        "event": "Photo principale (8 Vers CAEN Poincaré)",
+        "author": "Alexs_14",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
       }
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-11T22:15:04.151+00:00",
+    "updated_at": "2026-12-30T18:03:11.882+00:00",
     "features": [],
     "vin": null
   },
@@ -14986,7 +15214,7 @@
     "id": "twisto_5206",
     "number": "5206",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -14995,35 +15223,81 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-071-PV",
-    "registration": "GC-071-PV (14)",
+    "registration": "GC-071-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-5206-mercedes-benz-citaro-c2-ngt.jpg",
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T17:54:50.47Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141278",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-05-16",
+        "info": "Caen Théâtre Quai 1",
+        "line": "Sans Voyageur",
+        "type": "photo_main_meta",
+        "event": "Photo principale (Sans Voyageur)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-30T17:54:50.47+00:00",
     "features": [],
     "vin": null
   },
@@ -15031,7 +15305,7 @@
     "id": "twisto_5207",
     "number": "5207",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15040,35 +15314,81 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-365-FG",
-    "registration": "GC-365-FG (14)",
+    "registration": "GC-365-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-5207-mercedes-benz-citaro-c2-ngt.jpg",
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T17:58:09.138Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141279",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-03-04",
+        "info": "BIÉVILLE  ZA au Village",
+        "line": "7 vers Calvaire St Pierre",
+        "type": "photo_main_meta",
+        "event": "Photo principale (7 vers Calvaire St Pierre)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-01T13:31:18.782+00:00",
+    "updated_at": "2026-12-30T17:58:09.138+00:00",
     "features": [],
     "vin": null
   },
@@ -15076,7 +15396,7 @@
     "id": "twisto_5208",
     "number": "5208",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15085,35 +15405,72 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-051-PV",
-    "registration": "GC-051-PV (14)",
+    "registration": "GC-051-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:00:25.323Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141280",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-30T18:00:25.323+00:00",
     "features": [],
     "vin": null
   },
@@ -15121,7 +15478,7 @@
     "id": "twisto_5209",
     "number": "5209",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15130,35 +15487,72 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-068-PV",
-    "registration": "GC-068-PV (14)",
+    "registration": "GC-068-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:01:28.258Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141281",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-01T13:31:19.134+00:00",
+    "updated_at": "2026-12-30T18:01:28.258+00:00",
     "features": [],
     "vin": null
   },
@@ -15166,7 +15560,7 @@
     "id": "twisto_5210",
     "number": "5210",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15175,35 +15569,72 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-369-FG",
-    "registration": "GC-369-FG (14)",
+    "registration": "GC-369-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:09:16.868Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141282",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.943892+00:00",
-    "updated_at": "2026-12-01T13:31:18.782+00:00",
+    "updated_at": "2026-12-30T18:09:16.868+00:00",
     "features": [],
     "vin": null
   },
@@ -15211,7 +15642,7 @@
     "id": "twisto_5211",
     "number": "5211",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT",
+    "model": "Mercedes-Benz Citaro C2 NGT",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15220,35 +15651,72 @@
     "energy": "Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-059-PV",
-    "registration": "GC-059-PV (14)",
+    "registration": "GC-059-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:26:45.077Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz OM936 - 299 ch"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141292",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-30T18:26:45.077+00:00",
     "features": [],
     "vin": null
   },
@@ -15256,7 +15724,7 @@
     "id": "twisto_5212",
     "number": "5212",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15265,35 +15733,72 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-360-FG",
-    "registration": "GC-360-FG (14)",
+    "registration": "GC-360-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:25:33.869Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141293",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-30T18:25:33.869+00:00",
     "features": [],
     "vin": null
   },
@@ -15301,7 +15806,7 @@
     "id": "twisto_5213",
     "number": "5213",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15310,35 +15815,81 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-085-PV",
-    "registration": "GC-085-PV (14)",
+    "registration": "GC-085-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-5213-mercedes-benz-citaro-c2-ngt-hybr.jpg",
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:28:53.134Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141294",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-10-25",
+        "info": "Hérouville Saint-Clair",
+        "line": "Sans Voyageur",
+        "type": "photo_main_meta",
+        "event": "Photo principale (Sans Voyageur)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:18.782+00:00",
+    "updated_at": "2026-12-30T18:28:53.134+00:00",
     "features": [],
     "vin": null
   },
@@ -15346,7 +15897,7 @@
     "id": "twisto_5214",
     "number": "5214",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15355,35 +15906,72 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-092-PV",
-    "registration": "GC-092-PV (14)",
+    "registration": "GC-092-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:29:59.842Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Han over Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141295",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-30T18:29:59.842+00:00",
     "features": [],
     "vin": null
   },
@@ -15391,7 +15979,7 @@
     "id": "twisto_5215",
     "number": "5215",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15400,35 +15988,72 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-349-FG",
-    "registration": "GC-349-FG (14)",
+    "registration": "GC-349-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:30:19.592Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Han over Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141296",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.664+00:00",
+    "updated_at": "2026-12-30T18:30:19.592+00:00",
     "features": [],
     "vin": null
   },
@@ -15436,7 +16061,7 @@
     "id": "twisto_5216",
     "number": "5216",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15445,35 +16070,81 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-356-FG",
-    "registration": "GC-356-FG (14)",
+    "registration": "GC-356-FG",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-5216-mercedes-benz-citaro-c2-ngt-hybr.jpg",
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:32:54.244Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Han over Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141297",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-03-11",
+        "info": "BIÉVILLE  ZA au Village",
+        "line": "7 vers CAEN Théâtre",
+        "type": "photo_main_meta",
+        "event": "Photo principale (7 vers CAEN Théâtre)",
+        "author": "Nolhanbj",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-30T18:32:54.244+00:00",
     "features": [],
     "vin": null
   },
@@ -15481,7 +16152,7 @@
     "id": "twisto_5217",
     "number": "5217",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15490,35 +16161,81 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-074-PV",
-    "registration": "GC-074-PV (14)",
+    "registration": "GC-074-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": "assets/img/vehicules/twisto-5217-mercedes-benz-citaro-c2-ngt-hybr.jpg",
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T18:34:00.285Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Han over Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141298",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2025-12-10",
+        "info": "Hérouville Saint-Clair",
+        "line": "8 Vers CAEN Poincaré",
+        "type": "photo_main_meta",
+        "event": "Photo principale (8 Vers CAEN Poincaré)",
+        "author": "Alexs_14",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-30T18:34:00.285+00:00",
     "features": [],
     "vin": null
   },
@@ -15555,38 +16272,35 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-28T10:54:39.367Z",
-        "type": "last_modified"
-      },
-      {
-        "siv": "Écran LCD",
-        "type": "passenger_info",
-        "girouettes": [
-          {
-            "label": "Hanover Displays LED Polychromes Blanches",
-            "style": "",
-            "position": "Girouette frontale / latérale / arrière"
-          }
-        ]
-      },
-      {
-        "type": "engine_spec",
-        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
-      },
-      {
-        "type": "gearbox_spec",
-        "gearbox": "Automatique Voith D854.6"
-      },
-      {
         "vin": "WEB62802413141299",
         "type": "vin_spec"
       },
       {
         "date": "2025-05-25",
         "info": "Caen Théâtre Quai 1",
-        "line": "Ligne 2 vers Caen Mémorial",
+        "line": "2 Vers CAEN Mémorial",
         "type": "photo_main_meta",
-        "event": "Photo principale (Ligne 2 vers Caen Mémorial)",
+        "event": "Photo principale (2 Vers CAEN Mémorial)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "url": "",
+        "date": "2025-05-25",
+        "info": "Caen Théâtre Quai 1",
+        "line": "2 Vers CAEN Mémorial",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Alexis)",
+        "author": "Alexis",
+        "network": "Twisto (Caen la mer)"
+      },
+      {
+        "url": "",
+        "date": "2026-12-26",
+        "info": "",
+        "line": "2 Vers CAEN Mémorial",
+        "type": "photo_gallery",
+        "event": "Photo ajoutée (Alexis)",
         "author": "Alexis",
         "network": "Twisto (Caen la mer)"
       },
@@ -15607,29 +16321,32 @@
         "operator": "Keolis Caen Mobilités"
       },
       {
-        "url": "",
-        "date": "2025-05-25",
-        "info": "Caen Théâtre Quai 1",
-        "line": "Ligne 2 vers Caen Mémorial",
-        "type": "photo_gallery",
-        "event": "Photo ajoutée (Alexis)",
-        "author": "Alexis",
-        "network": "Twisto (Caen la mer)"
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
       },
       {
-        "url": "",
-        "date": "2026-12-26",
-        "info": "",
-        "line": "Ligne 2 vers Caen Mémorial",
-        "type": "photo_gallery",
-        "event": "Photo ajoutée (Alexis)",
-        "author": "Alexis",
-        "network": "Twisto (Caen la mer)"
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Han over Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "at": "2026-12-30T18:24:17.163Z",
+        "type": "last_modified"
       }
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-28T10:54:39.367+00:00",
+    "updated_at": "2026-12-30T18:24:17.163+00:00",
     "features": [],
     "vin": null
   },
@@ -15637,7 +16354,7 @@
     "id": "twisto_5219",
     "number": "5219",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15646,35 +16363,72 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-055-PV",
-    "registration": "GC-055-PV (14)",
+    "registration": "GC-055-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T20:54:55.92Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Han over Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141300",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.435554+00:00",
-    "updated_at": "2026-12-01T13:31:19.372+00:00",
+    "updated_at": "2026-12-30T20:54:55.92+00:00",
     "features": [],
     "vin": null
   },
@@ -15682,7 +16436,7 @@
     "id": "twisto_5220",
     "number": "5220",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15691,35 +16445,72 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GC-047-PV",
-    "registration": "GC-047-PV (14)",
+    "registration": "GC-047-PV",
     "deliveryDate": "2021-10-01",
     "inServiceDate": "2021-10-01",
     "serviceDate": "2021-10-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2021-10-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T20:56:08.239Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Han over Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "vin": "WEB62802413141301",
+        "type": "vin_spec"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2021-10-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Octobre 2021 - Décembre 2024)",
+        "period": "Octobre 2021 - Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-01T13:31:19.48+00:00",
+    "updated_at": "2026-12-30T20:56:08.239+00:00",
     "features": [],
     "vin": null
   },
@@ -15772,7 +16563,7 @@
     "id": "twisto_5222",
     "number": "5222",
     "brand": "Mercedes-Benz",
-    "model": "Citaro C2 NGT Hybrid",
+    "model": "Mercedes-Benz Citaro C2 NGT Hybrid",
     "type": "Bus Standard (12m)",
     "gabarit": "Bus Standard (12 m)",
     "network": "Twisto (Caen la mer)",
@@ -15781,35 +16572,68 @@
     "energy": "Hybride Gaz / BioGNV",
     "status": "Actuel",
     "plate": "GH-429-CS",
-    "registration": "GH-429-CS (14)",
+    "registration": "GH-429-CS",
     "deliveryDate": "2022-06-01",
     "inServiceDate": "2022-06-01",
     "serviceDate": "2022-06-01",
-    "capacity": "105 passagers (29 assis)",
+    "capacity": "?",
     "doors": 3,
-    "length": "12.00 m",
-    "livery": "Twisto Nouvelle Vague (Vert & Émeraude)",
+    "length": "12.14 m",
+    "livery": "Twisto 2019 Biogaz",
     "lines": [
-      "Liane 1",
-      "Liane 2",
-      "Liane 3",
-      "Liane 4",
-      "Ligne 6",
-      "Ligne 8"
+      "1,2,3,4,5,6,7,8,9,10,10ex,11,11ex,20,23,30,31 (Depuis Juillet 2025)",
+      "1,2,3,4,5,7,8,9,10,10ex,11,11ex,20,23,30 (Inconnu - Juin 2025)"
     ],
-    "equipments": [
-      "Climatisation",
-      "Girouette Full LED",
-      "Rampe d'accès PMR / UFR ♿",
-      "Plancher bas",
-      "Vidéoprotection intégrée (6 caméras)",
-      "Prises USB passagers"
+    "equipments": [],
+    "photo": null,
+    "history": [
+      {
+        "date": "2022-06-01",
+        "event": "Mise en service sur le réseau Twisto (Caen la mer)."
+      },
+      {
+        "at": "2026-12-30T19:08:40.449Z",
+        "type": "last_modified"
+      },
+      {
+        "siv": "Écran LCD",
+        "type": "passenger_info",
+        "girouettes": [
+          {
+            "label": "Hanover Displays LED Polychromes Blanches",
+            "style": "",
+            "position": "Girouette frontale / latérale / arrière"
+          }
+        ]
+      },
+      {
+        "type": "engine_spec",
+        "engine": "Mercedes-Benz M936G - 302 ch + MB - 14 kW"
+      },
+      {
+        "type": "gearbox_spec",
+        "gearbox": "Automatique Voith D854.6"
+      },
+      {
+        "date": "2022-06-01",
+        "type": "operator_current",
+        "depot": "Hérouville Sphère",
+        "event": "Exploitant actuel : RD Caen la Mer (Hérouville Sphère) — Depuis Janvier 2025",
+        "period": "Depuis Janvier 2025",
+        "operator": "RD Caen la Mer"
+      },
+      {
+        "date": "2022-06-01",
+        "type": "operator_past",
+        "depot": "Hérouville Sphère",
+        "event": "Ancien exploitant : Keolis Caen Mobilités • Hérouville Sphère (Juin 2022- Décembre 2024)",
+        "period": "Juin 2022- Décembre 2024",
+        "operator": "Keolis Caen Mobilités"
+      }
     ],
-    "photo": "https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=800&q=80",
-    "history": [],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-01T13:31:19.134+00:00",
+    "updated_at": "2026-12-30T19:08:40.449+00:00",
     "features": [],
     "vin": null
   },
@@ -17414,7 +18238,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-28T18:05:25.009Z",
+        "at": "2026-12-30T17:22:27.307Z",
         "type": "last_modified"
       },
       {
@@ -17443,9 +18267,9 @@
       {
         "date": "2026-12-26",
         "info": "Caen CHU",
-        "line": "Ligne 8 Vers Caen Poincaré",
+        "line": "8 Vers CAEN Poincaré",
         "type": "photo_main_meta",
-        "event": "Photo principale (Ligne 8 Vers Caen Poincaré)",
+        "event": "Photo principale (8 Vers CAEN Poincaré)",
         "author": "Alexs_14",
         "network": "Twisto (Caen la mer)"
       },
@@ -17469,7 +18293,7 @@
         "url": "",
         "date": "2026-12-26",
         "info": "Caen CHU",
-        "line": "Ligne 8 Vers Caen Poincaré",
+        "line": "8 Vers CAEN Poincaré",
         "type": "photo_gallery",
         "event": "Photo ajoutée (Alexs_14)",
         "author": "Alexs_14",
@@ -17479,7 +18303,7 @@
         "url": "",
         "date": "2026-12-26",
         "info": "Caen CHU",
-        "line": "Ligne 8 Vers Caen Poincaré",
+        "line": "8 Vers CAEN Poincaré",
         "type": "photo_gallery",
         "event": "Photo ajoutée (Alexs_14)",
         "author": "Alexs_14",
@@ -17489,7 +18313,7 @@
         "url": "",
         "date": "2026-12-26",
         "info": "Caen CHU",
-        "line": "Ligne 8 Vers Caen Poincaré",
+        "line": "8 Vers CAEN Poincaré",
         "type": "photo_gallery",
         "event": "Photo ajoutée (Alexs_14)",
         "author": "Alexs_14",
@@ -17498,7 +18322,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:12.63644+00:00",
-    "updated_at": "2026-12-28T18:05:25.009+00:00",
+    "updated_at": "2026-12-30T17:22:27.307+00:00",
     "features": [],
     "vin": null
   },
@@ -17797,9 +18621,7 @@
       "1,6 (Depuis Janvier 2026)",
       "6 (Janvier 2024 - Décembre 2024)"
     ],
-    "equipments": [
-      "Climatisation intégrale"
-    ],
+    "equipments": [],
     "photo": "assets/img/vehicules/twisto-6203-scania-citywide-lfa-ii-gnv.jpg",
     "history": [
       {
@@ -17807,7 +18629,7 @@
         "event": "Mise en service sur le réseau Twisto (Caen la mer)."
       },
       {
-        "at": "2026-12-29T18:05:11.459Z",
+        "at": "2026-12-30T17:21:56.598Z",
         "type": "last_modified"
       },
       {
@@ -17836,9 +18658,9 @@
       {
         "date": "2026-12-21",
         "info": "Mondeville C.Commercial",
-        "line": "Ligne 1 vers Caen Chemin Vert",
+        "line": "1 Vers CAEN Chemin Vert",
         "type": "photo_main_meta",
-        "event": "Photo principale (Ligne 1 vers Caen Chemin Vert)",
+        "event": "Photo principale (1 Vers CAEN Chemin Vert)",
         "author": "Alexs_14",
         "network": "Twisto (Caen la mer)"
       },
@@ -17862,7 +18684,7 @@
         "url": "",
         "date": "2026-12-21",
         "info": "Mondeville C.Commercial",
-        "line": "Ligne 1 vers Caen Chemin Vert",
+        "line": "1 Vers CAEN Chemin Vert",
         "type": "photo_gallery",
         "event": "Photo ajoutée (Alexs_14)",
         "author": "Alexs_14",
@@ -17872,7 +18694,7 @@
         "url": "",
         "date": "2026-12-21",
         "info": "Mondeville c.commercial",
-        "line": "Ligne 1 vers Caen Chemin Vert",
+        "line": "1 Vers CAEN Chemin Vert",
         "type": "photo_gallery",
         "event": "Photo ajoutée (Alexs_14)",
         "author": "Alexs_14",
@@ -17882,7 +18704,7 @@
         "url": "",
         "date": "2026-12-21",
         "info": "Mondeville C.Commercial",
-        "line": "Ligne 1 vers Caen Chemin Vert",
+        "line": "1 Vers CAEN Chemin Vert",
         "type": "photo_gallery",
         "event": "Photo ajoutée (Alexs_14)",
         "author": "Alexs_14",
@@ -17891,7 +18713,7 @@
     ],
     "notes": "Véhicule référencé au parc officiel Twisto.",
     "created_at": "2026-11-25T20:26:13.572063+00:00",
-    "updated_at": "2026-12-29T18:05:11.459+00:00",
+    "updated_at": "2026-12-30T17:21:56.598+00:00",
     "features": [],
     "vin": null
   },
