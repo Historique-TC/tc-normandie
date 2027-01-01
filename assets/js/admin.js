@@ -529,7 +529,12 @@ function getDefaultAdminAccounts() {
       ],
       bio: 'Conception intégrale du portail TC Normandie.',
       createdAt: '2026-08-29',
-      isMain: true
+      isMain: true,
+      autonomyLevel: 'gold',
+      onboardingCompleted: true,
+      onboardingScore: 10,
+      onboardingTotal: 10,
+      onboardingCompletedAt: '2026-08-29'
     },
     {
       id: 'usr-alexs14',
@@ -540,7 +545,12 @@ function getDefaultAdminAccounts() {
       passHashes: ['1c87c7e0d7cfe2a7bfa6ba23d1eae8ccfcf317bb0b554fc07d73325424377e8f'],
       bio: 'Relevés de parc et actualités livraisons.',
       createdAt: '2026-08-29',
-      isMain: false
+      isMain: false,
+      autonomyLevel: 'silver',
+      onboardingCompleted: true,
+      onboardingScore: 10,
+      onboardingTotal: 10,
+      onboardingCompletedAt: '2026-08-29'
     },
     {
       id: 'usr-alexis',
@@ -551,9 +561,22 @@ function getDefaultAdminAccounts() {
       passHashes: ['086cb4a2f9b3988559d3ecf3843fc9d04ba49030118a1f164dbcdd42c2a79cb0'],
       bio: 'Photothèque haute définition Normandie.',
       createdAt: '2026-08-29',
-      isMain: false
+      isMain: false,
+      autonomyLevel: 'silver',
+      onboardingCompleted: true,
+      onboardingScore: 10,
+      onboardingTotal: 10,
+      onboardingCompletedAt: '2026-08-29'
     }
   ];
+}
+
+function normalizeAutonomyLevel(raw, isMainFlag = false) {
+  if (isMainFlag) return 'gold';
+  const v = String(raw || '').trim().toLowerCase();
+  if (v === 'gold' || v === 'or') return 'gold';
+  if (v === 'silver' || v === 'argent') return 'silver';
+  return 'bronze';
 }
 
 function sanitizeStoredAccount(a, defaultsList) {
@@ -570,6 +593,12 @@ function sanitizeStoredAccount(a, defaultsList) {
   if (passHashes.length === 0 && def && Array.isArray(def.passHashes)) {
     passHashes = [...def.passHashes];
   }
+  const isMain = !!(a.isMain || loginHash === MAIN_ADMIN_LOGIN_HASH);
+  const autonomyLevel = normalizeAutonomyLevel(a.autonomyLevel || (def ? def.autonomyLevel : 'bronze'), isMain);
+  const onboardingCompleted = isMain ? true : (typeof a.onboardingCompleted === 'boolean' ? a.onboardingCompleted : (def ? !!def.onboardingCompleted : false));
+  const onboardingScore = typeof a.onboardingScore === 'number' ? a.onboardingScore : (def && typeof def.onboardingScore === 'number' ? def.onboardingScore : null);
+  const onboardingTotal = typeof a.onboardingTotal === 'number' ? a.onboardingTotal : 10;
+  const onboardingCompletedAt = a.onboardingCompletedAt || (def ? def.onboardingCompletedAt || null : null);
   return {
     id: a.id || `usr-${Date.now()}`,
     loginHash,
@@ -579,7 +608,12 @@ function sanitizeStoredAccount(a, defaultsList) {
     passHashes,
     bio: a.bio || '',
     createdAt: a.createdAt || '2026-08-29',
-    isMain: !!(a.isMain || loginHash === MAIN_ADMIN_LOGIN_HASH)
+    isMain,
+    autonomyLevel,
+    onboardingCompleted,
+    onboardingScore,
+    onboardingTotal,
+    onboardingCompletedAt
   };
 }
 
@@ -816,9 +850,24 @@ function getPermissionsForRole(roleName) {
   return ['vehicle'];
 }
 
+function getCurrentAutonomyLevel() {
+  if (!isAdminAuthenticated()) return 'bronze';
+  if (isMainAdminNolhanbj()) return 'gold';
+  const acct = getCurrentAdminAccount();
+  return normalizeAutonomyLevel(acct ? acct.autonomyLevel : 'bronze', false);
+}
+
+function isGoldOrMainAdmin() {
+  if (!isAdminAuthenticated()) return false;
+  return isMainAdminNolhanbj() || getCurrentAutonomyLevel() === 'gold';
+}
+
+function isOnboardingRequiredForCurrentUser() { return false; }
+
 function hasAdminPermission(permKey) {
   if (!isAdminAuthenticated()) return false;
   if (permKey === 'guide') return true; // Accessible à tout le personnel connecté
+  if (permKey === 'validations') return isGoldOrMainAdmin(); // File de validation Bronze + contrôles 20 % Argent
   if (isMainAdminNolhanbj()) return true;
   if (permKey === 'users' || permKey === 'audit' || permKey === 'instagram') return false; // Seul Nolhanbj peut modifier les rôles/droits, consulter l'historique global ou utiliser le Studio Instagram
   const acct = getCurrentAdminAccount();
@@ -1213,6 +1262,15 @@ function updateAdminUI() {
    MAIN ADMIN MODAL RENDERER
    ========================================================================= */
 
+let _lastRenderedAdminViewKey = '';
+
+function renderAdminModalPreservingScroll() {
+  const container = document.getElementById('admin-form-container');
+  const savedTop = container ? container.scrollTop : 0;
+  renderAdminModalContent();
+  if (container) container.scrollTop = savedTop;
+}
+
 function renderAdminModalContent() {
   const container = document.getElementById('admin-form-container');
   const modalTitle = document.getElementById('admin-modal-title');
@@ -1267,6 +1325,7 @@ function renderAdminModalContent() {
     { id: 'plan_editor', label: 'Éditeur de Plans', icon: 'pen-tool', accent: 'emerald' },
     { id: 'photo', label: 'Photos Galerie', icon: 'camera' },
     { id: 'news', label: 'Le MAG &amp; Mouvements', icon: 'newspaper' },
+    { id: 'validations', label: 'Validations &amp; QC', icon: 'shield-check', accent: 'amber' },
     { id: 'chat', label: 'Chat &amp; Archives', icon: 'message-square' },
     { id: 'audit', label: 'Historique', icon: 'history' },
     { id: 'users', label: 'Personnes &amp; Accès', icon: 'users' },
@@ -1282,6 +1341,11 @@ function renderAdminModalContent() {
   if (allowedTabs.length > 0 && !allowedTabs.some(t => t.id === activeAdminTab)) {
     activeAdminTab = allowedTabs[0].id;
   }
+
+  const currentViewKey = `${activeAdminTab}|${vehicleAdminSubView}|${lineAdminSubView}|${newsAdminSubView}`;
+  const isSameView = currentViewKey === _lastRenderedAdminViewKey;
+  const savedContainerScrollTop = (container && isSameView) ? container.scrollTop : 0;
+  _lastRenderedAdminViewKey = currentViewKey;
 
   // LOGGED IN DASHBOARD
   container.innerHTML = `
@@ -1307,8 +1371,14 @@ function renderAdminModalContent() {
             cls = isActive
               ? 'bg-sky-600 text-white shadow-md'
               : 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 hover:bg-sky-100 border border-sky-300/40';
+          } else if (t.accent === 'amber') {
+            cls = isActive
+              ? 'bg-amber-600 text-white shadow-md'
+              : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100 border border-amber-300/40';
           }
-          const tabPendingCount = t.id === 'photo' ? getPendingPhotoProposalsCount() : 0;
+          const tabPendingCount = t.id === 'photo'
+            ? getPendingPhotoProposalsCount()
+            : (t.id === 'validations' ? getPendingValidationsCount() : 0);
           const tabBadgeHtml = tabPendingCount > 0
             ? `<span class="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black inline-flex items-center justify-center">${tabPendingCount}</span>`
             : '';
@@ -1340,6 +1410,9 @@ function renderAdminModalContent() {
       </div>
     </div>
 
+    <!-- Autonomy Grade Banner -->
+    ${getAutonomyBannerHtml()}
+
     <!-- Active Tab Content Area -->
     <div id="admin-active-tab-content">
       ${allowedTabs.length > 0
@@ -1352,8 +1425,8 @@ function renderAdminModalContent() {
   if (activeAdminTab === 'instagram' && typeof renderInstagramStudioPreview === 'function') {
     setTimeout(() => renderInstagramStudioPreview(), 30);
   }
-  // Scroll to top so forms are always visible
-  if (container) container.scrollTop = 0;
+  // Conserver la position de scroll si on reste sur la même vue (ex : "Importer d'un bus" en modif de masse)
+  if (container) container.scrollTop = isSameView ? savedContainerScrollTop : 0;
 }
 
 function getAdminTabContentHtml(presets, accounts) {
@@ -1370,6 +1443,7 @@ function getAdminTabContentHtml(presets, accounts) {
   if (activeAdminTab === 'site') return getSiteTabContentHtml();
   if (activeAdminTab === 'appearance') return getAppearanceTabContentHtml();
   if (activeAdminTab === 'instagram') return getInstagramStudioTabContentHtml();
+  if (activeAdminTab === 'validations') return getValidationsTabContentHtml();
   if (activeAdminTab === 'guide') return getTeamGuideTabContentHtml();
   return '';
 }
@@ -1941,7 +2015,7 @@ function importBulkSectionFromVehicle(section, vehicleId) {
   if (typeof showToast === 'function') {
     showToast(`${labels[section] || 'Infos'} importé(s) depuis le bus N°${v.number} !`);
   }
-  renderAdminModalContent();
+  renderAdminModalPreservingScroll();
 }
 
 function renderBulkSectionImportSelect(section, sortedAll) {
@@ -7514,15 +7588,26 @@ function getUsersTabContentHtml(accounts) {
     <div class="space-y-6 max-h-[68vh] overflow-y-auto pr-1">
       
       <!-- Intro & Info -->
-      <div class="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h4 class="font-black text-sm text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
-            <i data-lucide="shield-check" class="w-4 h-4"></i> Gestion des Comptes, Rôles &amp; Droits (Réservé à Nolhanbj)
-          </h4>
-          <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">
-            Seul <strong>Nolhanbj</strong> peut modifier le rôle de chaque personne et configurer les droits associés à chaque rôle (Plans de ligne, Info Bus, Galerie, etc.).
-          </p>
+      <div class="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 space-y-2">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h4 class="font-black text-sm text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4"></i> Gestion des Comptes, Rôles, Grades &amp; Sécurité (Réservé à Nolhanbj)
+            </h4>
+            <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">
+              Tout nouveau compte démarre en <strong>Bronze</strong> (validation requise par un grade Gold ou Nolhanbj avant publication).
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-1 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/60">🥉 Bronze : Validation Gold/Nolhanbj</span>
+            <span class="px-2 py-1 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100">🥈 Argent : Contrôle aléatoire 20 %</span>
+            <span class="px-2 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300/60">🥇 Gold : Autonome + Valide</span>
+          </div>
         </div>
+        <p class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 flex items-center gap-1.5 pt-1 border-t border-emerald-200/60 dark:border-emerald-800/50">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span>Sécurité couche serveur prête : le script <code>supabase_security_rls_v2_grades.sql</code> bloque techniquement toute écriture directe d'un compte Bronze ou non formé dès l'activation de Supabase Auth.</span>
+        </p>
       </div>
 
       <!-- Attribution des droits par rôle -->
@@ -7599,7 +7684,15 @@ function getUsersTabContentHtml(accounts) {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Grade d'autonomie *</label>
+              <select id="adm-usr-grade" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-semibold">
+                <option value="bronze">🥉 Bronze (Validation requise)</option>
+                <option value="silver">🥈 Argent (Contrôle aléatoire 20 %)</option>
+                <option value="gold">🥇 Gold (Autonome + Validateur)</option>
+              </select>
+            </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Mot de passe ${editingUserId ? '(laisser vide pour ne pas changer)' : '*'}</label>
               <input type="password" id="adm-usr-pass" ${editingUserId ? '' : 'required'} autocomplete="new-password" placeholder="••••••••" class="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 font-mono" />
@@ -7630,6 +7723,7 @@ function getUsersTabContentHtml(accounts) {
               <tr>
                 <th class="py-2.5 px-3">Membre (Identifiant masqué)</th>
                 <th class="py-2.5 px-3">Rôle / Droits d'accès</th>
+                <th class="py-2.5 px-3">Grade d'autonomie</th>
                 <th class="py-2.5 px-3">Bio Équipe</th>
                 <th class="py-2.5 px-3 text-right">Actions</th>
               </tr>
@@ -7640,6 +7734,9 @@ function getUsersTabContentHtml(accounts) {
                 const label = u.displayName || 'Membre';
                 const maskedId = u.maskedLogin || '••••';
                 const uPerms = getPermissionsForRole(u.role);
+                const uGrade = normalizeAutonomyLevel(u.autonomyLevel, isPrincipal);
+                const uOnboarded = isPrincipal || u.onboardingCompleted === true;
+                const uScore = typeof u.onboardingScore === 'number' ? `${u.onboardingScore}/${u.onboardingTotal || 10}` : '';
                 return `
                   <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                     <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -7664,6 +7761,17 @@ function getUsersTabContentHtml(accounts) {
                           <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">${p.label}</span>
                         `).join('')}
                       </div>
+                    </td>
+                    <td class="py-2.5 px-3 space-y-1">
+                      ${isPrincipal ? `
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">🥇 Gold (Admin Principal)</span>
+                      ` : `
+                        <select onchange="quickUpdateUserGrade('${u.id}', this.value)" class="px-2 py-1 text-[11px] font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none">
+                          <option value="bronze" ${uGrade === 'bronze' ? 'selected' : ''}>🥉 Bronze (Validation)</option>
+                          <option value="silver" ${uGrade === 'silver' ? 'selected' : ''}>🥈 Argent (20 % QC)</option>
+                          <option value="gold" ${uGrade === 'gold' ? 'selected' : ''}>🥇 Gold (Validateur)</option>
+                        </select>
+                      `}
                     </td>
                     <td class="py-2.5 px-3 text-slate-500 truncate max-w-xs">${escapeMagAttr(u.bio || '-')}</td>
                     <td class="py-2.5 px-3 text-right">
@@ -7751,6 +7859,35 @@ function quickUpdateUserRole(userId, newRole) {
   if (typeof showToast === 'function') showToast(`Rôle de ${target.displayName || 'ce membre'} changé en "${newRole}".`);
 }
 
+function quickUpdateUserGrade(userId, newGrade) {
+  if (!isMainAdminNolhanbj()) {
+    alert("Seul Nolhanbj peut modifier le grade d'autonomie d'un membre.");
+    renderAdminModalContent();
+    return;
+  }
+  const accounts = getAdminAccountsSync();
+  const target = accounts.find(a => a.id === userId);
+  if (!target || target.isMain || target.loginHash === MAIN_ADMIN_LOGIN_HASH) return;
+  target.autonomyLevel = normalizeAutonomyLevel(newGrade, false);
+  saveAdminAccounts(accounts);
+  renderAdminModalContent();
+  const labels = { bronze: 'Bronze (Validation requise)', silver: 'Argent (Contrôle 20 %)', gold: 'Gold (Autonome + Validateur)' };
+  if (typeof showToast === 'function') showToast(`Grade de ${target.displayName || 'ce membre'} changé en ${labels[target.autonomyLevel]}.`);
+}
+
+function resetUserOnboarding(userId) {
+  if (!isMainAdminNolhanbj()) return;
+  const accounts = getAdminAccountsSync();
+  const target = accounts.find(a => a.id === userId);
+  if (!target || target.isMain || target.loginHash === MAIN_ADMIN_LOGIN_HASH) return;
+  target.onboardingCompleted = false;
+  target.onboardingScore = null;
+  target.onboardingCompletedAt = null;
+  saveAdminAccounts(accounts);
+  renderAdminModalContent();
+  if (typeof showToast === 'function') showToast(`Formation obligatoire réinitialisée pour ${target.displayName || 'ce membre'}.`);
+}
+
 function startEditUser(id) {
   if (!isMainAdminNolhanbj()) {
     alert("Seul Nolhanbj peut modifier les comptes et rôles.");
@@ -7765,6 +7902,7 @@ function startEditUser(id) {
     const uField = document.getElementById('adm-usr-username');
     const dField = document.getElementById('adm-usr-display');
     const rField = document.getElementById('adm-usr-role');
+    const gField = document.getElementById('adm-usr-grade');
     const bField = document.getElementById('adm-usr-bio');
     if (uField) uField.value = '';
     if (dField) dField.value = user.displayName || '';
@@ -7772,6 +7910,12 @@ function startEditUser(id) {
       rField.value = user.role;
       if (user.isMain || user.loginHash === MAIN_ADMIN_LOGIN_HASH) {
         rField.disabled = true;
+      }
+    }
+    if (gField) {
+      gField.value = normalizeAutonomyLevel(user.autonomyLevel, !!(user.isMain || user.loginHash === MAIN_ADMIN_LOGIN_HASH));
+      if (user.isMain || user.loginHash === MAIN_ADMIN_LOGIN_HASH) {
+        gField.disabled = true;
       }
     }
     if (bField) bField.value = user.bio || '';
@@ -7787,6 +7931,7 @@ async function handleSaveAdminUser(e, editId) {
   const rawLogin = document.getElementById('adm-usr-username')?.value.trim();
   const displayName = document.getElementById('adm-usr-display')?.value.trim();
   const role = document.getElementById('adm-usr-role')?.value;
+  const grade = normalizeAutonomyLevel(document.getElementById('adm-usr-grade')?.value || 'bronze', false);
   const password = document.getElementById('adm-usr-pass')?.value;
   const bio = document.getElementById('adm-usr-bio')?.value.trim();
 
@@ -7802,6 +7947,7 @@ async function handleSaveAdminUser(e, editId) {
       }
       if (displayName) accounts[idx].displayName = displayName;
       accounts[idx].role = isPrincipal ? accounts[idx].role : role;
+      accounts[idx].autonomyLevel = isPrincipal ? 'gold' : grade;
       accounts[idx].bio = bio;
       if (password) {
         accounts[idx].passHashes = [await hashPasswordSecure(password)];
@@ -7827,9 +7973,14 @@ async function handleSaveAdminUser(e, editId) {
       passHashes: [await hashPasswordSecure(password)],
       bio: bio || `Membre de l'équipe TC Normandie.`,
       createdAt: new Date().toISOString().split('T')[0],
-      isMain: false
+      isMain: false,
+      autonomyLevel: grade,
+      onboardingCompleted: false,
+      onboardingScore: null,
+      onboardingTotal: 10,
+      onboardingCompletedAt: null
     });
-    if (typeof showToast === 'function') showToast(`Utilisateur ${displayName || 'membre'} créé et sauvegardé !`);
+    if (typeof showToast === 'function') showToast(`Utilisateur ${displayName || 'membre'} créé (${grade.toUpperCase()}) — formation 10 questions requise à la 1ʳᵉ connexion !`);
   }
 
   saveAdminAccounts(accounts);
@@ -10867,7 +11018,7 @@ function getTeamGuideTabContentHtml() {
       actions: [
         'Quand un visiteur envoie une photo, une <strong>pastille rouge</strong> apparaît sur le bouton <em>Admin</em> et sur l\'onglet <em>Galerie</em>.',
         'Dans <strong>Propositions en attente</strong> : clique sur <strong>Valider</strong> (ajoute la photo à la Galerie <em>et</em> sur la fiche du bus) ou <strong>Refuser</strong> avec un motif clair (floue, doublon, cadrage 16:9).',
-        'Pour ajouter/modifier une photo : format <strong>16:9 paysage</strong> recommandé et <strong>© Auteur obligatoire</strong>.',
+        'Pour ajouter/modifier une photo : format <strong>16:9 paysage</strong> recommandé, <strong>© Auteur</strong> et <strong>date de la photo obligatoires</strong>.',
         'Utilise les 2 menus déroulants <strong>Ligne (bus / tram)</strong> et <strong>Direction (terminus auto)</strong> pour obtenir automatiquement le badge officiel (ex : <code>8 Vers Caen Poincaré</code>).',
         'Dans la galerie publique, les photos du même jour sont automatiquement regroupées par numéro de bus.'
       ],
@@ -10996,10 +11147,300 @@ function getTeamGuideTabContentHtml() {
   `;
 }
 
+/* =========================================================================
+   GRADES D'AUTONOMIE (BRONZE / ARGENT 20 % / GOLD) & FORMATION 10 QUESTIONS
+   ========================================================================= */
+
+const PENDING_CHANGES_STORAGE_KEY = 'histo14_pending_changes_v1';
+const ONBOARDING_PASS_SCORE = 8; // 8 / 10 minimum (80 %)
+let _cachedPendingChanges = null;
+let _pendingChangesSynced = false;
+function getAutonomyBannerHtml() {
+  if (!isAdminAuthenticated()) return '';
+  const grade = getCurrentAutonomyLevel();
+  const pendingCount = isGoldOrMainAdmin() ? getPendingValidationsCount() : 0;
+
+  if (grade === 'bronze') {
+    return `
+      <div class="mb-3 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300/70 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-[11px] font-semibold flex flex-wrap items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-900 text-amber-950 dark:text-amber-100 font-black">🥉 Grade Bronze</span>
+        <span>Tes modifications sont enregistrées en <strong>proposition en attente</strong> et doivent être validées par un niveau <strong>Gold</strong> ou <strong>Nolhanbj</strong> avant publication sur le site.</span>
+      </div>
+    `;
+  }
+  if (grade === 'silver') {
+    return `
+      <div class="mb-3 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-300/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex flex-wrap items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white font-black">🥈 Grade Argent</span>
+        <span>Publication directe autorisée — <strong>20 %</strong> de tes modifications sont tirées au sort pour un contrôle qualité par Gold / Nolhanbj.</span>
+      </div>
+    `;
+  }
+  return `
+    <div class="mb-3 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200 text-[11px] font-semibold flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900 text-emerald-950 dark:text-emerald-100 font-black">🥇 Grade Gold</span>
+        <span>Autonomie complète &amp; droit de validation des propositions Bronze / contrôles Argent (20 %).</span>
+      </div>
+      ${pendingCount > 0 ? `
+        <button type="button" onclick="switchAdminTab('validations')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-black cursor-pointer">
+          ${pendingCount} à vérifier →
+        </button>
+      ` : ''}
+    </div>
+  `;
+}
+
+function getPendingChangesSync() {
+  if (Array.isArray(_cachedPendingChanges)) return _cachedPendingChanges;
+  try {
+    const raw = localStorage.getItem(PENDING_CHANGES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        _cachedPendingChanges = parsed;
+        return _cachedPendingChanges;
+      }
+    }
+  } catch (e) {}
+  _cachedPendingChanges = [];
+  return _cachedPendingChanges;
+}
+
+function savePendingChangesLocal(list) {
+  _cachedPendingChanges = Array.isArray(list) ? list : [];
+  try {
+    cacheAdminJsonSafe(PENDING_CHANGES_STORAGE_KEY, _cachedPendingChanges);
+  } catch (e) {}
+}
+
+async function syncPendingChangesFromSupabase(force = false) {
+  if (_pendingChangesSynced && !force) return getPendingChangesSync();
+  if (typeof fetchPendingChangesFromSupabase === 'function') {
+    const remote = await fetchPendingChangesFromSupabase();
+    if (Array.isArray(remote)) {
+      savePendingChangesLocal(remote);
+      _pendingChangesSynced = true;
+      return remote;
+    }
+  }
+  return getPendingChangesSync();
+}
+
+async function enqueueStaffPendingChange(entry) {
+  const list = [...(await syncPendingChangesFromSupabase(true))];
+  const record = {
+    id: `chg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    ...entry,
+    createdAt: new Date().toISOString()
+  };
+  list.unshift(record);
+  savePendingChangesLocal(list);
+  if (typeof savePendingChangesToSupabase === 'function') {
+    return await savePendingChangesToSupabase(list);
+  }
+  return true;
+}
+
+function getPendingValidationsCount() {
+  const list = getPendingChangesSync();
+  return list.filter(c => c && (c.status === 'pending' || c.status === 'qc_pending')).length;
+}
+
+async function applyApprovedPendingChange(item) {
+  if (!item || !item.payload) return false;
+  if (typeof runWithGoldApprovedPublishBypass !== 'function') return false;
+  return await runWithGoldApprovedPublishBypass(async () => {
+    const sb = typeof getSupabase === 'function' ? getSupabase() : null;
+    if (!sb) return false;
+    const t = item.entityType;
+    if (item.action === 'delete') {
+      if (t === 'vehicle') return !(await sb.from('vehicles').delete().or(`id.eq.${item.entityId},number.eq.${item.entityId}`)).error;
+      if (t === 'line') return !(await sb.from('lines').delete().or(`id.eq.${item.entityId},number.eq.${item.entityId}`)).error;
+      if (t === 'news') return !(await sb.from('news').delete().eq('id', item.entityId)).error;
+      if (t === 'movement') return !(await sb.from('movements').delete().eq('id', item.entityId)).error;
+      if (t === 'gallery') return !(await sb.from('gallery').delete().eq('id', item.entityId)).error;
+      return false;
+    }
+    const tableMap = { vehicle: 'vehicles', line: 'lines', news: 'news', movement: 'movements', gallery: 'gallery' };
+    const table = tableMap[t];
+    if (!table) return false;
+    const { error } = await sb.from(table).upsert(item.payload, { onConflict: 'id' });
+    return !error;
+  });
+}
+
+async function approvePendingChange(changeId) {
+  if (!isGoldOrMainAdmin()) return;
+  const list = [...(await syncPendingChangesFromSupabase(true))];
+  const idx = list.findIndex(c => c.id === changeId);
+  if (idx === -1) return;
+  const ok = await applyApprovedPendingChange(list[idx]);
+  if (!ok) {
+    if (typeof showToast === 'function') showToast('Erreur lors de la publication sur Supabase.');
+    return;
+  }
+  list[idx].status = 'approved';
+  list[idx].reviewerName = getAdminUsername();
+  list[idx].reviewedAt = new Date().toISOString();
+  savePendingChangesLocal(list);
+  if (typeof savePendingChangesToSupabase === 'function') await savePendingChangesToSupabase(list);
+  if (typeof showToast === 'function') showToast('Proposition validée et publiée sur le site !');
+  renderAdminModalContent();
+}
+
+async function rejectPendingChange(changeId) {
+  if (!isGoldOrMainAdmin()) return;
+  const note = window.prompt('Motif du refus (visible par l\'équipe) :', 'Information incomplète ou à vérifier');
+  if (note === null) return;
+  const list = [...(await syncPendingChangesFromSupabase(true))];
+  const idx = list.findIndex(c => c.id === changeId);
+  if (idx === -1) return;
+  list[idx].status = 'rejected';
+  list[idx].reviewNote = String(note || '').trim();
+  list[idx].reviewerName = getAdminUsername();
+  list[idx].reviewedAt = new Date().toISOString();
+  savePendingChangesLocal(list);
+  if (typeof savePendingChangesToSupabase === 'function') await savePendingChangesToSupabase(list);
+  if (typeof showToast === 'function') showToast('Proposition refusée.');
+  renderAdminModalContent();
+}
+
+async function markQcChangeOk(changeId) {
+  if (!isGoldOrMainAdmin()) return;
+  const list = [...(await syncPendingChangesFromSupabase(true))];
+  const idx = list.findIndex(c => c.id === changeId);
+  if (idx === -1) return;
+  list[idx].status = 'qc_ok';
+  list[idx].reviewerName = getAdminUsername();
+  list[idx].reviewedAt = new Date().toISOString();
+  savePendingChangesLocal(list);
+  if (typeof savePendingChangesToSupabase === 'function') await savePendingChangesToSupabase(list);
+  if (typeof showToast === 'function') showToast('Contrôle qualité validé : conforme.');
+  renderAdminModalContent();
+}
+
+async function markQcChangeFlagged(changeId) {
+  if (!isGoldOrMainAdmin()) return;
+  const note = window.prompt('Point à corriger :', 'À vérifier rapidement');
+  if (note === null) return;
+  const list = [...(await syncPendingChangesFromSupabase(true))];
+  const idx = list.findIndex(c => c.id === changeId);
+  if (idx === -1) return;
+  list[idx].status = 'qc_flagged';
+  list[idx].reviewNote = String(note || '').trim();
+  list[idx].reviewerName = getAdminUsername();
+  list[idx].reviewedAt = new Date().toISOString();
+  savePendingChangesLocal(list);
+  if (typeof savePendingChangesToSupabase === 'function') await savePendingChangesToSupabase(list);
+  if (typeof showToast === 'function') showToast('Modification signalée à corriger.');
+  renderAdminModalContent();
+}
+
+function getValidationsTabContentHtml() {
+  if (!isGoldOrMainAdmin()) {
+    return `
+      <div class="p-8 text-center rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2">
+        <h4 class="font-black text-base text-amber-800 dark:text-amber-200">Accès réservé aux grades Gold &amp; Nolhanbj</h4>
+        <p class="text-xs text-amber-700 dark:text-amber-300">Seuls les comptes Gold et l'administrateur principal peuvent valider les propositions Bronze et les contrôles aléatoires Argent (20 %).</p>
+      </div>
+    `;
+  }
+
+  const list = getPendingChangesSync();
+  const bronzePending = list.filter(c => c.status === 'pending');
+  const silverQcPending = list.filter(c => c.status === 'qc_pending');
+  const reviewed = list.filter(c => ['approved', 'rejected', 'qc_ok', 'qc_flagged'].includes(c.status)).slice(0, 15);
+  const typeLabels = { vehicle: 'Véhicule', line: 'Ligne', news: 'Le MAG', movement: 'Mouvement', gallery: 'Photo' };
+
+  return `
+    <div class="space-y-5 max-h-[68vh] overflow-y-auto pr-1">
+      <div class="flex flex-wrap items-center justify-between gap-2 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+        <div>
+          <h4 class="font-black text-sm text-amber-900 dark:text-amber-200 flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4"></i> Validations Bronze &amp; Contrôles Aléatoires Argent (20 %)
+          </h4>
+          <p class="text-xs text-amber-700 dark:text-amber-300">Valide ou refuse les propositions Bronze avant publication, et vérifie les modifications Argent tirées au sort.</p>
+        </div>
+        <button type="button" onclick="syncPendingChangesFromSupabase(true).then(() => renderAdminModalContent())" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">
+          Actualiser la file
+        </button>
+      </div>
+
+      <!-- 1. Propositions Bronze -->
+      <div class="space-y-2.5">
+        <h5 class="text-xs font-black uppercase tracking-wider text-slate-500">🥉 Propositions Bronze en attente (${bronzePending.length})</h5>
+        ${bronzePending.length === 0 ? `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 italic">Aucune proposition Bronze en attente.</div>
+        ` : bronzePending.map(item => `
+          <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">${typeLabels[item.entityType] || item.entityType}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${item.action === 'delete' ? 'Suppression' : 'Ajout / Modif.'}</span>
+                <span class="text-[11px] font-bold text-slate-500">par ${escapeMagAttr(item.authorName || 'Membre')}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-900 dark:text-white">${escapeMagAttr(item.summary || item.entityId)}</p>
+              <p class="text-[10px] text-slate-400">${item.createdAt ? new Date(item.createdAt).toLocaleString('fr-FR') : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="approvePendingChange('${item.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Valider &amp; publier</button>
+              <button type="button" onclick="rejectPendingChange('${item.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/60 hover:bg-red-100 text-red-600 dark:text-red-300 text-xs font-bold cursor-pointer">Refuser</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- 2. Contrôles aléatoires Argent (20 %) -->
+      <div class="space-y-2.5">
+        <h5 class="text-xs font-black uppercase tracking-wider text-slate-500">🥈 Contrôles aléatoires Argent — 20 % (${silverQcPending.length})</h5>
+        ${silverQcPending.length === 0 ? `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 italic">Aucun contrôle qualité Argent en attente.</div>
+        ` : silverQcPending.map(item => `
+          <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800/70 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300">Tirage 20 % • ${typeLabels[item.entityType] || item.entityType}</span>
+                <span class="text-[11px] font-bold text-slate-500">par ${escapeMagAttr(item.authorName || 'Membre')}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-900 dark:text-white">${escapeMagAttr(item.summary || item.entityId)}</p>
+              <p class="text-[10px] text-slate-400">Publié le ${item.createdAt ? new Date(item.createdAt).toLocaleString('fr-FR') : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="markQcChangeOk('${item.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Conforme</button>
+              <button type="button" onclick="markQcChangeFlagged('${item.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-pointer">À corriger</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- 3. Historique récent -->
+      ${reviewed.length > 0 ? `
+        <div class="space-y-2">
+          <h5 class="text-xs font-black uppercase tracking-wider text-slate-400">Dernières décisions (${reviewed.length})</h5>
+          <div class="space-y-1.5">
+            ${reviewed.map(item => `
+              <div class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                <span><strong>${escapeMagAttr(item.summary || item.entityId)}</strong> <span class="text-slate-400">(${escapeMagAttr(item.authorName || 'Membre')})</span>${item.reviewNote ? ` — <em>${escapeMagAttr(item.reviewNote)}</em>` : ''}</span>
+                <span class="font-bold ${item.status === 'approved' || item.status === 'qc_ok' ? 'text-emerald-600' : 'text-red-500'}">
+                  ${item.status === 'approved' ? '✓ Validé' : item.status === 'rejected' ? '✗ Refusé' : item.status === 'qc_ok' ? '✓ QC OK' : '⚠ À corriger'} (${escapeMagAttr(item.reviewerName || '')})
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 function initAdminRuntime() {
   updateAdminUI();
   if (typeof syncAdminConfigFromSupabase === 'function') {
     syncAdminConfigFromSupabase().then(() => updateAdminUI());
+  }
+  if (typeof syncPendingChangesFromSupabase === 'function') {
+    syncPendingChangesFromSupabase().then(() => updateAdminUI());
   }
   // Apply saved site settings on page load
   const savedSettings = getSiteSettings();

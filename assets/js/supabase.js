@@ -528,17 +528,165 @@ function requireClientAdminWrite(actionLabel = 'write') {
   return false;
 }
 
+const SILVER_QC_SAMPLE_RATE = 0.20; // 20 % des modifications Argent contrôlées aléatoirement
+let _goldApprovedPublishBypass = false;
+
+function runWithGoldApprovedPublishBypass(fn) {
+  const prev = _goldApprovedPublishBypass;
+  _goldApprovedPublishBypass = true;
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => { _goldApprovedPublishBypass = prev; });
+}
+
+function getEffectiveAutonomyLevel() {
+  if (typeof isMainAdminNolhanbj === 'function' && isMainAdminNolhanbj()) return 'gold';
+  if (typeof getCurrentAutonomyLevel === 'function') return getCurrentAutonomyLevel();
+  return 'bronze';
+}
+
+async function fetchPendingChangesFromSupabase() {
+  const sb = getSupabase();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb
+      .from('news')
+      .select('id, content, updated_at')
+      .eq('id', '__admin_pending_changes__')
+      .maybeSingle();
+    if (error || !data || !data.content) return [];
+    const parsed = JSON.parse(data.content);
+    return Array.isArray(parsed) ? sanitizeObjectMojibake(parsed) : [];
+  } catch (err) {
+    console.warn('[Supabase] fetchPendingChanges exception:', err);
+    return null;
+  }
+}
+
+async function savePendingChangesToSupabase(entries) {
+  const sb = getSupabase();
+  if (!sb || !Array.isArray(entries)) return false;
+  try {
+    const trimmed = entries.slice(0, 300);
+    const payload = {
+      id: '__admin_pending_changes__',
+      title: 'File de Validation & Contrôles Qualité',
+      date: '1970-01-01',
+      category: '__admin_config__',
+      badge: 'pending_changes',
+      badgeColor: '#d97706',
+      author: 'Système',
+      summary: 'Propositions Bronze en attente et contrôles aléatoires Argent (20 %)',
+      content: JSON.stringify(trimmed),
+      image: null,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
+    if (error) {
+      console.error('[Supabase] savePendingChanges error:', error);
+      return false;
+    }
+    if (typeof broadcastCollabChange === 'function') {
+      broadcastCollabChange('news', 'upsert', '__admin_pending_changes__', 'Validations équipe');
+    }
+    return true;
+  } catch (err) {
+    console.error('[Supabase] savePendingChanges exception:', err);
+    return false;
+  }
+}
+
+async function queueStaffChangeEntry(entry) {
+  try {
+    if (typeof enqueueStaffPendingChange === 'function') {
+      return await enqueueStaffPendingChange(entry);
+    }
+    const existing = await fetchPendingChangesFromSupabase();
+    const list = Array.isArray(existing) ? existing : [];
+    const record = {
+      id: `chg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      ...entry,
+      createdAt: new Date().toISOString()
+    };
+    list.unshift(record);
+    return await savePendingChangesToSupabase(list);
+  } catch (e) {
+    console.error('[Security] queueStaffChangeEntry error:', e);
+    return false;
+  }
+}
+
+async function checkAutonomyWriteGate(meta) {
+  if (_goldApprovedPublishBypass) return { allowDirect: true, grade: 'gold', qcTriggered: false };
+  const grade = getEffectiveAutonomyLevel();
+  const authorName = (typeof getAdminUsername === 'function' ? getAdminUsername() : 'Membre');
+  const authorId = (typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem('histo14_admin_uid') || '') : '');
+
+  if (grade === 'bronze') {
+    const ok = await queueStaffChangeEntry({
+      entityType: meta.entityType,
+      entityId: String(meta.entityId || ''),
+      action: meta.action || 'upsert',
+      payload: meta.payload || null,
+      summary: String(meta.summary || `${meta.entityType} ${meta.entityId || ''}`),
+      authorId,
+      authorName,
+      autonomyLevel: 'bronze',
+      status: 'pending'
+    });
+    if (ok && typeof showToast === 'function') {
+      showToast('Bronze : modification envoyée en validation (Gold / Nolhanbj).');
+    }
+    return { allowDirect: false, queued: ok, grade: 'bronze', qcTriggered: false };
+  }
+
+  if (grade === 'silver') {
+    const qcTriggered = Math.random() < SILVER_QC_SAMPLE_RATE;
+    return { allowDirect: true, grade: 'silver', qcTriggered, authorId, authorName };
+  }
+
+  return { allowDirect: true, grade: 'gold', qcTriggered: false };
+}
+
+async function finalizeSilverRandomQc(gate, meta) {
+  if (!gate || !gate.qcTriggered) return;
+  await queueStaffChangeEntry({
+    entityType: meta.entityType,
+    entityId: String(meta.entityId || ''),
+    action: meta.action || 'upsert',
+    payload: meta.payload || null,
+    summary: String(meta.summary || `${meta.entityType} ${meta.entityId || ''}`),
+    authorId: gate.authorId || '',
+    authorName: gate.authorName || 'Membre',
+    autonomyLevel: 'silver',
+    status: 'qc_pending'
+  });
+  if (typeof showToast === 'function') {
+    showToast('Publié ! (Contrôle aléatoire 20 % activé pour vérification qualité).');
+  }
+}
+
 async function saveVehicleToSupabase(vehicle) {
   if (!requireClientAdminWrite('saveVehicle')) return false;
   const sb = getSupabase();
   if (!sb || !vehicle) return false;
   try {
     const payload = sanitizeVehicleForSupabase(vehicle);
+    const meta = {
+      entityType: 'vehicle',
+      entityId: payload.id,
+      action: 'upsert',
+      payload,
+      summary: `Véhicule n°${vehicle.number || payload.id} (${vehicle.model || vehicle.brand || 'fiche'})`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('vehicles').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveVehicle error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     console.log(`[Supabase] Véhicule n°${vehicle.number} synchronisé.`);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('vehicles', 'upsert', payload.id, `N°${vehicle.number}`);
@@ -555,11 +703,21 @@ async function deleteVehicleFromSupabase(vehicleId) {
   const sb = getSupabase();
   if (!sb || !vehicleId) return false;
   try {
+    const meta = {
+      entityType: 'vehicle',
+      entityId: vehicleId,
+      action: 'delete',
+      payload: { id: vehicleId },
+      summary: `Suppression véhicule ${vehicleId}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('vehicles').delete().or(`id.eq.${vehicleId},number.eq.${vehicleId}`);
     if (error) {
       console.error('[Supabase] deleteVehicle error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('vehicles', 'delete', vehicleId, vehicleId);
     }
@@ -576,11 +734,21 @@ async function saveLineToSupabase(line) {
   if (!sb || !line) return false;
   try {
     const payload = sanitizeLineForSupabase(line);
+    const meta = {
+      entityType: 'line',
+      entityId: payload.id,
+      action: 'upsert',
+      payload,
+      summary: `Ligne ${line.number || payload.id}${line.name ? ' — ' + line.name : ''}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('lines').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveLine error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     console.log(`[Supabase] Ligne ${line.number} synchronisée.`);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('lines', 'upsert', payload.id, `Ligne ${line.number}`);
@@ -597,11 +765,21 @@ async function deleteLineFromSupabase(lineId) {
   const sb = getSupabase();
   if (!sb || !lineId) return false;
   try {
+    const meta = {
+      entityType: 'line',
+      entityId: lineId,
+      action: 'delete',
+      payload: { id: lineId },
+      summary: `Suppression ligne ${lineId}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('lines').delete().or(`id.eq.${lineId},number.eq.${lineId}`);
     if (error) {
       console.error('[Supabase] deleteLine error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('lines', 'delete', lineId, lineId);
     }
@@ -703,11 +881,21 @@ async function saveNewsToSupabase(newsItem) {
   if (!sb || !newsItem) return false;
   try {
     const payload = sanitizeNewsForSupabase(newsItem);
+    const meta = {
+      entityType: 'news',
+      entityId: payload.id,
+      action: 'upsert',
+      payload,
+      summary: `Article Le MAG : ${payload.title || payload.id}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('news').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveNews error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('news', 'upsert', payload.id, payload.title || 'Article');
     }
@@ -723,11 +911,21 @@ async function deleteNewsFromSupabase(newsId) {
   const sb = getSupabase();
   if (!sb || !newsId) return false;
   try {
+    const meta = {
+      entityType: 'news',
+      entityId: newsId,
+      action: 'delete',
+      payload: { id: newsId },
+      summary: `Suppression article ${newsId}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('news').delete().eq('id', newsId);
     if (error) {
       console.error('[Supabase] deleteNews error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('news', 'delete', newsId, newsId);
     }
@@ -744,11 +942,21 @@ async function saveMovementToSupabase(movement) {
   if (!sb || !movement) return false;
   try {
     const payload = { ...movement, updated_at: movement.updated_at || movement.updatedAt || new Date().toISOString() };
+    const meta = {
+      entityType: 'movement',
+      entityId: payload.id,
+      action: 'upsert',
+      payload,
+      summary: `Mouvement n°${payload.vehicleNumber || payload.id}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('movements').upsert(payload, { onConflict: 'id' });
     if (error) {
       console.error('[Supabase] saveMovement error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('movements', 'upsert', payload.id, `Mouvement N°${payload.vehicleNumber || ''}`);
     }
@@ -764,11 +972,21 @@ async function deleteMovementFromSupabase(movementId) {
   const sb = getSupabase();
   if (!sb || !movementId) return false;
   try {
+    const meta = {
+      entityType: 'movement',
+      entityId: movementId,
+      action: 'delete',
+      payload: { id: movementId },
+      summary: `Suppression mouvement ${movementId}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('movements').delete().eq('id', movementId);
     if (error) {
       console.error('[Supabase] deleteMovement error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('movements', 'delete', movementId, movementId);
     }
@@ -790,6 +1008,18 @@ async function saveGalleryToSupabase(photo) {
   }
   try {
     const payload = sanitizeGalleryForSupabase(photo);
+    let gate = null;
+    if (isStaff && !isPendingProposal) {
+      const meta = {
+        entityType: 'gallery',
+        entityId: payload.id,
+        action: 'upsert',
+        payload,
+        summary: `Photo galerie : ${payload.title || payload.id}`
+      };
+      gate = await checkAutonomyWriteGate(meta);
+      if (!gate.allowDirect) return !!gate.queued;
+    }
     const { error } = isStaff
       ? await sb.from('gallery').upsert(payload, { onConflict: 'id' })
       : await sb.from('gallery').insert(payload);
@@ -797,6 +1027,15 @@ async function saveGalleryToSupabase(photo) {
       console.error('[Supabase] saveGallery error:', error);
       if (typeof showToast === 'function') showToast('Erreur sauvegarde galerie Supabase : ' + error.message);
       return false;
+    }
+    if (gate) {
+      await finalizeSilverRandomQc(gate, {
+        entityType: 'gallery',
+        entityId: payload.id,
+        action: 'upsert',
+        payload,
+        summary: `Photo galerie : ${payload.title || payload.id}`
+      });
     }
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('gallery', 'upsert', payload.id, payload.title || 'Photo');
@@ -814,11 +1053,21 @@ async function deleteGalleryFromSupabase(photoId) {
   const sb = getSupabase();
   if (!sb || !photoId) return false;
   try {
+    const meta = {
+      entityType: 'gallery',
+      entityId: photoId,
+      action: 'delete',
+      payload: { id: photoId },
+      summary: `Suppression photo ${photoId}`
+    };
+    const gate = await checkAutonomyWriteGate(meta);
+    if (!gate.allowDirect) return !!gate.queued;
     const { error } = await sb.from('gallery').delete().eq('id', photoId);
     if (error) {
       console.error('[Supabase] deleteGallery error:', error);
       return false;
     }
+    await finalizeSilverRandomQc(gate, meta);
     if (typeof broadcastCollabChange === 'function') {
       broadcastCollabChange('gallery', 'delete', photoId, photoId);
     }
