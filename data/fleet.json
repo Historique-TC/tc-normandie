@@ -12638,7 +12638,7 @@
     "model": "Alstom Citadis 305",
     "type": "Tramway",
     "gabarit": "Tramway",
-    "network": "Twisto",
+    "network": "Twisto (Caen la mer)",
     "operator": "RD Caen la Mer",
     "depot": "Centre de Maintenance (Fleury-sur-Orne)",
     "energy": "Électrique (750V) / Batterie",
@@ -12655,9 +12655,7 @@
     "lines": [
       "T1,T2,T3 (Depuis Juillet 2019)"
     ],
-    "equipments": [
-      "Climatisation intégrale"
-    ],
+    "equipments": [],
     "photo": null,
     "history": [
       {
@@ -12665,7 +12663,7 @@
         "event": "Mise en service sur le réseau Twisto."
       },
       {
-        "at": "2026-12-24T16:09:46.925Z",
+        "at": "2027-01-01T10:27:27.444Z",
         "type": "last_modified"
       },
       {
@@ -12702,7 +12700,7 @@
     ],
     "notes": "Rame Alstom Citadis 305 du tramway de Caen la mer.",
     "created_at": "2026-11-25T20:26:13.175449+00:00",
-    "updated_at": "2026-12-24T16:09:46.925+00:00",
+    "updated_at": "2027-01-01T10:27:27.444+00:00",
     "features": [],
     "vin": null
   },
