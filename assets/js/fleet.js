@@ -2251,49 +2251,77 @@ function openVehiclePhotoLightbox(vehicleId, index = 0) {
   const prevIdx = (safeIndex - 1 + items.length) % items.length;
   const nextIdx = (safeIndex + 1) % items.length;
 
-  let lineChipHtml = '';
+  const metaParts = [];
+  if (netVal) {
+    metaParts.push(`<span class="px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 text-[11px] font-bold border border-white/10">${escapeHtmlSafe(netVal)}</span>`);
+  }
   if (lineBadge) {
     if (matchedLine) {
       const safeLineId = String(matchedLine.id || '').replace(/'/g, "\\'");
-      lineChipHtml = `<button type="button" onclick="closeVehiclePhotoLightbox(); if(typeof closeVehicleModal==='function') closeVehicleModal(); if(typeof switchTab==='function') switchTab('lines', false); if(typeof openLineModal==='function') openLineModal('${safeLineId}');" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 transition cursor-pointer" title="Voir le plan de la ligne">${lineBadge}<span class="max-w-[200px] truncate">${escapeHtmlSafe(matchedLine.name || '')}</span><i data-lucide="external-link" class="w-3 h-3 opacity-80"></i></button>`;
+      metaParts.push(`<button type="button" onclick="closeVehiclePhotoLightbox(); if(typeof closeVehicleModal==='function') closeVehicleModal(); if(typeof switchTab==='function') switchTab('lines', false); if(typeof openLineModal==='function') openLineModal('${safeLineId}');" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-white hover:opacity-85 transition cursor-pointer" title="Voir le plan de la ligne">${lineBadge}<i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></button>`);
     } else {
-      lineChipHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/10"><span class="text-white/70">Ligne</span>${lineBadge}</span>`;
+      metaParts.push(`<span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-white">${lineBadge}</span>`);
     }
   }
 
+  const titleText = vehicle
+    ? `${escapeHtmlSafe(vehicle.model || 'Véhicule')} • N°${escapeHtmlSafe(vehicle.number)}`
+    : 'Photographie';
+
+  const detailItems = [];
+  if (item.date) {
+    detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i><span>${formatDate(item.date)}</span></span>`);
+  }
+  if (item.author) {
+    detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i><span>${escapeHtmlSafe(item.author)}</span></span>`);
+  }
+  if (vehicle && vehicle.livery) {
+    detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="palette" class="w-3.5 h-3.5 text-amber-300 flex-shrink-0"></i><span>${escapeHtmlSafe(vehicle.livery)}</span></span>`);
+  }
+  if (vehicle && vehicle.operator) {
+    detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="building-2" class="w-3.5 h-3.5 text-sky-300 flex-shrink-0"></i><span>${escapeHtmlSafe(vehicle.operator)}</span></span>`);
+  }
+  if (vehicle && vehicle.depot) {
+    detailItems.push(`<span class="inline-flex items-center gap-1.5"><i data-lucide="warehouse" class="w-3.5 h-3.5 text-violet-300 flex-shrink-0"></i><span>Dépôt : ${escapeHtmlSafe(vehicle.depot)}</span></span>`);
+  }
+
+  let infoHtml = '';
+  const infoTxt = item.info ? String(item.info).trim() : '';
+  if (infoTxt) {
+    const looksLikePlace = infoTxt.length <= 50 && !/[.!?;\n]/.test(infoTxt) && !/lieu/i.test(infoTxt);
+    infoHtml = looksLikePlace
+      ? `<p class="text-slate-300 text-xs bg-white/5 border-l-2 border-emerald-400/70 px-3 py-2 rounded-r-lg leading-relaxed"><span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400 flex-shrink-0"></i><span><strong class="text-white font-bold">Lieu de prise de la photo :</strong> ${escapeHtmlSafe(infoTxt)}</span></span></p>`
+      : `<p class="text-slate-300 text-xs bg-white/5 border-l-2 border-emerald-400/70 px-3 py-2 rounded-r-lg leading-relaxed">${escapeHtmlSafe(infoTxt)}</p>`;
+  }
+
   lb.innerHTML = `
-    <button type="button" onclick="closeVehiclePhotoLightbox()" class="fixed top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition z-10" title="Fermer">
+    <button type="button" onclick="closeVehiclePhotoLightbox()" class="fixed top-4 right-4 sm:top-6 sm:right-6 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition z-10 cursor-pointer" title="Fermer">
       <i data-lucide="x" class="w-6 h-6"></i>
     </button>
-    <div class="relative w-full max-w-5xl my-auto flex flex-col items-center gap-3" onclick="event.stopPropagation()">
-      <div class="relative w-full max-w-[92vw] max-h-[75vh] aspect-video overflow-hidden rounded-2xl shadow-2xl border border-white/10 bg-black">
+    <div class="relative w-full max-w-5xl my-auto flex flex-col items-center" onclick="event.stopPropagation()">
+      <div class="relative w-full max-w-[92vw] max-h-[75vh] aspect-video overflow-hidden rounded-2xl shadow-2xl bg-black">
         <img src="${item.url}" alt="${vehicle ? escapeHtmlSafe(vehicle.model) : 'Photo'}" class="w-full h-full object-cover block" />
         ${renderPhotoWatermarkOverlayHtml(item.author)}
         ${items.length > 1 ? `
-          <button type="button" onclick="openVehiclePhotoLightbox('${safeVehId}', ${prevIdx})" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition" title="Photo précédente">
+          <button type="button" onclick="openVehiclePhotoLightbox('${safeVehId}', ${prevIdx})" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer" title="Photo précédente">
             <i data-lucide="chevron-left" class="w-5 h-5"></i>
           </button>
-          <button type="button" onclick="openVehiclePhotoLightbox('${safeVehId}', ${nextIdx})" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition" title="Photo suivante">
+          <button type="button" onclick="openVehiclePhotoLightbox('${safeVehId}', ${nextIdx})" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition cursor-pointer" title="Photo suivante">
             <i data-lucide="chevron-right" class="w-5 h-5"></i>
           </button>
           <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[11px] font-bold border border-white/15">${safeIndex + 1} / ${items.length}</span>
         ` : ''}
       </div>
-      <div class="flex flex-wrap items-center justify-center gap-2 text-xs text-white font-semibold bg-white/10 backdrop-blur-md px-4 py-2 rounded-2xl border border-white/15 max-w-2xl">
-        ${vehicle ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 font-bold"><i data-lucide="bus" class="w-3.5 h-3.5"></i>N° ${escapeHtmlSafe(vehicle.number)} • ${escapeHtmlSafe(vehicle.model || '')}</span>` : ''}
-        ${netVal ? `<span class="px-2.5 py-0.5 rounded-full bg-white/15 text-[11px]">${escapeHtmlSafe(netVal)}</span>` : ''}
-        ${lineChipHtml}
-        ${item.date ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 text-[11px]"><i data-lucide="calendar" class="w-3 h-3"></i>${formatDate(item.date)}</span>` : ''}
-        <span class="inline-flex items-center gap-1 font-bold">&copy; ${escapeHtmlSafe(item.author)}</span>
-      </div>
-      ${(vehicle && (vehicle.livery || vehicle.operator || vehicle.depot)) ? `
-        <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] text-white/80">
-          ${vehicle.livery ? `<span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10">🎨 ${escapeHtmlSafe(vehicle.livery)}</span>` : ''}
-          ${vehicle.operator ? `<span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10">🏢 ${escapeHtmlSafe(vehicle.operator)}</span>` : ''}
-          ${vehicle.depot ? `<span class="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10">📍 Dépôt : ${escapeHtmlSafe(vehicle.depot)}</span>` : ''}
+      <div class="mt-3 w-full max-w-[92vw] sm:max-w-4xl bg-slate-900/85 backdrop-blur-xl border border-white/10 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3" onclick="event.stopPropagation()">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0 space-y-1.5">
+            ${metaParts.length ? `<div class="flex flex-wrap items-center gap-2">${metaParts.join('')}</div>` : ''}
+            <p class="text-white text-base sm:text-lg font-black tracking-tight leading-snug">${titleText}</p>
+          </div>
         </div>
-      ` : ''}
-      ${item.info ? `<p class="text-xs sm:text-sm text-white/85 text-center max-w-2xl bg-black/40 px-4 py-1.5 rounded-xl border border-white/10">${escapeHtmlSafe(item.info)}</p>` : ''}
+        ${detailItems.length ? `<div class="pt-3 border-t border-white/10 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">${detailItems.join('')}</div>` : ''}
+        ${infoHtml}
+      </div>
     </div>
   `;
   lb.classList.remove('hidden');
