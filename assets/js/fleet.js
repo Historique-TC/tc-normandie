@@ -212,6 +212,52 @@ function getVehicleNetworkViewContext(v, activeNetwork = (typeof activeFilters !
   };
 }
 
+function isUnknownFleetNumber(numStr) {
+  const s = String(numStr || '').trim().toLowerCase();
+  if (!s) return true;
+  if (/^(\?+|-+|n\/?[ca]|inconnu|inconnue|aucun|none|null|undefined)$/i.test(s)) return true;
+  return s.replace(/[^0-9]/g, '').length === 0;
+}
+
+function isUnknownNetworkName(name) {
+  const s = String(name || '').trim().toLowerCase();
+  if (!s) return true;
+  return /^(\?+|-+|n\/?[ca]|inconnu|inconnue|aucun|none|null|undefined)$/i.test(s);
+}
+
+function getHiddenFilterNetworks() {
+  try {
+    if (typeof getAppearanceSettings === 'function') {
+      const app = getAppearanceSettings();
+      if (app && Array.isArray(app.hiddenFilterNetworks)) {
+        return app.hiddenFilterNetworks.filter(x => typeof x === 'string');
+      }
+    }
+    const raw = localStorage.getItem('histo14_appearance_settings_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.hiddenFilterNetworks)) {
+        return parsed.hiddenFilterNetworks.filter(x => typeof x === 'string');
+      }
+    }
+  } catch (e) {}
+  return [];
+}
+
+function getAllFilterableNetworks() {
+  const builtinKeys = ['twisto', 'astuce', 'lia', 'nomad'];
+  const customNets = new Set();
+  (fleetData || []).forEach(v => {
+    const net = String(v && v.network ? v.network : '').trim();
+    if (!net || isUnknownNetworkName(net)) return;
+    const lower = net.toLowerCase();
+    if (!builtinKeys.some(k => lower.includes(k))) {
+      customNets.add(net);
+    }
+  });
+  return Array.from(customNets).sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
 function getVehiclePassengerInfo(v) {
   const def = { siv: '', girouettes: [] };
   if (!v) return def;
@@ -902,18 +948,20 @@ function updateNetworkCardCounts() {
 function populateDynamicNetworkFilters() {
   const row = document.getElementById('network-filter-row');
   if (!row) return;
-  const builtinKeys = ['twisto', 'astuce', 'lia', 'nomad'];
-  row.querySelectorAll('.dynamic-net-btn').forEach(b => b.remove());
-  const customNets = new Set();
-  (fleetData || []).forEach(v => {
-    const net = String(v && v.network ? v.network : '').trim();
-    if (!net) return;
-    const lower = net.toLowerCase();
-    if (!builtinKeys.some(k => lower.includes(k))) {
-      customNets.add(net);
-    }
+  const hidden = new Set(getHiddenFilterNetworks());
+
+  // Appliquer la visibilité configurée par l'admin dans Apparence sur les boutons intégrés
+  row.querySelectorAll('.net-btn:not(.dynamic-net-btn)').forEach(btn => {
+    const val = btn.dataset.value;
+    if (!val || val === 'all') return;
+    btn.classList.toggle('hidden', hidden.has(val));
   });
-  Array.from(customNets).sort((a, b) => a.localeCompare(b, 'fr')).forEach(net => {
+
+  row.querySelectorAll('.dynamic-net-btn').forEach(el => el.remove());
+
+  const customNets = getAllFilterableNetworks();
+  customNets.forEach(net => {
+    if (hidden.has(net)) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `filter-btn net-btn dynamic-net-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold transition flex items-center gap-1${activeFilters.network === net ? ' active' : ''}`;
@@ -1085,19 +1133,31 @@ function getFilteredFleet() {
   }).sort((a, b) => {
     const ctxA = getVehicleNetworkViewContext(a, activeFilters.network);
     const ctxB = getVehicleNetworkViewContext(b, activeFilters.network);
-    const numA = parseInt(String(ctxA.displayNumber).replace(/[^0-9]/g, ''), 10) || 0;
-    const numB = parseInt(String(ctxB.displayNumber).replace(/[^0-9]/g, ''), 10) || 0;
+    const unknownA = isUnknownFleetNumber(ctxA.displayNumber);
+    const unknownB = isUnknownFleetNumber(ctxB.displayNumber);
+    const numA = unknownA ? 0 : (parseInt(String(ctxA.displayNumber).replace(/[^0-9]/g, ''), 10) || 0);
+    const numB = unknownB ? 0 : (parseInt(String(ctxB.displayNumber).replace(/[^0-9]/g, ''), 10) || 0);
     const dateA = a.serviceDate || a.inServiceDate || '';
     const dateB = b.serviceDate || b.inServiceDate || '';
 
     if (fleetSort === 'desc') {
+      if (unknownA !== unknownB) return unknownA ? 1 : -1;
+      if (unknownA && unknownB) return String(a.model || '').localeCompare(String(b.model || ''), 'fr');
       return numB - numA;
     } else if (fleetSort === 'year-desc') {
-      return dateB.localeCompare(dateA) || (numB - numA);
+      const cmp = dateB.localeCompare(dateA);
+      if (cmp !== 0) return cmp;
+      if (unknownA !== unknownB) return unknownA ? 1 : -1;
+      return numB - numA;
     } else if (fleetSort === 'year-asc') {
-      return dateA.localeCompare(dateB) || (numA - numB);
+      const cmp = dateA.localeCompare(dateB);
+      if (cmp !== 0) return cmp;
+      if (unknownA !== unknownB) return unknownA ? 1 : -1;
+      return numA - numB;
     }
     // Default: 'asc'
+    if (unknownA !== unknownB) return unknownA ? 1 : -1;
+    if (unknownA && unknownB) return String(a.model || '').localeCompare(String(b.model || ''), 'fr');
     return numA - numB;
   });
 }
@@ -1696,9 +1756,14 @@ function openVehicleModal(id, skipLazyFetch = false) {
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">${altNums.length > 0 ? 'Numéros de parc' : 'Numéro de parc'}</span>
-            <span class="font-bold text-sm text-slate-800 dark:text-slate-200 font-mono">
-              N° ${vehicle.number}${altNums.length > 0 ? ' • ' + altNums.map(a => `N° ${escapeHtmlSafe(a.number)}${a.label ? ` (${escapeHtmlSafe(a.label)})` : ''}`).join(' • ') : ''}
-            </span>
+            ${altNums.length > 0 ? `
+              <div class="font-bold text-sm text-slate-800 dark:text-slate-200 space-y-0.5">
+                <div>N° ${escapeHtmlSafe(vehicle.number)}${vehicle.network ? ` <span class="font-semibold text-xs text-slate-500 dark:text-slate-400">(${escapeHtmlSafe(vehicle.network)})</span>` : ''}</div>
+                ${altNums.map(a => `<div>N° ${escapeHtmlSafe(a.number)}${a.label ? ` <span class="font-semibold text-xs text-slate-500 dark:text-slate-400">(${escapeHtmlSafe(a.label)})</span>` : ''}</div>`).join('')}
+              </div>
+            ` : `
+              <span class="font-bold text-sm text-slate-800 dark:text-slate-200">N° ${escapeHtmlSafe(vehicle.number)}</span>
+            `}
           </div>
           <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-800">
             <span class="text-xs text-slate-400 block mb-0.5">Réseau de transport</span>

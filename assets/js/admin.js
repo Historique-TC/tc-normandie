@@ -8729,6 +8729,7 @@ function getDefaultAppearanceSettings() {
     defaultFleetView: 'table',
     heroStatsVisible: true,
     networkCardsVisible: true,
+    hiddenFilterNetworks: [],
     fullOptionMode: true,
     compactHeader: false,
     enableAnimations: true,
@@ -8793,6 +8794,16 @@ function applyAppearanceSettings(settings) {
   // 6. Police d'écriture
   if (settings.fontFamily) {
     document.documentElement.style.setProperty('--twisto-font', `'${settings.fontFamily}', system-ui, sans-serif`);
+  }
+
+  // 7. Visibilité des réseaux dans la barre de filtres visiteurs
+  if (typeof populateDynamicNetworkFilters === 'function') {
+    populateDynamicNetworkFilters();
+  }
+  if (Array.isArray(settings.hiddenFilterNetworks) && typeof activeFilters !== 'undefined' && activeFilters.network && activeFilters.network !== 'all') {
+    if (settings.hiddenFilterNetworks.includes(activeFilters.network) && typeof selectNetworkFilter === 'function') {
+      selectNetworkFilter('all');
+    }
   }
 }
 
@@ -8927,6 +8938,48 @@ function getAppearanceTabContentHtml() {
               <option value="system-ui" ${app.fontFamily === 'system-ui' ? 'selected' : ''}>Système par défaut</option>
             </select>
           </div>
+        </div>
+      </div>
+
+      <!-- Section: Réseaux affichés dans la barre de filtres visiteurs -->
+      <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="eye" class="w-4 h-4 text-violet-600"></i> Réseaux affichés dans la barre de filtres (visiteurs)
+            </h4>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Cochez les réseaux à proposer visuellement dans la ligne <strong>« Réseau : »</strong>. Les réseaux décochés restent accessibles dans <strong>Tous Réseaux</strong>. Le réseau inconnu (<code>?</code>) est toujours masqué automatiquement.
+            </p>
+          </div>
+          <button type="button" onclick="document.querySelectorAll('.appearance-net-visibility-cb').forEach(cb => cb.checked = true);" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition cursor-pointer">
+            Tout afficher
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${(() => {
+            const hiddenSet = new Set(Array.isArray(app.hiddenFilterNetworks) ? app.hiddenFilterNetworks : []);
+            const builtins = [
+              { value: 'Twisto', label: 'Twisto (Caen)', dot: 'bg-[#00547f]' },
+              { value: 'Astuce (Rouen)', label: 'Astuce (Rouen)', dot: 'bg-[#dd0071]' },
+              { value: 'LiA (Le Havre)', label: 'LiA (Le Havre)', dot: 'bg-[#a99887]' },
+              { value: 'Nomad Car (Normandie)', label: 'Nomad Car', dot: 'bg-[#ef434d]' }
+            ];
+            const customs = (typeof getAllFilterableNetworks === 'function' ? getAllFilterableNetworks() : []).map(net => ({
+              value: net,
+              label: net,
+              dot: net.toLowerCase().includes('fil bleu') ? 'bg-[#31357D]' : 'bg-indigo-500'
+            }));
+            return builtins.concat(customs).map(item => `
+              <label class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2.5 cursor-pointer hover:border-violet-400 transition">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 ${item.dot}"></span>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${typeof escapeHtmlSafe === 'function' ? escapeHtmlSafe(item.label) : item.label}</span>
+                </span>
+                <input type="checkbox" class="appearance-net-visibility-cb w-4 h-4 accent-violet-600 rounded flex-shrink-0 cursor-pointer" data-network="${String(item.value).replace(/"/g, '&quot;')}" ${!hiddenSet.has(item.value) ? 'checked' : ''} />
+              </label>
+            `).join('');
+          })()}
         </div>
       </div>
 
@@ -9150,6 +9203,10 @@ function handleSaveAppearanceSettings(event) {
   const heroStatsVisible = form.querySelector('[name="heroStatsVisible"]')?.checked ?? true;
   const networkCardsVisible = form.querySelector('[name="networkCardsVisible"]')?.checked ?? true;
   const fontFamily = form.querySelector('[name="fontFamily"]')?.value || 'Plus Jakarta Sans';
+  const hiddenFilterNetworks = Array.from(form.querySelectorAll('.appearance-net-visibility-cb'))
+    .filter(cb => !cb.checked)
+    .map(cb => cb.getAttribute('data-network'))
+    .filter(Boolean);
 
   const settings = {
     primaryColor,
@@ -9158,6 +9215,7 @@ function handleSaveAppearanceSettings(event) {
     fullOptionMode,
     heroStatsVisible,
     networkCardsVisible,
+    hiddenFilterNetworks,
     fontFamily
   };
 
