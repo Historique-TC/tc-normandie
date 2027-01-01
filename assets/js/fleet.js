@@ -423,7 +423,7 @@ function resolvePhotoLineBadgeHtml(lineRef, networkHint = '', customBg = '', cus
       style = { bg: '#334155', text: '#FFFFFF' };
     }
     const label = token.replace(/^(Liane|Ligne)\s+/i, '');
-    return `<span class="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-md text-[10px] font-black shadow border border-white/25" style="background:${style.bg};color:${style.text};" title="${networkHint ? escapeHtmlSafe(networkHint) + ' • ' : ''}Ligne ${escapeHtmlSafe(token)}">${escapeHtmlSafe(label)}</span>`;
+    return `<span class="inline-flex items-center justify-center min-w-[22px] max-w-full overflow-hidden px-1.5 py-0.5 rounded-md text-[10px] font-black shadow border border-white/25" style="background:${style.bg};color:${style.text};" title="${networkHint ? escapeHtmlSafe(networkHint) + ' • ' : ''}Ligne ${escapeHtmlSafe(token)}"><span class="block min-w-0 truncate">${escapeHtmlSafe(label)}</span></span>`;
   }).join(' ');
 }
 
@@ -1929,12 +1929,13 @@ function openVehicleModal(id, skipLazyFetch = false) {
               ${galleryItems.map((p, idx) => `
                 <button type="button" onclick="openVehiclePhotoLightbox('${vehicle.id}', ${idx})" class="group relative aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shadow-sm hover:shadow-md transition text-left cursor-pointer" title="${p.info ? escapeHtmlSafe(p.info) : ''}">
                   <img src="${p.url}" alt="${vehicle.model} n°${vehicle.number}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
-                  ${p.line ? `<div class="absolute top-2 left-2 flex items-center gap-1 z-10">${resolvePhotoLineBadgeHtml(p.line, p.network || vehicle.network, p.lineBg, p.lineText)}</div>` : ''}
-                  ${p.date ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-white text-[10px] font-semibold border border-white/20">${formatDate(p.date)}</span>` : ''}
-                  ${renderPhotoWatermarkOverlayHtml(p.author)}
-                  <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2 flex items-end justify-between text-[11px] text-white font-semibold pointer-events-none">
-                    <span class="truncate pl-0">${p.info ? escapeHtmlSafe(p.info) : ''}</span>
-                    <i data-lucide="maximize-2" class="w-3.5 h-3.5 opacity-80 flex-shrink-0 ml-auto"></i>
+                  <div class="absolute left-2 right-2 top-2 z-10 flex items-start gap-1.5 pointer-events-none">
+                    ${p.line ? `<div class="flex-1 min-w-0 flex items-center gap-1 overflow-hidden">${resolvePhotoLineBadgeHtml(p.line, p.network || vehicle.network, p.lineBg, p.lineText)}</div>` : ''}
+                    ${p.date ? `<span class="ml-auto shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-white text-[10px] font-semibold border border-white/20">${formatDate(p.date)}</span>` : ''}
+                  </div>
+                  <div class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-2 flex items-end justify-between gap-2 text-white pointer-events-none">
+                    ${p.author ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-900/75 backdrop-blur-sm border border-white/15 text-[10px] font-bold leading-none text-white/95 max-w-full truncate" aria-label="Copyright ${escapeHtmlSafe(p.author)}">&copy; ${escapeHtmlSafe(p.author)}</span>` : '<span></span>'}
+                    <i data-lucide="maximize-2" class="w-3.5 h-3.5 opacity-85 shrink-0"></i>
                   </div>
                 </button>
               `).join('')}
